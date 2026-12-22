@@ -1,3 +1,4 @@
+import { hush } from './quips.js';
 import { decals } from '../battle/gun.js';
 import { until } from '../core/flow.js';
 import { letGo } from '../core/input.js';
@@ -22,6 +23,7 @@ export function reset(s) {
   for (const k in fx) fx[k] = 0;
   snd.silence(0.1);
   capOff();
+  hush();
   game.bmusic = false;
   letGo();
   document.documentElement.classList.remove('memory');

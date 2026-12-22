@@ -1,4 +1,4 @@
-import { max, st, game } from '../core/state.js';
+import { max, snd, st, game } from '../core/state.js';
 import { tx, size as letters } from '../i18n/text.js';
 import { cap } from '../ui/caption.js';
 
@@ -22,6 +22,9 @@ export const QUIPS = [
  *  条件は、見ていないことを言わないため（n: 倒した数、kind: 倒した怪物の種類） */
 export const KILLS = [
   ['fall'],
+  ['child', n => n >= 4 && st.said.old2],
+  ['bgm', n => n >= 3 && snd.vol > 0],
+  ['ps1', () => st.said['k.child']],
   ['drop', (n, kind) => kind === 'drop'],
   ['rise', (n, kind) => kind === 'rise'],
   ['same', n => n >= 2],
@@ -38,17 +41,31 @@ export const KILLS = [
   ['story'],
   ['bugs'],
 ];
+let next = null; // 長い台詞の途中で次を倒した時は、言い終わるまで待つ
 export function killLine(m) {
   if (st.out || st.force || !(st.stage === 'first' || st.stage === 'ten')) return;
   const q = KILLS.find(([k, f]) => !st.said['k.' + k] && (!f || f(st.kills, m.kind)));
-  if (!q) return;
-  st.said['k.' + q[0]] = 1;
-  const s = tx('kill.' + q[0]);
-  cap(s, 1.5 + letters(s) * 0.085);
+  if (!q || next) return;
+  next = q[0];
+  st.said['k.' + next] = 1;
+  if (!(game.capEnd - st.t > 0.7 && quip.kill)) speak();
+}
+function speak() {
+  const s = tx('kill.' + next);
+  next = null;
+  cap(s, 1.5 + letters(s) * 0.095);
+  quip.kill = true;
   quip.next = game.capEnd + 0.5;
+}
+/** 場面が変わったら、待っている台詞を捨てる */
+export function hush() {
+  next = null;
+  quip.kill = false;
 }
 export const quip = { ten: 0, next: 0, ev: n => st.ev[n] && st.t - st.ev[n] < 5, did: n => st.said[n] };
 export function mutter(dt) {
+  if (!game.capEnd) quip.kill = false;
+  if (next && !quip.kill) speak();
   if (
     st.loop > 1 ||
     !(st.stage === 'first' || st.stage === 'ten') ||

@@ -10,7 +10,7 @@ let queue = []; // これから出す字幕 [出す時刻, 文]
 
 // 案内の文字は化けた字から直って出る。主人公の言葉は、体がエラーになっている間だけ化ける（ボスの言葉は化けない）
 function show(s, who) {
-  const text = who === 'sys' ? s : lines(s);
+  const text = who === 'sys' || who === 'breath' ? s : lines(s);
   capP.className = 'on ' + who;
   who === 'sys'
     ? decode(capP, text, 0.55, t => (t < 1.5 ? 0.05 : 0.3))
@@ -20,7 +20,7 @@ function show(s, who) {
 }
 /** 字幕を d 秒出す。長い文は短く分けて、声や読む速さに合わせて順に出す。戻り値は、分けた文が出る時刻 */
 export function cap(text, d = 2.6, who = '') {
-  const part = who === 'sys' ? [text] : split(text),
+  const part = who === 'sys' || who === 'breath' ? [text] : split(text),
     all = part.reduce((n, p) => n + weight(p), 0) || 1;
   let t = st.t;
   queue = part.map(p => {

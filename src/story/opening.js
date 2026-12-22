@@ -96,10 +96,12 @@ export async function recover() {
 /** 夜中に跳ね起きる。ゲームの始まりで、強制ログアウトの行き先でもある（話はここへ戻って、くり返す） */
 export async function opening(escaped = false) {
   Object.assign(st, { loop: 1, cp: 0, met: 0, lost: 0, mem: 0, said: {} });
-  await film(wakeSrc(), 'wake', 13.6, [
-    [2.3, tx('wake.dream'), 3.1],
-    [6, tx('wake.what'), 2.2],
-    [9.7, tx('wake.hand'), 3.2, 'err'],
+  await film(wakeSrc(), 'wake', 19.4, [
+    // 時刻は tools/flow_wake.py の延ばし方に合わせてある。6.1〜10.3秒は、手をかざした所で映像が止まっている
+    [0.22, tx('wake.breath'), 2.9, 'breath'],
+    [5.3, tx('wake.dream'), 4.6],
+    [11.8, tx('wake.what'), 2.6],
+    [15.5, tx('wake.hand'), 3.5, 'err'],
   ]);
   reset(2);
   fx.lid = 1;

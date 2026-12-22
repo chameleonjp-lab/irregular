@@ -1,4 +1,5 @@
 export default {
+  'wake.breath': 'Hah… hah… haah…',
   'wake.dream': "Je crois que j'ai fait un cauchemar...",
   'wake.what': 'Hein ? Quoi ?',
   'wake.hand': 'Ma main...',
@@ -133,6 +134,10 @@ export default {
   'ui.canvas': 'Écran de jeu',
   // 怪物を倒すたびの文句
   'kill.fall': "C'est comme ça qu'il tombe ? On dirait une poupée.",
+  'kill.child': 'Les jeux de mon enfance ressemblaient à ça. Mais je ne me souviens pas de graphismes aussi moches.',
+  'kill.ps1':
+    "Les premiers jeux PlaySt*tion 1 étaient peut-être comme ça. Mais y jouer et être dedans, ce n'est pas pareil…",
+  'kill.bgm': "C'est trop bizarre d'entendre la musique depuis l'intérieur du jeu. D'où vient ce son…?",
   'kill.drop': 'Il attendait là-haut depuis tout ce temps ?',
   'kill.rise': "Il pousse du sol ? C'est quoi, une plante ?",
   'kill.same': "Même tête et mêmes habits que l'autre.",

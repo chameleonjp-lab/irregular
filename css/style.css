@@ -719,6 +719,20 @@ input[type='checkbox'] {
 [data-screen='over'] #cap p {
   top: 50%;
 }
+/* 動画の間は、手に重ならないよう下に出す。後ろの板はなくし、文字のふちどりだけで読ませる */
+[data-screen='video'] #cap p {
+  top: auto;
+  bottom: max(9%, calc(env(safe-area-inset-bottom) + 24px));
+  translate: -50% 0;
+  background: none;
+  box-shadow: none;
+  -webkit-text-stroke: 5px #04080ccc;
+  paint-order: stroke fill;
+  text-shadow: 0 1px 8px #000;
+}
+#cap p.breath {
+  white-space: nowrap;
+}
 #cap p.boss {
   --edge: #ff5a45;
   color: #ffd2ca;

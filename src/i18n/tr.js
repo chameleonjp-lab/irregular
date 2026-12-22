@@ -1,4 +1,5 @@
 export default {
+  'wake.breath': 'Hah… hah… haah…',
   'wake.dream': 'Galiba kötü bir rüya gördüm...',
   'wake.what': 'Ha? Ne?',
   'wake.hand': 'Elim...',
@@ -132,6 +133,9 @@ export default {
   'ui.canvas': 'Oyun ekranı',
   // 怪物を倒すたびの文句
   'kill.fall': 'Böyle mi düşüyor? Oyuncak bebek gibi.',
+  'kill.child': 'Çocukken oynadığım oyunlar da böyleydi. Ama grafikler bu kadar kötü değildi sanki.',
+  'kill.ps1': 'İlk PlaySt*tion 1 oyunları belki böyleydi. Ama oynamakla içinde olmak farklıymış…',
+  'kill.bgm': 'Müziği oyunun içinden duymak çok garip. Bu ses nereden geliyor ki…?',
   'kill.drop': 'Bunca zaman yukarıda mı bekledi?',
   'kill.rise': 'Yerden mi bitiyor? Bitki mi bu?',
   'kill.same': 'Yüzü de kıyafeti de öncekiyle aynı.',

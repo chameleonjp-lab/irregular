@@ -1,4 +1,5 @@
 export default {
+  'wake.breath': 'Hah… hah… haah…',
   'wake.dream': 'Rasanya aku habis mimpi buruk...',
   'wake.what': 'Hah? Apa?',
   'wake.hand': 'Tanganku...',
@@ -133,6 +134,9 @@ export default {
   'ui.canvas': 'Layar game',
   // 怪物を倒すたびの文句
   'kill.fall': 'Jatuhnya begitu? Kayak boneka.',
+  'kill.child': 'Game masa kecilku juga begini. Tapi rasanya grafisnya tidak seburuk ini.',
+  'kill.ps1': 'Mungkin game awal PlaySt*tion 1 memang begini. Tapi memainkan dan berada di dalamnya beda, ya…',
+  'kill.bgm': 'Aneh sekali mendengar musik dari dalam game. Dari mana sebenarnya suara ini…?',
   'kill.drop': 'Dari tadi dia menunggu di atas sana?',
   'kill.rise': 'Tumbuh dari lantai? Memangnya tanaman?',
   'kill.same': 'Wajah dan bajunya sama dengan yang tadi.',

@@ -1,4 +1,5 @@
 export default {
+  'wake.breath': 'Hộc… hộc… hà…',
   'wake.dream': 'Hình như mình vừa gặp ác mộng...',
   'wake.what': 'Hả? Gì thế?',
   'wake.hand': 'Tay mình...',
@@ -132,6 +133,9 @@ export default {
   'ui.canvas': 'Màn hình game',
   // 怪物を倒すたびの文句
   'kill.fall': 'Ngã kiểu gì thế? Như búp bê vậy.',
+  'kill.child': 'Game hồi nhỏ tôi chơi cũng kiểu này. Nhưng đồ họa hình như đâu có tệ đến thế.',
+  'kill.ps1': 'Game PlaySt*tion 1 thời đầu chắc cũng vậy. Nhưng chơi và ở bên trong thì cảm giác khác hẳn…',
+  'kill.bgm': 'Nghe nhạc nền từ trong game kỳ thật. Âm thanh này phát ra từ đâu vậy…?',
   'kill.drop': 'Nó chờ trên đó suốt từ nãy à?',
   'kill.rise': 'Mọc từ sàn nhà lên? Cây măng chắc?',
   'kill.same': 'Mặt và quần áo y hệt con lúc nãy.',
