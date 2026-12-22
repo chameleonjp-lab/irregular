@@ -1,0 +1,333 @@
+import * as THREE from 'three';
+import { Boss } from '../actors/boss.js';
+import { clamp, smooth, lerp, rnd } from '../actors/math.js';
+import { damage } from '../battle/damage.js';
+import { giveGun } from '../battle/gun.js';
+import { orb } from '../battle/orbs.js';
+import { until, wait, anim } from '../core/flow.js';
+import { save, met999 } from '../core/save.js';
+import { $, V, sin, PI, min, w, snd, fx, st, game } from '../core/state.js';
+import { tx } from '../i18n/text.js';
+import { setU } from '../render/world.js';
+import { cap, say, bossSay, mission } from '../ui/caption.js';
+import { decode } from '../ui/glitch.js';
+import { coreUI, hearts } from '../ui/hud.js';
+import { freeMouse } from '../ui/pause.js';
+import { screen, on } from '../ui/screen.js';
+
+/** ボスが銃を転送する。エラーで崩れるのではなく、手を離れて浮かび、光の筋になって飛んでいく */
+export async function sendGun() {
+  const g = game.arms.pick,
+    p0 = new V(),
+    p1 = new V(),
+    q0 = new THREE.Quaternion(),
+    q1 = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, PI * 0.75, 0));
+  game.arms.gun.updateWorldMatrix(true, false);
+  game.arms.gun.getWorldPosition(p0);
+  game.arms.gun.getWorldQuaternion(q0);
+  p1.set(0, st.eye - 0.06, -(st.s + 0.95));
+  g.position.copy(p0);
+  g.quaternion.copy(q0);
+  g.scale.setScalar(1);
+  g.visible = true;
+  setU(g, 'uDis', 0);
+  setU(g, 'uGame', 0.4);
+  game.arms.show(true, false);
+  game.arms.play('lose');
+  snd.play('pick', 0.6, { rate: 0.8 });
+  await anim(1.5, k => {
+    const e = smooth(0, 1, k);
+    g.position.lerpVectors(p0, p1, e);
+    g.position.y += sin(e * PI) * 0.05;
+    g.quaternion.slerpQuaternions(q0, q1, e);
+    setU(g, 'uScan', lerp(-0.12, 0.16, (k * 2) % 1));
+  });
+  snd.play('spawn', 0.7, { rate: 1.3 });
+  await anim(0.4, k => {
+    const e = k * k;
+    g.scale.set(1 - e * 0.97, 1 + e * 5, 1 - e * 0.97);
+    setU(g, 'uFlash', -e * 2.2);
+    if (Math.random() < 0.7)
+      game.bits.add(g.position, 4, [0x36e6ff, 0xffffff], { v: 0.6, r: 0.06, g: -1.6, hot: 2.4, s: 0.014 });
+  });
+  g.visible = false;
+  g.scale.setScalar(1);
+  setU(g, 'uFlash', 0);
+  setU(g, 'uScan', -9);
+}
+export async function bossIn() {
+  const redo = st.redo;
+  st.redo = false;
+  st.stage = 'boss';
+  save('boss');
+  st.canMove = false;
+  st.canLook = true;
+  if (!st.gun) giveGun();
+  st.canFire = false;
+  if (redo) return bossAgain();
+  st.pitch *= 0.3;
+  for (let i = 0; i < 4; i++) {
+    snd.play('off', 0.35, { rate: 0.6 + i * 0.1 });
+    const a = i / 4;
+    await anim(0.35, k => (st.dark = a + k / 4));
+    await wait(0.28);
+  }
+  game.boss = new Boss(w);
+  const D = { v: 24 };
+  game.boss.g.position.z = -(st.s + D.v);
+  snd.play('roar', 0.5, { rate: 0.8 });
+  st.red = 0;
+  let q = st.t;
+  game.boss.walk = 1;
+  const a = st.t;
+  await until(() => {
+    const k = clamp((st.t - a) / 8.5);
+    D.v = lerp(24, 3.9, k);
+    st.dark = 1 - smooth(0.35, 0.95, k) * 0.8;
+    game.boss.g.position.z = -(st.s + D.v);
+    if (st.t > q) {
+      q = st.t + 0.95;
+      snd.play('step1', 0.35 + k * 0.55, { rate: 0.55 });
+    }
+    st.yaw *= 0.97;
+    st.pitch = lerp(st.pitch, 0.06, 0.02);
+    return k >= 1;
+  });
+  game.boss.walk = 0;
+  await wait(0.5);
+  await bossSay('b1');
+  await say(tx('me.answer'), 4.6);
+  await bossSay('b2');
+  await bossLast();
+}
+export const bossLast = async () => {
+  st.met = 1;
+  save('boss');
+  await bossSay('b3');
+  await fight();
+};
+/** 再挑戦。目の前に立っている所から、最後の台詞だけを聞いて始まる */
+export async function bossAgain() {
+  game.boss = new Boss(w);
+  game.boss.g.position.z = -(st.s + 3.9);
+  st.pitch = 0.06;
+  st.dark = 0.2;
+  await wait(1.2);
+  await bossLast();
+}
+export async function fight() {
+  game.boss.talk = 0;
+  hearts();
+  coreUI();
+  snd.play('roar', 1, { key: 1 });
+  if (!st.calm) st.shake = 0.8;
+  anim(1.2, k => {
+    st.red = k;
+    st.dark = 0.2 * (1 - k);
+  }).catch(() => {});
+  snd.loop('boss', 0.55, 0.8, 0.5 + 14.5454545);
+  game.bmusic = true;
+  await mission(tx('mission.boss'));
+  await wait(1.6);
+  on('#cores');
+  on('#mission', false);
+  const F = (st.fight = { broke: false });
+  st.canFire = true;
+  let D = 3.9,
+    i = 0;
+  const place = () => {
+      game.boss.g.position.z = -(st.s + D);
+    },
+    B = game.boss;
+  const roam = async (to, x, d) => {
+    const d0 = D,
+      x0 = B.x;
+    B.walk = 0.8;
+    await anim(d, k => {
+      const e = smooth(0, 1, k);
+      D = lerp(d0, to, e);
+      B.x = lerp(x0, x, e);
+      place();
+    });
+    B.walk = 0;
+  };
+  while (B.left > 0) {
+    const hard = 4 - B.left;
+    await roam(rnd(5.2, 6.6), rnd(-0.65, 0.65), 1.1 - hard * 0.12);
+    if (B.left <= 0) break;
+    const kind = i++ % 4;
+    B.side = -B.side;
+    if (kind === 3) {
+      B.play('fan');
+      await wait(0.56);
+      snd.play('swipe1', 0.8);
+      const n = 3 + (hard > 1 ? 1 : 0);
+      for (let j = 0; j < n && B.left > 0; j++) {
+        orb(B.x + (j / (n - 1) - 0.5) * 1.9 * B.side, 1.55 + 0.12 * (j % 2));
+        await wait(0.16);
+      }
+      await wait(1.3 - hard * 0.12);
+    } else if (kind !== 2) {
+      const n = min(4, 1 + (i > 1 ? 1 : 0) + (hard >> 1));
+      await anim(0.7, k => (B.cast = smooth(0, 1, k)));
+      for (let j = 0; j < n && B.left > 0; j++) {
+        orb(B.x + (j % 2 ? 0.75 : -0.75) * (0.5 + j * 0.15) * B.side, 2.0 - j * 0.12);
+        await wait(0.42 - hard * 0.05);
+      }
+      await anim(0.35, k => (B.cast = 1 - k));
+      await wait(0.7 - hard * 0.12);
+    } else {
+      snd.play('roar', 0.8, { rate: 1.25 });
+      await anim(0.75, k => {
+        B.bow = smooth(0, 1, k);
+      });
+      st.rushHits = 0;
+      const d0 = D;
+      let back = false;
+      const T0 = 1.75 - hard * 0.1,
+        a = st.t;
+      let sl = false;
+      await until(() => {
+        const k = clamp((st.t - a) / T0);
+        B.rush = smooth(0, 0.15, k);
+        B.bow = 1 - B.rush;
+        D = lerp(d0, 1.55, k * k * 0.5 + k * 0.5);
+        B.x = lerp(B.x, 0, 0.06);
+        place();
+        if (!sl && st.t - a > T0 - 0.42) {
+          sl = true;
+          B.play('bslash');
+          snd.play('swipe1', 0.9, { rate: 0.8 });
+        }
+        if (st.rushHits >= 3 || B.left <= 0) {
+          back = true;
+          return true;
+        }
+        return k >= 1;
+      });
+      B.rush = 0;
+      B.bow = 0;
+      if (!back) {
+        await wait(0.09);
+        damage(1);
+      } else {
+        B.act = null;
+        B.stag = 1;
+      }
+      fx.glitch = 0.5;
+      snd.play('glitch', 0.7);
+      if (B.left > 0) {
+        await wait(back ? 0.5 : 0.25);
+        D = rnd(5.8, 6.8);
+        place();
+        game.bits.add(new V(B.x, 1.4, -(st.s + D)), 50, [0xff3b2a, 0x14121a], { r: 0.6, v: 1.6, hot: 2 });
+      }
+      await wait(0.45);
+    }
+  }
+  await defeat(D);
+}
+export async function defeat(D) {
+  st.canFire = false;
+  st.safe = true;
+  st.fight = null;
+  for (const o of game.orbs) o.dead = true;
+  on('#cores', false);
+  on('#mission', false);
+  snd.unloop('boss', 1.6);
+  game.bmusic = false;
+  game.boss.stag = 1;
+  const d0 = D,
+    x0 = game.boss.x;
+  game.boss.walk = 0.6;
+  await anim(1.6, k => {
+    game.boss.g.position.z = -(st.s + lerp(d0, 3.6, k));
+    game.boss.x = lerp(x0, 0, k);
+    game.boss.bow = sin((k * PI) / 2);
+    st.red = 1 - k * 0.55;
+  });
+  game.boss.walk = 0;
+  game.boss.unmask();
+  snd.play('core', 0.7, { rate: 1.4 });
+  game.boss.rig.solve();
+  game.bits.add(game.boss.worldP('head', new V(0, 0.1, 0.1), new V()), 90, [0xe8e6de, 0xcfcdc4], {
+    v: 1.8,
+    s: 0.05,
+    r: 0.08,
+  });
+  await wait(1.2);
+  anim(1.4, k => (game.boss.bow = 1 - k)).catch(() => {});
+  let vis = 0;
+  const er = (to, d) => {
+    const a = vis;
+    vis = to;
+    anim(d, k => {
+      setU(game.arms.root, 'uDis', lerp(a, to, k));
+      setU(game.arms.gun, 'uDis', 0);
+      setU(game.arms.slide, 'uDis', 0);
+    }).catch(() => {});
+  }; // 崩れるのは、この世界の物ではない体だけ。銃はゲームの物なので無傷で残る
+  $('#cap').classList.add('up');
+  snd.play('erase', 0.8);
+  fx.glitch = 0.5;
+  er(0.3, 3.6);
+  st.eras = true;
+  if (!st.calm) st.shake = 0.4;
+  await wait(0.5);
+  fx.glitch = 0;
+  await say(tx('me.vanish'), 2.8);
+  st.red = 0.3;
+  await say(tx('me.gunok'), 2.2);
+  await bossSay('c1');
+  await bossSay('c2');
+  er(0.42, 5);
+  await bossSay('c3');
+  await wait(0.5);
+  await bossSay('c4');
+  await bossSay('c5');
+  er(0.48, 5);
+  await bossSay('c6');
+  await bossSay('c7');
+  const c8 = bossSay('c8');
+  game.boss.cast = 0.0;
+  anim(1.1, k => (game.boss.cast = sin(k * PI) * 0.8)).catch(() => {});
+  await wait(1.4);
+  await sendGun();
+  await c8;
+  st.gun = false;
+  er(0.84, 6);
+  cap('', 0.1);
+  await bossSay('c9');
+  await bossSay('c10');
+  snd.play('erase', 0.5, { rate: 1.8 });
+  await anim(1.5, k => {
+    fx.fade = k;
+    fx.glitch = k * 0.8;
+  });
+  fx.glitch = 0;
+  $('#cap').classList.remove('up');
+  st.stage = 'over';
+  st.loop = 2;
+  save('wake');
+  snd.silence(0.3);
+  await gameOver();
+}
+export async function gameOver() {
+  freeMouse();
+  await wait(0.8);
+  screen('over');
+  decode($('#over h2'), tx('ui.over'), 0.8, 0.02);
+  snd.play('over', 0.9);
+  await wait(3.6);
+  $('#over h2').style.opacity = 0;
+  await wait(0.9);
+  $('#cap').style.display = 'block';
+  const n = min(2, met999());
+  await bossSay(['d1', 'd1b', 'd1c'][n]);
+  met999(1);
+  await bossSay('d2');
+  await wait(0.8);
+  $('#cap').style.display = '';
+  $('#over').classList.add('ready');
+  $('#cont').focus({ preventScroll: true });
+}
