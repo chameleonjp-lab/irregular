@@ -686,7 +686,7 @@ input[type='checkbox'] {
   color: var(--sys);
 }
 #cap p {
-  --edge: #eef2ee;
+  --edge: #04080a; /* 縁の色 */
   position: absolute;
   left: 50%;
   translate: -50% -50%;
@@ -694,7 +694,7 @@ input[type='checkbox'] {
   width: max-content;
   max-width: min(34em, 92vw);
   margin: 0;
-  padding: 0.42em 0.95em 0.48em;
+  padding: 0.2em 0.3em;
   text-align: center;
   font-weight: 700;
   font-size: clamp(19px, 5.1vw, 25px);
@@ -702,10 +702,34 @@ input[type='checkbox'] {
   text-wrap: balance;
   white-space: pre-line;
   color: #fff;
-  background: #050708d6;
-  box-shadow:
-    inset 3px 0 var(--edge),
-    inset -3px 0 var(--edge);
+  /* 後ろに板は敷かない。文字を太い縁で囲んで、明るい壁や敵の上でも読めるようにする */
+  text-shadow:
+    0.12em 0em 0 var(--edge),
+    0.111em 0.046em 0 var(--edge),
+    0.085em 0.085em 0 var(--edge),
+    0.046em 0.111em 0 var(--edge),
+    0em 0.12em 0 var(--edge),
+    -0.046em 0.111em 0 var(--edge),
+    -0.085em 0.085em 0 var(--edge),
+    -0.111em 0.046em 0 var(--edge),
+    -0.12em 0em 0 var(--edge),
+    -0.111em -0.046em 0 var(--edge),
+    -0.085em -0.085em 0 var(--edge),
+    -0.046em -0.111em 0 var(--edge),
+    0em -0.12em 0 var(--edge),
+    0.046em -0.111em 0 var(--edge),
+    0.085em -0.085em 0 var(--edge),
+    0.111em -0.046em 0 var(--edge),
+    0.06em 0em 0 var(--edge),
+    0.042em 0.042em 0 var(--edge),
+    0em 0.06em 0 var(--edge),
+    -0.042em 0.042em 0 var(--edge),
+    -0.06em 0em 0 var(--edge),
+    -0.042em -0.042em 0 var(--edge),
+    0em -0.06em 0 var(--edge),
+    0.042em -0.042em 0 var(--edge),
+    0 0 0.45em var(--edge),
+    0 0.06em 0.7em #000;
   opacity: 0;
   transition: opacity 0.12s;
 }
@@ -719,27 +743,20 @@ input[type='checkbox'] {
 [data-screen='over'] #cap p {
   top: 50%;
 }
-/* 動画の間は、手に重ならないよう下に出す。後ろの板はなくし、文字のふちどりだけで読ませる */
+/* 動画の間は、手に重ならないよう下に出す */
 [data-screen='video'] #cap p {
   top: auto;
   bottom: max(9%, calc(env(safe-area-inset-bottom) + 24px));
   translate: -50% 0;
-  background: none;
-  box-shadow: none;
-  -webkit-text-stroke: 5px #04080ccc;
-  paint-order: stroke fill;
-  text-shadow: 0 1px 8px #000;
 }
 #cap p.breath {
   white-space: nowrap;
 }
 #cap p.boss {
-  --edge: #ff5a45;
-  color: #ffd2ca;
-  background: #140405dc;
+  --edge: #1c0304;
+  color: #ffc4b8;
 }
 #cap p.sys {
-  --edge: var(--sys);
   color: var(--sys);
   font-family: var(--dot);
   font-weight: 400;
@@ -825,7 +842,8 @@ input[type='checkbox'] {
   }
 }
 [data-screen='video'] #gl,
-[data-screen='over'] #gl {
+[data-screen='over'] #gl,
+[data-veil] #gl {
   visibility: hidden;
 } /* 目を閉じている間は真っ暗 */
 /* 頭に何発当てたか */

@@ -30,12 +30,8 @@ export async function wake() {
   let quit = false;
   const body = async () => {
     await wait(0.9);
-    await anim(0.9, k => (fx.lid = 1 - smooth(0, 1, k) * 0.45));
-    await anim(0.35, k => (fx.lid = 0.55 + k * 0.45));
-    await wait(0.3);
-    await anim(0.8, k => {
-      fx.lid = 1 - smooth(0, 1, k);
-    });
+    // 暗い所から、一度でゆっくり開く。途中で閉じ直すと、ゲームの画面が一瞬だけ見えたように感じる
+    await anim(1.7, k => (fx.lid = 1 - smooth(0, 1, k)));
     await anim(1.2, k => (fx.blur = 1 - k));
     await say(tx('me.ceiling'), 2.2);
     snd.play('step0', 0.3);

@@ -364,7 +364,7 @@ export class World {
         col+=(h(gl_FragCoord.xy+fract(time)*911.)-.5)*.045;
         if(p.x<0.||p.x>1.||p.y<0.||p.y>1.) col*=off>0.?0.:.25;
         col=mix(col,vec3(1.),white); if(off>0.) col=mix(col,vec3(.62,.68,.72),smoothstep(.05,.5,off))*(1.-smoothstep(.93,1.,off));
-        if(lid>0.){ float e=abs(v.y-.5)*2.+.28*(v.x-.5)*(v.x-.5)*4.; float o=1.-lid; col*=smoothstep(o*1.45+.05,o*1.45-.22,e); }
+        if(lid>0.){ float e=abs(v.y-.5)*2.+.28*(v.x-.5)*(v.x-.5)*4.; float o=1.-lid; col*=1.-smoothstep(o*1.5-.27,o*1.5,e); }
         col*=1.-fade; gl_FragColor=vec4(col,1.); }`,
     );
     this.pass = (m, tg) => {
@@ -452,5 +452,6 @@ export class World {
     }
     for (const k in this.fx) this.pu[k].value = this.fx[k];
     this.pass(this.mP, null);
+    delete document.documentElement.dataset.veil;
   }
 }
