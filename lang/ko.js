@@ -128,5 +128,4 @@ export default {
   "ui.back": "시간을 움직이기",
   "ui.back2": "계속하기",
   "ui.canvas": "게임 화면",
-  "ui.lang": "언어",
 };

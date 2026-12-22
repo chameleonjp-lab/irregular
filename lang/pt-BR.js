@@ -128,5 +128,4 @@ export default {
   "ui.back": "Deixar o tempo correr",
   "ui.back2": "Voltar ao jogo",
   "ui.canvas": "Tela do jogo",
-  "ui.lang": "Idioma",
 };

@@ -128,5 +128,4 @@ export default {
   "ui.back": "讓時間流動",
   "ui.back2": "繼續遊戲",
   "ui.canvas": "遊戲畫面",
-  "ui.lang": "語言",
 };

@@ -128,5 +128,4 @@ export default {
   "ui.back": "Let time flow",
   "ui.back2": "Resume",
   "ui.canvas": "Game screen",
-  "ui.lang": "Language",
 };

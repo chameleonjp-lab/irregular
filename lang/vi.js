@@ -128,5 +128,4 @@ export default {
   "ui.back": "Cho thời gian chạy",
   "ui.back2": "Tiếp tục",
   "ui.canvas": "Màn hình game",
-  "ui.lang": "Ngôn ngữ",
 };

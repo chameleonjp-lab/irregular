@@ -128,5 +128,4 @@ export default {
   "ui.back": "Jalankan waktu",
   "ui.back2": "Main lagi",
   "ui.canvas": "Layar game",
-  "ui.lang": "Bahasa",
 };

@@ -128,5 +128,4 @@ export default {
   "ui.back": "Zeit weiterlaufen lassen",
   "ui.back2": "Weiterspielen",
   "ui.canvas": "Spielbildschirm",
-  "ui.lang": "Sprache",
 };

@@ -128,5 +128,4 @@ export default {
   "ui.back": "Fai scorrere il tempo",
   "ui.back2": "Riprendi",
   "ui.canvas": "Schermata di gioco",
-  "ui.lang": "Lingua",
 };

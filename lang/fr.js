@@ -128,5 +128,4 @@ export default {
   "ui.back": "Relancer le temps",
   "ui.back2": "Reprendre",
   "ui.canvas": "Écran de jeu",
-  "ui.lang": "Langue",
 };

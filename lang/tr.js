@@ -128,5 +128,4 @@ export default {
   "ui.back": "Zamanı akıt",
   "ui.back2": "Oyuna dön",
   "ui.canvas": "Oyun ekranı",
-  "ui.lang": "Dil",
 };

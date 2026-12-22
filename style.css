@@ -128,5 +128,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sys)}input[type=chec
 :root:lang(th) :is(h1,h2,#crash p,#toast b){line-height:1.45!important}:root:lang(vi) :is(h1,h2,#crash p){line-height:1.12!important}:root:lang(vi) h2{font-size:34px}
 /* 字の細い言語は、同じ幅に長い言葉が入る */
 :root:not(:lang(ja)):not(:lang(zh-Hans)):not(:lang(zh-Hant)):not(:lang(ko)) :is(#toast b,#hint,#cap p,#crash p,.btns button){text-wrap:balance;overflow-wrap:break-word}
-.lang{display:flex;align-items:center;gap:8px;width:auto;color:#ffd9a0}.lang svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
-.lang select{appearance:none;font:500 16px/1.4 system-ui,sans-serif;color:inherit;background:#1b140cd9 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23ffd9a0' stroke-width='2'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E") right 14px center/12px 8px no-repeat;border:0;border-radius:22px;min-height:44px;padding:6px 36px 6px 18px}.lang option{background:#1b140c}.lang select:focus-visible{outline:3px solid var(--sys);outline-offset:3px}
+/* 左上の Language。見えない選択欄を上に重ね、押すと端末の一覧が開く */
+#title{justify-content:flex-start;padding-top:calc(max(14px,env(safe-area-inset-top)) + 58px)}#title h1{margin-top:auto}
+#title .lang{width:max-content;position:absolute;top:max(14px,env(safe-area-inset-top));left:max(7vw,24px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;min-height:44px;padding:0 18px 0 13px;border-radius:22px;background:#1b140cd9;color:#ffd9a0;font:500 16px/1 system-ui,sans-serif}.lang svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6}
+.lang select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}.lang option{color:#111;background:#fff}.lang:focus-within{outline:3px solid var(--sys);outline-offset:3px}
