@@ -77,6 +77,7 @@ export default {
   'mission.first': 'Defeat the enemy in front of you',
   'mission.ten': 'Defeat 10 monsters',
   'mission.boss': 'Destroy the 4 weak points',
+  'mission.rest': 'Destroy the remaining weak points',
   'hint.look': 'Drag to look around',
   'hint.look.pc': 'Move the mouse to look around',
   'hint.behind': 'Drag to look behind you',

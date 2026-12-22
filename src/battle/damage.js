@@ -64,6 +64,10 @@ export function damage(n = 1, px = 0, mark = '', flip = false) {
 export function die() {
   const stage = st.stage;
   count('deaths');
+  if (stage === 'boss') {
+    st.lost++;
+    save('boss');
+  }
   go(async () => {
     st.canFire = st.canMove = st.canLook = false;
     snd.play('off', 0.6);

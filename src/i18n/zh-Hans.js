@@ -76,6 +76,7 @@ export default {
   'mission.first': '打倒眼前的敌人',
   'mission.ten': '打倒10只怪物',
   'mission.boss': '破坏4处弱点',
+  'mission.rest': '破坏剩下的弱点',
   'hint.look': '拖动画面环顾四周',
   'hint.look.pc': '移动鼠标环顾四周',
   'hint.behind': '向后拖动，转身看看',

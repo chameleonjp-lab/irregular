@@ -40,6 +40,7 @@ $('#resume').onclick = () => {
   st.loop = q.loop;
   st.cp = q.cp || 0;
   st.met = q.met;
+  st.lost = q.lost || 0;
   st.mem = q.mem;
   st.said = q.said || {};
   startAt(q.stage === 'escape' ? 'ten' : STAGE[q.stage] ? q.stage : 'wake');

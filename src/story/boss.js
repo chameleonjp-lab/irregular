@@ -6,7 +6,7 @@ import { giveGun } from '../battle/gun.js';
 import { orb } from '../battle/orbs.js';
 import { until, wait, anim } from '../core/flow.js';
 import { save, met999 } from '../core/save.js';
-import { $, V, sin, PI, min, w, snd, fx, st, game } from '../core/state.js';
+import { $, V, sin, PI, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
 import { cap, say, bossSay, mission } from '../ui/caption.js';
@@ -107,9 +107,13 @@ export const bossLast = async () => {
   await bossSay('b3');
   await fight();
 };
+/** 負けが続いた時の手助け。3回負けたら左肩、次に右肩、次に頭の弱点が、始めから壊れている（番号は 0右肩 1左肩 2腹 3頭） */
+const HELP = [1, 0, 3],
+  HELP_FROM = 3;
 /** 再挑戦。目の前に立っている所から、最後の台詞だけを聞いて始まる */
 export async function bossAgain() {
   game.boss = new Boss(w);
+  game.boss.wounded(HELP.slice(0, max(0, st.lost - HELP_FROM + 1)));
   game.boss.g.position.z = -(st.s + 3.9);
   st.pitch = 0.06;
   st.dark = 0.2;
@@ -287,7 +291,7 @@ export async function fight() {
   }).catch(() => {});
   snd.music('boss', 0.6, 0.5);
   game.bmusic = true;
-  await mission(tx('mission.boss'));
+  await mission(tx(game.boss.left < 4 ? 'mission.rest' : 'mission.boss'));
   await wait(1.6);
   on('#cores');
   on('#mission', false);
@@ -299,7 +303,8 @@ export async function fight() {
   await wait(0.9);
   let i = 0,
     left = B.left;
-  // 弱点が減るほど、使う攻撃が増えて、間が短くなる
+  const full = left;
+  // この戦いで弱点を壊すほど、使う攻撃が増えて、間が短くなる（始めから壊れていた分は数えない）
   const menu = [
     ['toss', 'fan', 'toss', 'rush'],
     ['toss', 'storm', 'fan', 'rush'],
@@ -307,7 +312,7 @@ export async function fight() {
     ['blink', 'fan', 'rush', 'storm', 'toss', 'blink'],
   ];
   while (B.left > 0) {
-    const hard = 4 - B.left;
+    const hard = full - B.left;
     if (B.left < left) {
       // 弱点を壊されると、のけぞった後にほえる。残り2つからは、曲に合唱が重なる
       left = B.left;
@@ -406,6 +411,7 @@ export async function defeat(D) {
   fx.glitch = 0;
   st.stage = 'over';
   st.loop = 2;
+  st.lost = 0;
   save('wake');
   snd.silence(0.3);
   await gameOver();

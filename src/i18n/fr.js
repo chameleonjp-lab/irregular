@@ -77,6 +77,7 @@ export default {
   'mission.first': "Abats l'ennemi devant toi",
   'mission.ten': 'Abats 10 monstres',
   'mission.boss': 'Détruis les 4 points faibles',
+  'mission.rest': 'Détruis les points faibles restants',
   'hint.look': 'Fais glisser pour regarder autour',
   'hint.look.pc': 'Bouge la souris pour regarder autour',
   'hint.behind': 'Fais glisser pour regarder derrière',

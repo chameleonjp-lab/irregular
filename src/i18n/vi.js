@@ -76,6 +76,7 @@ export default {
   'mission.first': 'Hạ kẻ địch trước mặt',
   'mission.ten': 'Hạ 10 quái vật',
   'mission.boss': 'Phá 4 điểm yếu',
+  'mission.rest': 'Phá hủy những điểm yếu còn lại',
   'hint.look': 'Kéo để nhìn xung quanh',
   'hint.look.pc': 'Di chuột để nhìn xung quanh',
   'hint.behind': 'Kéo để nhìn ra sau',

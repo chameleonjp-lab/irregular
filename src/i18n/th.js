@@ -76,6 +76,7 @@ export default {
   'mission.first': 'ล้มศัตรูตรงหน้า',
   'mission.ten': 'ล้มมอนสเตอร์ 10 ตัว',
   'mission.boss': 'ทำลายจุดอ่อน 4 จุด',
+  'mission.rest': 'ทำลายจุดอ่อนที่เหลือ',
   'hint.look': 'ลากเพื่อมองรอบ ๆ',
   'hint.look.pc': 'เลื่อนเมาส์เพื่อมองรอบ ๆ',
   'hint.behind': 'ลากเพื่อหันไปข้างหลัง',

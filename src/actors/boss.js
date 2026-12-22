@@ -381,11 +381,17 @@ export class Boss extends Actor {
     for (const k of ['mask', 'eyes_glow_l', 'eyes_glow_r', 'eyes_dark_l', 'eyes_dark_r']) this.parts[k].visible = false;
     this.parts.eye.visible = true;
   }
+  /** 弱点 list を、前から壊れていた姿にする */
+  wounded(list) {
+    for (const i of list) {
+      this.breakCore(i);
+      this.cores[i].cold = 9;
+    }
+    this.stag = 0;
+  }
   /** 4つとも壊された後の姿。思い出す場面で使う */
   beaten() {
-    for (let i = 0; i < 4; i++) this.breakCore(i);
-    this.stag = 0;
-    for (const c of this.cores) c.cold = 9;
+    this.wounded([0, 1, 2, 3]);
     this.unmask();
   }
   remove() {

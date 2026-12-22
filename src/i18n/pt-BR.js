@@ -76,6 +76,7 @@ export default {
   'mission.first': 'Derrote o inimigo à sua frente',
   'mission.ten': 'Derrote 10 monstros',
   'mission.boss': 'Destrua os 4 pontos fracos',
+  'mission.rest': 'Destrua os pontos fracos restantes',
   'hint.look': 'Arraste para olhar em volta',
   'hint.look.pc': 'Mova o mouse para olhar em volta',
   'hint.behind': 'Arraste para olhar para trás',

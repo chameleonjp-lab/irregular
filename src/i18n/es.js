@@ -77,6 +77,7 @@ export default {
   'mission.first': 'Derrota al enemigo que tienes delante',
   'mission.ten': 'Derrota a 10 monstruos',
   'mission.boss': 'Destruye los 4 puntos débiles',
+  'mission.rest': 'Destruye los puntos débiles restantes',
   'hint.look': 'Arrastra para mirar alrededor',
   'hint.look.pc': 'Mueve el ratón para mirar alrededor',
   'hint.behind': 'Arrastra para mirar hacia atrás',

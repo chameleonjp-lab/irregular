@@ -77,6 +77,7 @@ export default {
   'mission.first': 'Besiege den Gegner vor dir',
   'mission.ten': 'Besiege 10 Monster',
   'mission.boss': 'Zerstöre die 4 Schwachstellen',
+  'mission.rest': 'Zerstöre die übrigen Schwachstellen',
   'hint.look': 'Ziehen, um dich umzusehen',
   'hint.look.pc': 'Maus bewegen, um dich umzusehen',
   'hint.behind': 'Ziehen, um nach hinten zu sehen',

@@ -77,6 +77,7 @@ export default {
   'mission.first': 'Kalahkan musuh di depanmu',
   'mission.ten': 'Kalahkan 10 monster',
   'mission.boss': 'Hancurkan 4 titik lemah',
+  'mission.rest': 'Hancurkan titik lemah yang tersisa',
   'hint.look': 'Geser untuk melihat sekeliling',
   'hint.look.pc': 'Gerakkan mouse untuk melihat sekeliling',
   'hint.behind': 'Geser untuk menoleh ke belakang',

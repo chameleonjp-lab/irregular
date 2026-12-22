@@ -76,6 +76,7 @@ export default {
   'mission.first': 'Önündeki düşmanı yen',
   'mission.ten': '10 canavarı yen',
   'mission.boss': '4 zayıf noktayı yok et',
+  'mission.rest': 'Kalan zayıf noktaları yok et',
   'hint.look': 'Etrafa bakmak için sürükle',
   'hint.look.pc': 'Etrafa bakmak için fareyi oynat',
   'hint.behind': 'Arkana bakmak için sürükle',

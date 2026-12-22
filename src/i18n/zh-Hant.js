@@ -76,6 +76,7 @@ export default {
   'mission.first': '打倒眼前的敵人',
   'mission.ten': '打倒10隻怪物',
   'mission.boss': '破壞4處弱點',
+  'mission.rest': '破壞剩下的弱點',
   'hint.look': '拖曳畫面環顧四周',
   'hint.look.pc': '移動滑鼠環顧四周',
   'hint.behind': '向後拖曳，轉身看看',

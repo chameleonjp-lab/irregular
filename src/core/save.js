@@ -4,7 +4,7 @@ export const save = s => {
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ stage: s, loop: st.loop, cp: st.cp, met: st.met, mem: st.mem, said: st.said }),
+        JSON.stringify({ stage: s, loop: st.loop, cp: st.cp, met: st.met, lost: st.lost, mem: st.mem, said: st.said }),
       );
     } catch {}
   },

@@ -85,6 +85,7 @@ export default {
   'mission.first': '目の前の敵を倒せ',
   'mission.ten': 'モンスターを10体倒せ',
   'mission.boss': '4つの弱点を壊せ',
+  'mission.rest': '残りの弱点を壊せ',
   'hint.look': 'ドラッグで見回す',
   'hint.look.pc': 'マウスで見回す',
   'hint.behind': '後ろへドラッグして、振り返る',

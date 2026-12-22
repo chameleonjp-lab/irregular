@@ -76,6 +76,7 @@ export default {
   'mission.first': '눈앞의 적을 쓰러뜨려라',
   'mission.ten': '몬스터를 10마리 쓰러뜨려라',
   'mission.boss': '약점 4곳을 파괴하라',
+  'mission.rest': '남은 약점을 부숴라',
   'hint.look': '드래그해서 둘러보기',
   'hint.look.pc': '마우스로 둘러보기',
   'hint.behind': '뒤로 드래그해서 돌아보기',

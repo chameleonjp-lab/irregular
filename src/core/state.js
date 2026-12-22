@@ -46,6 +46,7 @@ export const st = {
   turns: 0,
   shake: 0,
   kills: 0,
+  lost: 0, // ボスに負けた回数
   touch: matchMedia('(pointer:coarse)').matches,
   stage: 'wake',
   shots: 0,

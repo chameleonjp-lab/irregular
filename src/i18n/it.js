@@ -77,6 +77,7 @@ export default {
   'mission.first': 'Sconfiggi il nemico davanti a te',
   'mission.ten': 'Sconfiggi 10 mostri',
   'mission.boss': 'Distruggi i 4 punti deboli',
+  'mission.rest': 'Distruggi i punti deboli rimasti',
   'hint.look': 'Trascina per guardarti intorno',
   'hint.look.pc': 'Muovi il mouse per guardarti intorno',
   'hint.behind': 'Trascina per guardare dietro',

@@ -95,7 +95,7 @@ export async function recover() {
 }
 /** 夜中に跳ね起きる。ゲームの始まりで、強制ログアウトの行き先でもある（話はここへ戻って、くり返す） */
 export async function opening(escaped = false) {
-  Object.assign(st, { loop: 1, cp: 0, met: 0, mem: 0, said: {} });
+  Object.assign(st, { loop: 1, cp: 0, met: 0, lost: 0, mem: 0, said: {} });
   await film(wakeSrc(), 'wake', 13.6, [
     [2.3, tx('wake.dream'), 3.1],
     [6, tx('wake.what'), 2.2],
