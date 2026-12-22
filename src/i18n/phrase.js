@@ -47,11 +47,14 @@ export const phrase = s =>
         .split('\n')
         .map(l => pieces(l).join(Z))
         .join('\n');
-/** 字幕の改行。長い文は、真ん中に近い「、」や「。」の後で2行に分ける */
+/** いまの画面で、字幕の1行に入る量（全角の字数）。src/ui/caption.js が、画面の幅と字の大きさから量る */
+export const room = { line: () => 16 };
+const oneLine = () => room.line() / (wide ? 1 : dense ? 0.8 : 0.56);
+/** 字幕の改行。1行に入る文は分けない。入らない文は、真ん中に近い「、」や「。」の後で2行に分ける */
 export function lines(s) {
   const t = phrase(s),
     n = [...s].length;
-  if (!wide || n < 15 || t.includes('\n')) return t;
+  if (!wide || n <= oneLine() || t.includes('\n')) return t;
   let best = -1,
     far = 0.24;
   for (const m of t.matchAll(/[、。，！？…](?=\u200b)/g)) {
@@ -78,9 +81,12 @@ export const weight = s =>
                 : 1),
     0,
   );
-/** 長い台詞を、1回に出す分ずつに分ける。先の話が見えないようにするため、文や読点の終わりで切る */
+/** 長い台詞を、1回に出す分ずつに分ける。先の話が見えないようにするため、文や読点の終わりで切る。
+ *  広い画面では1行に入る分まで長くする。文節の途中で切るのは、2行にも入らない時だけ */
 export function split(s) {
-  const max = wide ? 21 : dense ? 28 : 46,
+  const base = wide ? 21 : dense ? 28 : 46,
+    max = Math.max(base, Math.min(oneLine(), base * 1.4)),
+    hard = Math.max(max, Math.min(oneLine() * 1.75, base * 1.6)),
     least = wide ? 7 : 16,
     out = [];
   let cur = '';
@@ -94,7 +100,7 @@ export function split(s) {
   for (const p of parts) {
     if (cur && (cur + p).trim().length > max && cur.length >= least) push();
     cur += p;
-    if (cur.trim().length > max) {
+    if (cur.trim().length > hard) {
       // 句読点までが長い時は、真ん中に近い文節の切れ目で分ける
       let b = pieces(cur);
       while (b.join('').trim().length > max && b.length > 1) {

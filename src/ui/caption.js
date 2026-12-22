@@ -1,11 +1,18 @@
 import { until, wait } from '../core/flow.js';
 import { $, V, max, min, snd, st, w, game } from '../core/state.js';
-import { lines, phrase, split, weight } from '../i18n/phrase.js';
+import { lines, phrase, room, split, weight } from '../i18n/phrase.js';
 import { tx, size as letters } from '../i18n/text.js';
 import { decode, clean } from './glitch.js';
 import { on } from './screen.js';
 
 export const capP = $('#cap p');
+/** 1行に入る字数。画面の向きや大きさが変わっても、その時の幅に合わせる */
+room.line = () => {
+  capP.classList.remove('sys');
+  const c = getComputedStyle(capP),
+    px = parseFloat(c.fontSize);
+  return (parseFloat(c.maxWidth) - parseFloat(c.paddingLeft) * 2) / px || 16;
+};
 let queue = []; // これから出す字幕 [出す時刻, 文]
 
 // 案内の文字は化けた字から直って出る。主人公の言葉は、体がエラーになっている間だけ化ける（ボスの言葉は化けない）
