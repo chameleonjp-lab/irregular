@@ -1,6 +1,6 @@
 // 進行・操作・画面表示
 import * as THREE from 'three';
-import { tx, applyText } from './text.js';
+import { tx, size as letters, applyText, setLang } from './text.js';
 import { decode, clean, tickText } from './glitch.js';
 import { World, U, setU, L, W, H } from './world.js';
 import { Mob, Boss, Arms, Bits, clamp, smooth, lerp, rnd } from './actors.js';
@@ -20,23 +20,23 @@ const anim = (d, fn) => { const a = st.t; return until(() => { const k = clamp((
 /** 戦いながらのぼやき。1周目だけ、1つの台詞は1回だけ。ほかの字幕が出ている間は待つ
  *  [名前, 出す条件, 台詞]。上にあるものほど先に出る。ev は、できごとが起きた時刻（5秒たつと流す） */
 const QUIPS = [
-  ['reload', q => q.ev('reload'), tx('quip.reload')],
-  ['old', q => q.did('world'), tx('quip.old')],
-  ['old2', q => q.did('old'), tx('quip.old2')],
-  ['aim2', q => q.did('aim'), tx('quip.aim2')],
-  ['world', q => q.ten > 1.6, tx('quip.world')],
-  ['hp', q => q.ev('crit') && q.did('old2'), tx('quip.hp')],
-  ['side', q => q.did('old2') && st.move > .5, tx('quip.side')],
-  ['ai', q => q.did('side') && st.kills >= 3, tx('quip.ai')],
-  ['aim', q => q.did('ai') && (st.heads > st.shotN * .4 || st.kills >= 6), tx('quip.aim')],
-  ['hurt', q => q.ev('hurt') && q.did('old2'), tx('quip.hurt')],
-  ['drop', q => q.ev('drop') && q.did('old2'), tx('quip.drop')],
-  ['save', q => q.ev('save') && q.did('old2'), tx('quip.save')]];
+  ['reload', q => q.ev('reload')],
+  ['old', q => q.did('world')],
+  ['old2', q => q.did('old')],
+  ['aim2', q => q.did('aim')],
+  ['world', q => q.ten > 1.6],
+  ['hp', q => q.ev('crit') && q.did('old2')],
+  ['side', q => q.did('old2') && st.move > .5],
+  ['ai', q => q.did('side') && st.kills >= 3],
+  ['aim', q => q.did('ai') && (st.heads > st.shotN * .4 || st.kills >= 6)],
+  ['hurt', q => q.ev('hurt') && q.did('old2')],
+  ['drop', q => q.ev('drop') && q.did('old2')],
+  ['save', q => q.ev('save') && q.did('old2')]];
 const quip = { ten: 0, next: 0, ev: n => st.ev[n] && st.t - st.ev[n] < 5, did: n => st.said[n] };
 function mutter(dt) {
   if (st.loop > 1 || !(st.stage === 'first' || st.stage === 'ten') || !st.canFire || st.spin || st.force || st.out || st.hp <= 0) return; if (st.stage === 'ten') quip.ten += dt;
   if (capEnd) { quip.next = max(quip.next, capEnd + .6); return; } if (st.t < quip.next) return;
-  const q = QUIPS.find(([n, f]) => !st.said[n] && f(quip)); if (!q) return; st.said[q[0]] = 1; cap(q[2], 1.3 + q[2].length * .075);
+  const q = QUIPS.find(([n, f]) => !st.said[n] && f(quip)); if (!q) return; st.said[q[0]] = 1; const s = tx('quip.' + q[0]); cap(s, 1.3 + letters(s) * .075);
 }
 function tickWaits() { for (const q of [...waits]) { if (q.r !== st.run) { waits.delete(q); q.ng(new Stop()); } else { let v; try { v = q.fn(); } catch (e) { waits.delete(q); q.ng(e); continue; } if (v) { waits.delete(q); q.ok(v); } } } }
 const go = fn => { st.run++; fn().catch(e => { if (!(e instanceof Stop)) { console.error(e); } }); };
@@ -47,8 +47,10 @@ const save = s => { try { localStorage.setItem(KEY, JSON.stringify({ stage: s, l
 const capP = $('#cap p'); let capEnd = 0, tapped = 0;
 // 案内の文字は化けた字から直って出る。主人公の言葉は、体がエラーになっている間だけ化ける（ボスの言葉は化けない）
 function cap(text, d = 2.6, who = '') { capP.className = 'on ' + who; who === 'sys' ? decode(capP, text, .55, .03) : who === 'err' || (st.eras && !who) ? decode(capP, text, .25, .07) : clean(capP, text); capEnd = st.t + d; }
-async function say(text, d) { cap(text, d ?? 1.1 + text.length * .11); const e = capEnd, a = st.t; await until(() => st.t >= e - .15 || (tapped > a + .35)); tapped = 0; }
-async function bossSay(id) { const text = tx('boss.' + id); const h = snd.play(id, 1, { key: 1 }), d = h ? h.dur - .55 : 1.4 + text.length * .13; cap(tx('boss.quote', { text }), d + .5, 'boss'); if (boss) boss.talk = 1; const a = st.t; await until(() => st.t >= a + d || tapped > a + .5); if (st.t < a + d - .1) h?.stop(.12); tapped = 0; if (boss) boss.talk = .15; await wait(.25); }
+/** 長い字幕が操作の案内に重なる時は、案内を字幕の上へよける */
+function clear() { const h = $('#hint'); if (!h.classList.contains('on')) return; const c = capP.classList.contains('on') && !$('#cap').classList.contains('up'), y = c ? max(0, h.offsetTop + h.offsetHeight + 10 - capP.offsetTop) : 0; if (h.lift !== y) h.style.translate = `-50% ${-(h.lift = y)}px`; }
+async function say(text, d) { cap(text, d ?? 1.1 + letters(text) * .11); const e = capEnd, a = st.t; await until(() => st.t >= e - .15 || (tapped > a + .35)); tapped = 0; }
+async function bossSay(id) { const text = tx('boss.' + id); const h = snd.play(id, 1, { key: 1 }), d = h ? h.dur - .55 : 1.4 + letters(text) * .13; cap(tx('boss.quote', { text }), d + .5, 'boss'); if (boss) boss.talk = 1; const a = st.t; await until(() => st.t >= a + d || tapped > a + .5); if (st.t < a + d - .1) h?.stop(.12); tapped = 0; if (boss) boss.talk = .15; await wait(.25); }
 const hint = t => { $('#hint').textContent = t || ''; on('#hint', !!t); };
 async function mission(text, count) { decode($('#toast b'), text, .55); on('#toast'); snd.play('mission', .8); $('#mText').textContent = text; $('#mCount').textContent = count ?? ''; const r = st.run; wait(3.1, r).then(() => { on('#toast', false); if (!st.out) on('#mission'); }, () => on('#toast', false)); await wait(1.2); }
 const T = (touch, mouse) => st.touch ? touch : mouse;
@@ -154,7 +156,7 @@ function turning(dt) {
 let last = performance.now(), slow = 0, fc = 0;
 function lights(k) { let v = 1; const h = abs(sin(k * 127.1 + 3.7)) * 43758.5 % 1, t = st.t; if (h > .72) v = .55 + .45 * (sin(t * 31 + k) > -.3 ? 1 : 0) * (sin(t * 2.3 + k * 9) > .55 ? .5 : 1); else if (h < .16) v = .16; if (st.calm && h > .72) v = .8; if (k < 1) v = 1; const c = Math.floor(st.s / L); if (st.dark) v *= 1 - st.dark * smooth(-1, 5, k - c) * .96; return v * (1 - .35 * st.red); }
 function step(dt) {
-  tickText(st.t, st.calm); if (doc.classList.contains('calm') !== !!st.calm) doc.classList.toggle('calm', !!st.calm);
+  tickText(st.t, st.calm); clear(); if (doc.classList.contains('calm') !== !!st.calm) doc.classList.toggle('calm', !!st.calm);
   mutter(dt);
   st.t += dt; U.time.value = st.t % 1000; if (capEnd && st.t > capEnd) { capP.classList.remove('on'); capEnd = 0; }
   turning(dt); st.shake *= exp(-dt * 6);
@@ -201,8 +203,7 @@ async function film(src, sound, len, caps) {     // 寝室の映像。再生で�
   screen('video'); freeMouse(); skipF = false; vid.muted = true; if (!vid.src.endsWith(src)) vid.src = src; try { vid.currentTime = 0; } catch { } vid.classList.add('on'); vid.play().catch(() => { }); const h = snd.play(sound, .9, { key: 1 }), a = st.t; let i = 0;
   await until(() => { const d = vid.duration, L = d > 1 && d < 120 ? d - .1 : len, t = vid.readyState > 1 && vid.currentTime > 0 ? vid.currentTime : st.t - a; while (i < caps.length && t >= caps[i][0]) { cap(...caps[i].slice(1)); i++; } return skipF || vid.ended || st.t - a > L + 4 || t >= L; }); if (skipF) h?.stop(.2); capP.classList.remove('on'); vid.pause();
 }
-const tall = () => innerWidth < innerHeight ? '_tall.mp4' : '.mp4', wakeSrc = () => 'media/wake' + tall(), bedSrc = () => 'media/opening' + tall();
-const slept = add => { try { if (add) localStorage.setItem('irregular.slept', 1); return !!localStorage.getItem('irregular.slept'); } catch { return !!add; } };   // 眠りにつく動画を、もう見たか // 縦の画面には縦長の映像
+const tall = () => innerWidth < innerHeight ? '_tall.mp4' : '.mp4', wakeSrc = () => 'media/wake' + tall();
 const sysSay = async () => { const h = snd.play('sys1', 1, { key: 1 }); await wait(.7); cap(tx('sys.login'), 2.2, 'sys'); await wait(h ? h.dur - 1.5 : 2.4); };   // 機械の案内音声
 /** 脱出した直後。観察している側の警報が、言い終わる前に途切れて、跳ね起きる場面へ戻る */
 async function recover() {
@@ -218,7 +219,6 @@ async function recover() {
 }
 /** 夜中に跳ね起きる。ゲームの始まりで、強制ログアウトの行き先でもある（話はここへ戻って、くり返す） */
 async function opening() {
-  if (!slept()) { await film(bedSrc(), 'open', 12.6, []); slept(1); await wait(.5); }   // 初めて遊ぶ時だけ、眠る所から
   Object.assign(st, { loop: 1, cp: 0, met: 0, mem: 0, said: {} }); await film(wakeSrc(), 'wake', 13.6, [[2.3, tx('wake.dream'), 3.1], [6, tx('wake.what'), 2.2], [9.7, tx('wake.hand'), 3.2, 'err']]); reset(2); fx.lid = 1; screen('play'); vid.classList.remove('on'); await wait(.5); await sysSay(); await wake();
 }
 
@@ -332,16 +332,18 @@ async function gameOver() {
 }
 async function logout() {                         // 世界がゆがみ、電源が落ちる
   st.canFire = st.canMove = st.canLook = false; st.bug = true; st.safe = true; hint(''); on('#mission', false); snd.silence(.4); snd.play('warp', 1, { key: 1 }); const y0 = st.yaw, m = st.calm ? .35 : 1; await anim(3.0, k => { st.yaw = lerp(y0, sign(y0) * PI, min(1, k * 2)); fx.warp = k * k * 1.1 * m; fx.glitch = (.25 + k * .75) * m; fx.gamey = smooth(.45, 1, k) * .97; setU(arms.root, 'uGame', 1); setU(arms.root, 'uDis', k * .7); setU(arms.gun, 'uDis', 0); setU(arms.slide, 'uDis', 0); fx.white = smooth(.9, 1, k) * .12; if (!st.calm) st.shake = k; });
-  snd.silence(.05); snd.play('off', 1, { key: 1 }); await anim(.75, k => fx.off = k); fx.off = 0; fx.fade = 1; await wait(1.5); await recover(); slept(1); try { localStorage.removeItem(KEY); } catch { } await opening();
+  snd.silence(.05); snd.play('off', 1, { key: 1 }); await anim(.75, k => fx.off = k); fx.off = 0; fx.fade = 1; await wait(1.5); await recover(); try { localStorage.removeItem(KEY); } catch { } await opening();
 }
 
 // ---- 画面の切り替え ----
-function toTitle() { st.run++; tickWaits(); reset(2); st.title = true; vid.classList.remove('on'); vid.pause(); snd.pause(false); screen('title'); $('#start span').textContent = slept() ? tx('ui.wake') : tx('ui.sleep'); const q = load(); $('#resume').hidden = !(q && (q.stage !== 'wake' || q.loop > 1)); if (q) $('#resume small').textContent = label(q.stage === 'escape' ? 'ten' : q.stage, q.cp); titleScene(); }
+$('#lang').onchange = async e => { await setLang(e.target.value); applyText(); coreUI(); if (st.scr === 'title') resumeButton(); };
+function resumeButton() { const q = load(); $('#resume').hidden = !(q && (q.stage !== 'wake' || q.loop > 1)); if (q) $('#resume small').textContent = label(q.stage === 'escape' ? 'ten' : q.stage, q.cp); }
+function toTitle() { st.run++; tickWaits(); reset(2); st.title = true; vid.classList.remove('on'); vid.pause(); snd.pause(false); screen('title'); resumeButton(); titleScene(); }
 function titleScene() { st.s = 3.2; st.eye = 1.35; st.title = true; st.dark = .72; }
 const label = (g, cp) => ({ wake: tx('from.wake'), first: tx('from.first'), ten: tx('from.ten', { n: (cp || 0) + 1 }), boss: tx('from.boss') })[g] || tx('from.start');
 const STAGE = { wake, first, ten, boss: bossIn };
 function startAt(stage) { snd.unlock(); go(async () => { const lp = st.loop, cp = st.cp; reset(2); st.loop = lp; st.cp = cp; st.redo = (stage === 'first' && !!st.mem) || (stage === 'boss' && !!st.met); screen('play'); $('#over h2').style.opacity = ''; if (stage === 'wake') return wake(); st.s = 10; fx.fade = 1; snd.loop('hum', .5, 1.5); anim(1, k => fx.fade = 1 - k).catch(() => { }); giveGun(); await STAGE[stage](); }); }
-$('#start').onclick = () => { snd.unlock(); vid.src = slept() ? wakeSrc() : bedSrc(); vid.play().catch(() => { }); go(opening); };
+$('#start').onclick = () => { snd.unlock(); vid.src = wakeSrc(); vid.play().catch(() => { }); go(opening); };
 $('#resume').onclick = () => { const q = load(); if (!q) return; st.loop = q.loop; st.cp = q.cp || 0; st.met = q.met; st.mem = q.mem; st.said = q.said || {}; startAt(q.stage === 'escape' ? 'ten' : STAGE[q.stage] ? q.stage : 'wake'); };
 $('#cont').onclick = () => { st.loop = 2; startAt('wake'); }; $('#retry').onclick = () => startAt(STAGE[st.stage] ? st.stage : 'wake'); $('#toTitle1').onclick = $('#toTitle2').onclick = toTitle;
 
