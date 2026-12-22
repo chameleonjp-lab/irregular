@@ -40,7 +40,7 @@ export function patch(m, o = {}) {
         vec2 muv=vMapUv; if(uGame>.01){ float r=mix(1024.,150.,uGame); muv=(floor(muv*r)+.5)/r; }
         vec4 sampledDiffuseColor=texture2D(map,muv); diffuseColor*=sampledDiffuseColor;
       #endif
-      if(uGame>.01){ vec3 c=pow(diffuseColor.rgb,vec3(.4545)); c=floor(c*mix(40.,12.,uGame)+.5)/mix(40.,12.,uGame); diffuseColor.rgb=pow(c,vec3(2.2)); }`)
+      if(uGame>.01){ vec3 c=pow(diffuseColor.rgb,vec3(.4545)); float q=mix(40.,12.,uGame),l=max(max(c.r,c.g),c.b)+1e-4; c*=(floor(l*q+.5)/q)/l; diffuseColor.rgb=pow(c,vec3(2.2)); }`)
       .replace('#include <color_fragment>', `
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
         diffuseColor.rgb*=mix(vec3(.28),vec3(1.),vColor.rgb);
@@ -52,7 +52,7 @@ export function patch(m, o = {}) {
       vec3 cell=floor(vRest*46.); float hv=h31(cell)*.75+h31(floor(vRest*17.))*.25;
       if(uDis>0.){ float d=hv-uDis; if(d<0.) discard; outgoingLight+=uEdge*smoothstep(.07,0.,d)*2.2; }
       if(uGame>0.){ float sc=smoothstep(.022,0.,abs(vRest.y-uScan)); vec3 gg=abs(fract(vRest*46.)-.5); float ln=smoothstep(.44,.5,max(gg.x,max(gg.y,gg.z))); outgoingLight+=uEdge*(sc*1.6+ln*smoothstep(.10,0.,abs(vRest.y-uScan))*.9); }
-      outgoingLight+=uFlash*vec3(1.,.25,.15);
+      outgoingLight+=uFlash>0.?uFlash*vec3(1.,.25,.15):-uFlash*uEdge;
       #include <opaque_fragment>`);
   };
   m.customProgramCacheKey = () => 'actor' + (m.map ? 1 : 0);

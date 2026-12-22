@@ -32,7 +32,7 @@ LINES = {
  'c1': '私を倒せばゲームクリアで、エンディングとなるが、貴様はイレギュラーな存在。', 'c2': 'ゲームのルールも適用されず、このまま消えてしまうだろう。', 'c3': 'ただ、ゲームとは本来、人間に楽しく遊んでもらうもの。その人間を消すというのもな。',
  'c4': '私の権限で、コンテニューと、バグを使わせてやる。', 'c5': '貴様の存在は一旦消え、ゲームも始めからになる。記憶が保持されるかは、賭けだがな。', 'c6': 'お前が脱出するためのバグは、一匹目の敵を倒したら、後ろに向かって、三回振り返るんだ。',
  'c7': '今見つけたバグだから保証はしないが、強制ログアウトのバグになっている。', 'c8': 'おっと、その持ってる銃だけは、ゲーム産だな。開始時点に飛ばしておいてやる。手ぶらじゃ何もできんだろう。', 'c9': 'これはゲームなんだ、楽しめよ。', 'c10': 'さあ、体ももうほとんど消えてるな。コンテニューの時間だ。',
- 'd1': 'なるほど。お前と私が会ったのは、今ので999回目。そこでシステムに、破綻が生まれたってわけか。', 'd2': '面白い。', 'e1': '忘れたのか。三回、振り返れ。'}
+ 'd1': 'なるほど。お前と私が会ったのは、今ので999回目。そこでシステムに、破綻が生まれたってわけか。', 'd1b': 'なるほど。お前と私が会ったのは、今ので1000回目。そこでシステムに、破綻が生まれたってわけか。', 'd1c': 'なるほど。お前と私が会ったのは、もう1000回を超えた。そこでシステムに、破綻が生まれたってわけか。', 'd2': '面白い。', 'e1': '忘れたのか。三回、振り返れ。'}
 def voices():
     import pyopenjtalk, pyworld as pw
     for k, s in LINES.items():
@@ -45,14 +45,20 @@ def voices():
         y = zoom(y, SR / sr, order=1); y = y / np.abs(y).max(); y = np.tanh(y * 1.5) + .10 * lp(crush(y, 5, 6), 5000); y = hp(y, 60); lo = lp(y, 180) * .5
         i = np.nonzero(np.abs(y) > .02)[0]; y = (y + lo)[max(0, i[0] - 800):i[-1] + 3000]
         out(k, verb(y, 1.1 if k[0] != 'd' else 2.2, .20 if k[0] != 'd' else .5), 56)
-def system():
-    """機械の案内音声。抑揚を平らにして、合図の音を前に付ける"""
+def machine(text, speed, flat):
+    """抑揚を平らにした、機械の声"""
     import pyopenjtalk, pyworld as pw
-    if only and 'sys1' not in only: return
-    x, sr = pyopenjtalk.tts('ログイン、しました。', speed=.92); x = x.astype('f8') / 32768; f0, tt = pw.harvest(x, sr, f0_floor=90, f0_ceil=600); sp = pw.cheaptrick(x, f0, tt, sr); ap = pw.d4c(x, f0, tt, sr); m = np.exp(np.log(f0[f0 > 0]).mean())
-    y = pw.synthesize(np.where(f0 > 0, m * 1.04 * (np.maximum(f0, 1) / m) ** .35, 0), sp, ap, sr); y = zoom(y, SR / sr, order=1); y /= np.abs(y).max(); i = np.nonzero(np.abs(y) > .02)[0]; y = y[max(0, i[0] - 600):i[-1] + 3000]
-    k = int(.011 * SR); y2 = y.copy(); y2[k:] += .45 * y[:-k]; y = hp(lp(y2, 6200), 260); chime = lambda f, d: (np.sin(2 * np.pi * f * t_(d)) + .25 * np.sin(4 * np.pi * f * t_(d))) * env(d, .004, 5)
-    out('sys1', verb(mix(1.15 + len(y) / SR, (0, chime(988, .5), .30), (.17, chime(1319, .8), .30), (.75, y, .95)), 1.4, .22, 300, 6000), 72, .8)
+    x, sr = pyopenjtalk.tts(text, speed=speed); x = x.astype('f8') / 32768; f0, tt = pw.harvest(x, sr, f0_floor=90, f0_ceil=600); sp = pw.cheaptrick(x, f0, tt, sr); ap = pw.d4c(x, f0, tt, sr); m = np.exp(np.log(f0[f0 > 0]).mean())
+    y = pw.synthesize(np.where(f0 > 0, m * 1.04 * (np.maximum(f0, 1) / m) ** flat, 0), sp, ap, sr); y = zoom(y, SR / sr, order=1); y /= np.abs(y).max(); i = np.nonzero(np.abs(y) > .02)[0]; y = y[max(0, i[0] - 600):i[-1] + 3000]
+    k = int(.011 * SR); y2 = y.copy(); y2[k:] += .45 * y[:-k]; return hp(lp(y2, 6200), 260)
+def system():
+    """案内音声。sys1 は合図の音つき。sys2 は警報つきで、言い終える前に途切れる"""
+    chime = lambda f, d: (np.sin(2 * np.pi * f * t_(d)) + .25 * np.sin(4 * np.pi * f * t_(d))) * env(d, .004, 5)
+    if not only or 'sys1' in only: y = machine('ログイン、しました。', .92, .35); out('sys1', verb(mix(1.15 + len(y) / SR, (0, chime(988, .5), .30), (.17, chime(1319, .8), .30), (.75, y, .95)), 1.4, .22, 300, 6000), 72, .8)
+    if not only or 'sys2' in only:
+        a, b, c = (machine(q, 1.08, .75) for q in ('イレギュラー発生！', '被験体が、予期せぬログアウトを実行中！', '直ちに、メビウス理論での復旧を。')); L = [len(q) / SR for q in (a, b, c)]; ta = .95; tb = ta + L[0] + .12; tc = tb + L[1] + .10; D = tc + L[2]
+        beep = lambda f, d=.20: np.tanh(np.sin(2 * np.pi * f * t_(d)) * 2) * np.minimum(1, np.minimum(t_(d), d - t_(d)) / .006); al = [(k * .46 + o, beep(f), .24 if k < 2 else .07) for k in range(int(D / .46)) for o, f in ((0, 880), (.21, 660))]
+        y = verb(mix(D + .1, *al, (ta, a, 1), (tb, b, 1), (tc, c, 1)), 1.2, .18, 300, 6000)[:int((D - .10) * SR)]; n = int(.32 * SR); y[-n:] = crush(y[-n:], 3, 22) * np.where(np.arange(n) // 900 % 3 == 2, .1, 1); print('SYS2', [round(q, 2) for q in (ta, tb, tc, D - .1)]); out('sys2', y, 72, .85)
 if part in ('all', 'voice'): voices(); system()
 if part == 'voice': sys.exit()
 
@@ -115,10 +121,34 @@ n = int(D * SR); y[:int(2 * SR)] += y[n:n + int(2 * SR)]; y = np.tanh(y[:n] * .9
 rm = lp(nz(14), 300) * .5 + .02 * np.sin(2 * np.pi * 50 * t_(14))
 def cloth(d, a=1): e = np.clip(lp(np.abs(nz(d)), 5) * 1.6 - .7, 0, 1) * np.sin(np.pi * t_(d) / d); return bp(nz(d), 500, 5200, 1) * e * a
 wd = lambda: lp(nz(.1), 260) * env(.1, .002, 36)
-out('open', mix(14.4, (0, pad(rm, 14), .09), (.35, wd(), 1.3), (1.1, wd(), 1.3), (1.9, wd(), 1.2), (2.65, wd(), 1.1), (3.3, cloth(1.1), 1.5), (3.6, clk(120, .4, 12), .25), (4.4, cloth(1.6), 1.6), (7.0, cloth(1.2), .9), (8.35, clk(2300, .03, 120), .9), (8.40, clk(1500, .03, 120), .5), (8.9, cloth(.9), .8), (10.2, breath(1.5, .30, 250, 1500), 1), (12.0, breath(1.7, .26, 220, 1200), 1)), 64, .8)
-def bird(f, s): return sum((np.sin(2 * np.pi * np.cumsum(f * (1 + .12 * np.sin(2 * np.pi * r * t_(.12)))) / SR) * np.sin(np.pi * t_(.12) / .12) ** 2 for r in (s,)), 0)
-out('end', mix(20.5, (0, pad(lp(nz(20), 500), 20), .05), (.4, breath(.5, 1.0, 600, 3200), 1), (1.2, breath(.9, .6, 300, 1800), 1), (2.5, breath(.8, .5, 500, 2600), 1), (3.6, breath(1.1, .4, 280, 1600), 1), *[(a + i * .16, bird(f * (1 + .06 * (i % 3)), 11), .035) for a, f, c in ((2.2, 3900, 4), (5.6, 4500, 3), (6.9, 3700, 5), (10.4, 4200, 4), (13.2, 3900, 3)) for i in range(c)], (5.7, cloth(1.2), .8), (9.5, cloth(.7), .3), (12.9, cloth(.5), .3),
-    *[(13.87 + i * .105, np.sin(2 * np.pi * (900 + 130 * i) * t_(.05)) * env(.05, .001, 60) + .5 * dg[i * 400:i * 400 + 1800][:int(.04 * SR)].mean() * np.ones(int(.05 * SR)), .055) for i in range(16)], (13.87, crush(bp(nz(1.65), 900, 5200) * np.linspace(.3, 1, int(1.65 * SR)), 4, 14) * (.5 + .5 * np.sign(np.sin(2 * np.pi * 17 * t_(1.65)))), .10), (15.52, bl(1175, .5, 9), .10), (15.5, hb(), .9), (16.35, hb(), .8), (17.25, breath(1.2, .8, 280, 1700), 1), (18.0, cloth(.6), .2)), 64, .8)
+def wake():
+    """夜中に跳ね起きる場面。時刻は media/wake.mp4 を測ったもの:
+    0.5 目が開く / 2.55〜3.0 手が伸びる / 5.0 指先が光る / 10.0 手首まで届く / 8〜12 面が固まる / 12.2〜13.1 まぶたが閉じる"""
+    D = 13.7; r = np.random.default_rng(31); t = t_(D); L = []; add = lambda at, x, v: L.append((at, x, v))
+    # 息: 飛び起きて荒い → 落ち着く → 光を見て止まる → だんだん速くなる
+    for at, d, a, up in ((.42, .42, 1.5, 1), (.92, .62, 1.0, 0), (1.62, .40, 1.0, 1), (2.08, .62, .8, 0), (2.82, .46, .8, 1), (3.40, .95, .62, 0), (4.55, .42, .5, 1),
+                         (6.05, .26, 1.25, 1), (6.42, .50, .7, 0), (7.45, .36, .9, 1), (7.90, .50, .7, 0), (8.70, .34, 1.0, 1), (9.10, .44, .8, 0), (9.80, .30, 1.1, 1), (10.16, .40, .85, 0), (10.80, .30, 1.1, 1), (11.16, .42, .9, 0), (11.85, .34, 1.0, 1), (12.25, .85, .7, 0)):
+        add(at, breath(d, a, 700, 3600) if up else breath(d, a, 320, 1900) * (1 + .35 * np.sin(2 * np.pi * 9 * t_(d))), 1 if at < 5 else .62)
+    # 心臓: 1分に120回から80回へ落ち、光ってから140回まで上がる
+    at = .06
+    while at < 12.9: add(at, hb(), .55 + .4 * np.interp(at, (0, 1, 4.5, 5.2, 12), (1, 1, .25, .5, 1))); at += 60 / np.interp(at, (0, 1.5, 4.8, 6, 12), (122, 112, 80, 98, 142))
+    # 布: 起き上がるはずみ、腕を突き出す、腕を支え直す
+    for at, d, v in ((.50, .55, .9), (2.32, .80, 1.5), (3.10, .35, .5), (6.02, .30, .4), (9.85, .30, .35)): add(at, cloth(d), v)
+    # 広がる光: 水色の面積の増え方に合わせて、薄いガラスが割れて並ぶような小さな音を置く
+    area = lambda q: np.interp(q, (5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10), (0, 60, 250, 500, 790, 1120, 1590, 1900, 2130, 2210, 2230))
+    def tick(f, d): x = t_(d); return sum(np.sin(2 * np.pi * f * m * x + r.random() * 6) * np.exp(-x * k / d) * v for m, k, v in ((1, 7, 1), (2.76, 11, .5), (5.4, 16, .25))) * np.minimum(1, x / .0006)
+    add(5.0, tick(3350, .9), .5); add(5.02, tick(1290, 1.2), .25)
+    for k in range(230): q = 5.15 + r.random() * 4.85; f = np.exp(r.uniform(np.log(1900), np.log(5200))); w = (area(q + .1) - area(q - .1)) / 200; r.random() < w * 1.5 and add(q, tick(f, r.uniform(.03, .12)), r.uniform(.09, .30))
+    for k in range(34): q = 7.6 + 4.4 * r.random() ** .8; add(q, tick(r.uniform(620, 1500), r.uniform(.06, .16)), r.uniform(.12, .28))   # 面が固まる、少し低い音
+    add(10.0, mix(.5, (0, lp(nz(.3), 180) * env(.3, .002, 14), 2.2), (0, tick(760, .4), .5)), .8)                                   # 手首まで届く
+    # 光が増えるほど強くなる、低い電気のうなりと、かすかな高い響き
+    g_ = np.interp(t, (0, 5, 10, 12, 13), (0, 0, 1, 1, .6)) ** 1.3; wob = 1 + .12 * np.sin(2 * np.pi * 7.3 * t) * np.sin(2 * np.pi * 1.7 * t)
+    hum_ = lp(((55 * t) % 1 * 2 - 1) + ((55.6 * t) % 1 * 2 - 1) + .7 * ((110.3 * t) % 1 * 2 - 1), 520) * g_ * .16 * wob; air = bp(nz(D), 2600, 5200) * g_ * .018 * (.6 + .4 * np.sin(2 * np.pi * 3.1 * t))
+    y = verb(mix(D, *L), .7, .16, 250, 5200)[:len(t)] + pad(rm, D) * .035 + hum_ + air
+    # まぶたが閉じるにつれて、音もこもって遠のく
+    k = np.clip((t - 12.15) / .9, 0, 1); k = k * k * (3 - 2 * k); y = (y * (1 - k) + lp(y, 240, 3) * k * 1.3) * np.interp(t, (0, 12.6, 13.35, D), (1, 1, 0, 0)); y = y + mix(D, (12.35, swp(120, 34, .95, .6) * np.sin(np.pi * t_(.95) / .95) ** .7, .30))
+    return np.tanh(y / (np.percentile(np.abs(y), 99.7) + 1e-9) * .9)
+if not only or 'wake' in only: out('wake', wake(), 80, .85)
 # ---- 追加: 体力・記録・敵の攻撃 ----
 sq = lambda f, d, k=14: np.sign(np.sin(2 * np.pi * f * t_(d))) * env(d, .001, k)
 out('heartoff', mix(.7, (0, sq(330, .09, 6), .5), (.09, sq(247, .09, 6), .5), (.18, sq(165, .34, 9), .5), (0, dg[:9000], .25)), 56, .7)

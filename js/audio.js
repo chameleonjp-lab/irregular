@@ -1,5 +1,5 @@
 // 音: すべて WebAudio で鳴らす。鳴らせない環境でもゲームは止めない
-const NAMES = 'shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum boss open end b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 d1 d2 e1 sys1 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak'.split(' ');
+const NAMES = 'shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum boss open wake b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 d1 d1b d1c d2 e1 sys1 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak'.split(' ');
 export class Audio {
   constructor() { this.buf = {}; this.live = new Set(); this.loops = {}; this.vol = 1; this.raw = {}; }
   prefetch() { return Promise.all(NAMES.map(n => fetch(`assets/snd/${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null).then(b => { if (b) this.raw[n] = b; }).catch(() => { }))); }

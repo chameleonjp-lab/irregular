@@ -10,12 +10,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--sys);outline-of
 [hidden]{display:none!important}
 
 .screen{position:absolute;inset:0;display:none;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:14px;padding:max(24px,env(safe-area-inset-top)) max(7vw,24px) max(9vh,28px,env(safe-area-inset-bottom));overflow-y:auto;z-index:5}
-[data-screen=title] #title,[data-screen=over] #over,[data-screen=dead] #dead,[data-screen=fin] #fin,[data-screen=pause] #pause{display:flex}
+[data-screen=title] #title,[data-screen=over] #over,[data-screen=dead] #dead,[data-screen=pause] #pause{display:flex}
 h1,h2{margin:0;font-family:var(--dot);font-weight:400;line-height:1.05}
 h1{font-size:clamp(44px,11vw,88px);text-shadow:.045em 0 #ff3c2e99,-.045em 0 #35e4ff88}
 h2{font-size:clamp(36px,9vw,72px)}
 #title{background:linear-gradient(#0000 35%,#000b)}
-#over,#fin{align-items:center;justify-content:center;gap:30px;text-align:center}
+#over{align-items:center;justify-content:center;gap:30px;text-align:center}
 #over h2{color:var(--red);letter-spacing:.04em}
 #over .btns{visibility:hidden}#over.ready .btns{visibility:visible}
 #dead,#pause{background:#050706d9;justify-content:center}
@@ -40,9 +40,9 @@ h2{font-size:clamp(36px,9vw,72px)}
 #over .btns .main{background:var(--red);color:#1a0402}
 .state{margin:0;font-family:var(--dot);font-size:17px;color:var(--sys)}.state::after{content:"_";animation:cur 1s steps(2) infinite}
 .note a{color:inherit}
-.note,#load{margin:0;font-size:14px;line-height:1.6;color:#c3cbc5;max-width:34em;text-wrap:pretty}
+.note,#load b{font-weight:400}#load{margin:0;font-size:14px;line-height:1.6;color:#c3cbc5;max-width:34em;text-wrap:pretty}
 #load{font-family:var(--dot);font-size:16px}
-#fin .note{font-size:13px;color:#9aa39d}
+.credit{font-size:12px;color:#9aa39d}
 label{display:grid;gap:4px;width:min(340px,100%)}label.row{display:flex;align-items:center;gap:12px;min-height:44px}
 input[type=range]{width:100%;height:44px;accent-color:var(--sys)}input[type=checkbox]{width:24px;height:24px;accent-color:var(--sys)}
 
@@ -52,7 +52,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sys)}input[type=chec
 #hud>.on{opacity:1}#hud>button{visibility:hidden}#hud>button.on{visibility:visible;pointer-events:auto}
 #cross{left:50%;top:50%;width:34px;height:34px;margin:-17px;--g:7px;background:linear-gradient(#fff,#fff) 50% 0/2px calc(50% - var(--g)) no-repeat,linear-gradient(#fff,#fff) 50% 100%/2px calc(50% - var(--g)) no-repeat,linear-gradient(#fff,#fff) 0 50%/calc(50% - var(--g)) 2px no-repeat,linear-gradient(#fff,#fff) 100% 50%/calc(50% - var(--g)) 2px no-repeat;filter:drop-shadow(0 0 2px #000)}
 #cross i{position:absolute;inset:-7px;opacity:0;transform:rotate(45deg);background:linear-gradient(var(--c),var(--c)) 50% 0/3px 13px no-repeat,linear-gradient(var(--c),var(--c)) 50% 100%/3px 13px no-repeat,linear-gradient(var(--c),var(--c)) 0 50%/13px 3px no-repeat,linear-gradient(var(--c),var(--c)) 100% 50%/13px 3px no-repeat;--c:#fff}
-#cross i.hit{animation:hit .22s}#cross i.kill{--c:var(--red);animation:hit .4s}
+#cross i.crit{--c:#ffb13b;animation:hit .3s}#cross i.hit{animation:hit .22s}#cross i.kill{--c:var(--red);animation:hit .4s}
 @keyframes hit{0%{opacity:1;scale:1.35}100%{opacity:0;scale:1}}
 #hearts{left:max(16px,env(safe-area-inset-left));top:max(14px,env(safe-area-inset-top));display:flex;gap:4px}
 #hearts i{width:38px;height:34px;display:block}#hearts svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 0 5px #000)}
@@ -80,11 +80,39 @@ input[type=range]{width:100%;height:44px;accent-color:var(--sys)}input[type=chec
 #pick{left:50%;translate:-50%;top:62%}
 #hint{left:50%;translate:-50%;top:69%;width:max-content;max-width:86vw;text-align:center;font-family:var(--dot);font-size:17px;line-height:1.45;padding:5px 14px;background:#050a0bbf;color:var(--sys)}
 #cap p{position:absolute;left:50%;translate:-50%;bottom:max(17vh,128px);width:min(680px,88vw);margin:0;text-align:center;font-weight:700;font-size:clamp(16px,4.2vw,21px);line-height:1.6;text-wrap:balance;text-shadow:0 0 14px #000,0 1px 4px #000,0 0 3px #000;opacity:0;transition:opacity .2s}
-#cap p.on{opacity:1}#cap.up p{bottom:auto;top:max(12vh,70px)}#cap p.boss{color:#ffb3a6}#cap p.sys{color:var(--sys);font-family:var(--dot);font-weight:400;font-size:clamp(20px,5.4vw,28px);bottom:46vh}[data-screen=video] #cap p{bottom:14vh}
+#cap p.on{opacity:1}#cap.up p{bottom:auto;top:max(12vh,70px)}#cap p.boss{color:#ffb3a6}#cap p.sys{color:var(--sys);font-family:var(--dot);font-weight:400;font-size:clamp(20px,5.4vw,28px);bottom:46vh}
+[data-screen=video] #cap p{bottom:14vh}
 #skip,#menu{position:absolute;z-index:4;display:none;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
 #skip{font-size:16px;min-height:46px;padding:8px 18px}[data-screen=video] #skip,[data-skip] #skip{display:block}
 #menu{width:48px;height:48px;gap:6px;justify-content:center;align-items:center}#menu i{width:5px;height:20px;background:#fff;box-shadow:0 0 5px #000}[data-screen=play]:not([data-skip]) #menu{display:flex}
 @media(max-height:480px){#cap p{bottom:14vh}#toast{top:18%}.round{width:80px;height:84px;font-size:15px}.round svg{width:24px;height:20px}.sys .btns{flex-direction:row;width:auto;flex-wrap:wrap}#hint{top:64%}.screen{gap:8px}h1{font-size:44px}}
 @media(prefers-reduced-motion:reduce){#pick,.round.lock svg,#hearts i,.btns .main::before{animation:none!important}}
 @media(max-width:420px){#cores{top:max(84px,calc(env(safe-area-inset-top) + 74px))}}
-[data-screen=video] #gl,[data-screen=over] #gl,[data-screen=fin] #gl{visibility:hidden}   /* 目を閉じている間は真っ暗 */
+[data-screen=video] #gl,[data-screen=over] #gl{visibility:hidden}   /* 目を閉じている間は真っ暗 */
+/* 頭に何発当てたか */
+#pips{left:50%;top:calc(50% + 30px);translate:-50% 0;display:flex;gap:5px;transform:none}#pips i{width:11px;height:11px;border:2px solid #fff;box-shadow:0 0 4px #000;rotate:45deg}#pips i.x{background:var(--red);border-color:var(--red)}
+/* やられた時の傷あと */
+#wound{inset:0;opacity:0;pointer-events:none}#wound.on{animation:wound .95s ease-out}#wound svg{position:absolute;inset:0;width:100%;height:100%;fill:#c3101c;filter:drop-shadow(0 0 6px #ff2f3f)}#wound.flip svg{transform:scaleX(-1)}
+#wound.claw path{transform-box:fill-box;transform-origin:50% 0;animation:claw .16s ease-out}@keyframes claw{0%{transform:scaleY(0)}}
+#wound.bite svg{fill:#2a0206e6}#wound.bite path{stroke:#ff2f3f;stroke-width:2px;vector-effect:non-scaling-stroke}#wound.bite .u{animation:jawu .2s ease-in}#wound.bite .d{animation:jawd .2s ease-in}@keyframes jawu{0%{transform:translateY(-40%)}}@keyframes jawd{0%{transform:translateY(40%)}}
+#wound.blow{background:radial-gradient(circle at 50% 45%,#fff8 0,#ff2f3f55 22%,#3a0008cc 78%)}
+@keyframes wound{0%{opacity:1}45%{opacity:.85}100%{opacity:0}}
+.memory #gl{filter:contrast(1.35) saturate(.75) brightness(1.1)}.memory #mission,.memory #cross,.memory #hearts,.memory #ammo,.memory #go{visibility:hidden}
+@media(prefers-reduced-motion:reduce){#wound.on{animation-duration:.5s}#wound path{animation:none!important}}
+/* こわれた文字: 赤と水色の写しが、細い帯だけずれて見える */
+.gl{position:relative;width:fit-content}.gl::before,.gl::after{content:attr(data-t);position:absolute;inset:0;white-space:inherit;pointer-events:none;opacity:0}
+.gl::before{color:#ff2f3f;animation:gla 3.7s steps(1) infinite}.gl::after{color:#35e4ff;animation:glb 2.9s steps(1) infinite}
+@keyframes gla{0%,100%{opacity:0}62%{opacity:1;clip-path:inset(18% 0 62% 0);transform:translateX(-.16em)}65%{opacity:1;clip-path:inset(66% 0 12% 0);transform:translateX(.22em)}68%{opacity:0}90%{opacity:1;clip-path:inset(40% 0 44% 0);transform:translateX(-.3em)}92%{opacity:0}}
+@keyframes glb{0%,100%{opacity:0}30%{opacity:1;clip-path:inset(52% 0 30% 0);transform:translateX(.18em)}34%{opacity:1;clip-path:inset(8% 0 78% 0);transform:translateX(-.24em)}37%{opacity:0}}
+#dead .cut{clip-path:polygon(0 0,100% 0,100% 44%,58% 44%,58% 56%,100% 56%,100% 100%,0 100%,0 56%,40% 56%,40% 50%,0 50%)}
+/* 警報: 落ちかけた機械の画面 */
+#crash{position:absolute;inset:0;z-index:4;display:none;flex-direction:column;justify-content:center;gap:clamp(12px,3vh,26px);padding:max(18px,env(safe-area-inset-top)) max(6vw,20px);overflow:hidden;background:#070102;font-family:var(--dot);color:#ff4a45}#crash.on{display:flex}
+#crash p{margin:0;white-space:pre-line;line-height:1.3;font-size:clamp(22px,6.1vw,44px)}#crash p:empty{display:none}
+#crash p:nth-of-type(1){font-size:clamp(44px,14.2vw,132px);line-height:1.02;text-shadow:.045em 0 #ff3c2e99,-.045em 0 #35e4ff88}
+#crash p:nth-of-type(3){color:var(--sys)}#crash .gl::before{animation-duration:.74s}#crash .gl::after{animation-duration:.58s}
+#crash pre{display:grid;grid-template-columns:auto 1fr;column-gap:1.6em;white-space:nowrap;position:absolute;left:max(6vw,20px);bottom:max(18px,env(safe-area-inset-bottom));margin:0;font:400 clamp(13px,3.5vw,17px)/1.6 var(--dot);color:#ff8f88}
+#crash::before,#crash::after{content:"";position:absolute;left:0;right:0;height:9%;background:repeating-linear-gradient(90deg,#ff2f3f 0 7px,#0000 7px 19px,#35e4ff 19px 22px,#0000 22px 61px);opacity:.5;animation:tear 1.3s steps(1) infinite}#crash::after{height:3px;animation-duration:.9s;animation-delay:-.4s;opacity:.8}
+@keyframes tear{0%{top:12%}14%{top:71%}22%{top:-20%}48%{top:38%;transform:translateX(-30px)}55%{top:-20%}80%{top:88%}88%{top:4%}94%{top:-20%}}
+#crash.off>*,#crash.off::before,#crash.off::after{visibility:hidden}#crash.off{background:#000}.on#crash~#menu{visibility:hidden}
+@media(max-height:480px){#crash{justify-content:flex-start;gap:8px}#crash p{font-size:24px}#crash p:nth-of-type(1){font-size:58px}#crash pre{left:auto;right:max(18px,env(safe-area-inset-right));font-size:13px}}
+@media(prefers-reduced-motion:reduce){.gl::before,.gl::after,#crash::before,#crash::after{animation:none;opacity:0}}.calm .gl::before,.calm .gl::after,.calm #crash::before,.calm #crash::after{animation:none;opacity:0}

@@ -55,6 +55,36 @@ class Arm:
             for k, d in ((1, a), (2, b), (3, c)): s.curl(n, k, d, frame_no=frame_no)
         th = s.r.data.bones['thumb_02_' + s.s]; tax = (s.F0.col[0] * .75 + s.F0.col[1] * .0 + s.F0.col[2] * -.2)
         for k, d in ((2, thumb), (3, thumb)): s.curl('thumb', k, d, frame_no=frame_no)
+    # 自然な手。指ごとに曲がり方を変え、握ると中心へ寄る。親指は最後に、曲げた指の上へかぶさる
+    REL = ((9, 15, 8), (12, 20, 10), (15, 24, 12), (17, 26, 13)); FULL = ((68, 98, 48), (76, 101, 54), (80, 99, 54), (80, 93, 52))
+    def _setup(s):
+        B = s.r.data.bones; q = lambda n: B[f'{n}_{s.s}'].head_local; s.f0, s.n0 = (v.normalized() for v in hand_frame(s.r, s.s)); s.t0 = (q('thumb_02') - q('hand')); s.t0 -= s.f0 * s.t0.dot(s.f0) + s.n0 * s.t0.dot(s.n0); s.t0.normalize(); s.add = []; s.axs = []
+        for n in FING: d = q(n + '_02') - q(n + '_01'); s.add.append(math.atan2(d.dot(s.t0), d.dot(s.f0))); s.axs.append((s.f0 * math.cos(s.add[-1]) + s.t0 * math.sin(s.add[-1])).cross(s.n0) * (1 if s.f0.cross(s.n0).dot(s.ax) > 0 else -1))
+        tip = B['thumb_03_' + s.s].tail_local; p = [q('thumb_01'), q('thumb_02'), q('thumb_03'), tip]; u = [(p[i + 1] - p[i]).normalized() for i in range(3)]
+        v = [(s.f0 * a + s.n0 * b + s.t0 * c).normalized() for a, b, c in s.TH]; W = Quaternion(); s.thq = []
+        for a, b in zip(u, v): w = (W @ a).rotation_difference(b) @ W; s.thq.append(W.inverted() @ w); W = w
+    TH = ((.70, .62, .36), (.62, .52, -.58), (.30, .10, -.95))
+    def hand(s, k, wob=0, frame_no=None, wide=0):
+        """k: 人さし・中・薬・小・親指の握り具合 0〜1。wob: 指の小さな揺れの時刻"""
+        if not hasattr(s, 'thq'): s._setup()
+        b = s.r.data.bones
+        def put(n, Q):
+            R = b[f'{n}_{s.s}'].matrix_local.to_quaternion(); p = s.r.pose.bones[f'{n}_{s.s}']; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = R.inverted() @ Q @ R
+            if frame_no is not None: p.keyframe_insert('rotation_quaternion', frame=frame_no)
+        for i, n in enumerate(FING):
+            g = k[i]; w = 1.6 * math.sin(wob * 2.3 + i * 1.9)
+            for j in range(3):
+                e = (g if j else g ** 1.25) - .16 * wide                # 先の関節から先に曲がり始める
+                Q = Quaternion(s.axs[i] if j else s.ax, math.radians(s.REL[i][j] + (s.FULL[i][j] - s.REL[i][j]) * e + w))
+                if j == 0: Q = Q @ Quaternion(s.f0.cross(s.t0), -s.add[i] * (.18 + 1.0 * g - 1.1 * wide))
+                put(f'{n}_0{j + 1}', Q)
+        for j in range(3): put(f'thumb_0{j + 1}', Quaternion().slerp(s.thq[j], min(1, .10 + .885 * k[4] + .012 * math.sin(wob * 1.7))))
+
+def close(t, a, b, c, d):
+    """a から b で握り、c から d で開く。小指から順に握り、親指と人さし指から開く"""
+    ss = lambda x, y, t: (lambda k: k * k * k * (k * (6 * k - 15) + 10))(min(1, max(0, (t - x) / (y - x)))); u, v = b - a, d - c; o = []
+    for p, q in ((.24, .06), (.16, .12), (.08, .18), (0, .24), (.40, .0)): o.append(ss(a + u * p, a + u * (p + .60), t) - ss(c + v * q, c + v * (q + .70), t))
+    return o
 
 def keyrot(r, bone, axis, deg):
     b = r.data.bones[bone]; p = r.pose.bones[bone]; p.rotation_mode = 'QUATERNION'

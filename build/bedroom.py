@@ -3,6 +3,7 @@ import sys; sys.path.insert(0, '.')
 from mh import *; from pose import *
 import math, random
 from mathutils import noise
+from models import tex, forearm, twist_bones, twist_weights, twist_pose, bend, cuffs
 R = math.radians
 def nodes(m): return m.node_tree.nodes, m.node_tree.links, m.node_tree.nodes['Principled BSDF']
 def surf(name, col, rough=.6, nscale=0, nstr=.1, var=0, vscale=3, sheen=0, stretch=(1, 1, 1), detail=8):
@@ -103,22 +104,22 @@ def build(night):
     box('desk', (1.62, -1.5, .7), (.55, 1.2, .035), wood, .006); box('dl', (1.62, -2.05, .35), (.5, .04, .7), wood); box('dl', (1.62, -.95, .35), (.5, .04, .7), wood)
     for i in range(9): h = random.uniform(.17, .25); box('b', (1.78, -1.95 + i * .042, .72 + h / 2), (.15, .034, h), surf('bk', [random.uniform(.05, .45) for _ in '123'], .7), .002)
     # 体
-    P = shape({**ASIAN}); m, _ = pack('proxies/outfit_male_casualsuit02.pack'); cl = material('cloth', 'outfit_male_casualsuit02_solid.jpg', 'outfit_male_casualsuit02_normal.jpg', rough=.92)
-    n, l, p = nodes(cl); hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0; hs.inputs['Value'].default_value = .55
+    P = shape({**ASIAN}); m, _ = pack('proxies/outfit_male_casualsuit02.pack'); cl = material('cloth', tex('outfit_male_casualsuit02_solid.jpg', 'pajama.jpg', 1024, sat=0, val=.62, tint=(.42, .52, .90)), 'outfit_male_casualsuit02_normal.jpg', rough=.92)
+    n, l, p = nodes(cl); hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .62; hs.inputs['Value'].default_value = .82
     t = [x for x in n if x.type == 'TEX_IMAGE'][0]; l.new(t.outputs[0], hs.inputs['Color']); l.new(hs.outputs[0], p.inputs['Base Color']); p.inputs['Sheen Weight'].default_value = .3
     c, h, _ = proxy(P, 'outfit_male_casualsuit02', cl)
     sk = material('skin', 'skin_young_asian_male.jpg', rough=.47, sss=.35); n, l, p = nodes(sk); hs = n.new('ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = .78; hs.inputs['Value'].default_value = 1.35; t = [x for x in n if x.type == 'TEX_IMAGE'][0]; l.new(t.outputs[0], hs.inputs['Color']); l.new(hs.outputs[0], p.inputs['Base Color']); vo = n.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 900; tc = n.new('ShaderNodeTexCoord'); l.new(tc.outputs['Object'], vo.inputs['Vector']); no = n.new('ShaderNodeTexNoise'); no.inputs['Scale'].default_value = 160; no.inputs['Detail'].default_value = 8; l.new(tc.outputs['Object'], no.inputs['Vector']); ad = n.new('ShaderNodeMath'); l.new(vo.outputs[0], ad.inputs[0]); l.new(no.outputs[0], ad.inputs[1]); bu = n.new('ShaderNodeBump'); bu.inputs['Strength'].default_value = .22; bu.inputs['Distance'].default_value = .0012; l.new(ad.outputs[0], bu.inputs['Height']); l.new(bu.outputs[0], p.inputs['Normal'])
     W = base_weights(); headless = [i for i in range(13380) if W['head'][i] + W['neck_01'][i] > .5]
-    b = body(P, sk, hide=set(h) | set(headless)); b.modifiers.new('s', 'SUBSURF').render_levels = 2
-    r = rig(P)
-    for x in (b, c): bind(x, r)
+    r = rig(P); ends, along = forearm(r); BP = B(P); h = {i for i in h if i >= 13380 or not any(W['lowerarm_' + s][i] + W['hand_' + s][i] > .4 and along(BP[i], s) > .80 for s in 'lr')}   # 袖の中まで手首を残す
+    b = body(P, sk, hide=set(h) | set(headless)); b.modifiers.new('s', 'SUBSURF').render_levels = 2; twist_bones(r); c = cuffs(c, along, ends, (.040, .050, .082), 176, .45, .5)
+    for x in (b, c): twist_weights(x, along); bind(x, r)
     b.modifiers.move(1, 0); c.modifiers.new('s', 'SUBSURF').render_levels = 2
     tx = bpy.data.textures.new('fold', 'MUSGRAVE' if False else 'CLOUDS'); tx.noise_scale = .045; tx.noise_depth = 2; q = c.modifiers.new('d', 'DISPLACE'); q.texture = tx; q.strength = .009; q.mid_level = .62
     # 仰向け: 頭を +y へ。背中が z=.55
     r.rotation_euler = (R(-90), 0, 0); bpy.context.view_layer.update()
     hd = r.matrix_world @ r.data.bones['head'].tail_local
     r.location = (0, .84 - hd.y, .67); bpy.context.view_layer.update()
-    return dict(sc=sc, bulb=bulb, rig=r, body=b, cloth=c, wood=wood)
+    return dict(ends=ends, sc=sc, bulb=bulb, rig=r, body=b, cloth=c, wood=wood)
 
 def stripes():
     """しま模様の布団の布。寝巻きと見分けられるようにする"""
@@ -224,26 +225,41 @@ def shot(name):
         cam(D, [(0, E, (.35, -.5, 2.4), 0, FWD), (1.5, E, (.05, -.05, 2.4), 0, FWD), (5, E, (.0, .0, 2.4), 0, FWD)], 20, None, .6)
         for k in sc.objects: 
             pass
-    if name == 'd':                # 朝。天井 → 手をかざす
-        light('AREA', (-2.2, -.7, 1.7), 95, (1, .90, .76), 1.2, (0, R(-80), 0), sy=1.2); s = light('SUN', (0, 0, 5), 2.4, (1, .84, .62)); s.rotation_euler = Vector((1.5, .55, -.62)).to_track_quat('-Z', 'Y').to_euler(); world(D, (.75, .85, 1), .9)
-        duvet(D); AR = Arm(r, 'r'); AL = Arm(r, 'l'); AL.to((.18, .09, .955), (-.74, -.64, -.1), (-.05, .05, -1), (.9, .3, .3), 1); AL.fist(14, 20, 12, 8, frame_no=1)
-        f0 = int(6.0 * 15); po = (-.8, .1, .3)
-        AR.to((-.30, .10, .95), (.1, -.5, .6), (.1, .5, -.4), po, 1); AR.fist(20, 25, 15, 8, frame_no=1)
-        AR.to((-.30, .10, .95), (.1, -.5, .6), (.1, .5, -.4), po, f0); AR.fist(20, 25, 15, 8, frame_no=f0)
-        AR.to((-.01, .56, 1.24), (.10, .35, 1), (.05, 1, -.35), po, f0 + 20); AR.fist(10, 14, 8, 5, frame_no=f0 + 20)
-        AR.to((.0, .57, 1.25), (.05, .35, 1), (.0, 1, -.35), po, f0 + 48); AR.fist(4, 6, 4, 0, frame_no=f0 + 48)
-        AR.to((.0, .57, 1.24), (.12, .35, 1), (.25, -1, .3), po, f0 + 75); AR.fist(8, 12, 8, 4, frame_no=f0 + 75)
-        AR.to((.0, .57, 1.24), (.05, .35, 1), (.0, 1, -.35), po, f0 + 100); AR.fist(6, 8, 6, 0, frame_no=f0 + 100)
-        AR.to((.0, .57, 1.24), (.05, .35, 1), (.0, 1, -.35), po, f0 + 112); AR.fist(52, 70, 45, 25, frame_no=f0 + 112)
-        AR.to((.0, .57, 1.235), (.05, .35, 1), (.0, 1, -.35), po, f0 + 135); AR.fist(56, 74, 48, 28, frame_no=f0 + 135)
-        # 夢ではなかった: 手がポリゴンに変わり、開いて確かめる
-        AR.to((.0, .56, 1.23), (.04, .35, 1), (.05, 1, -.35), po, f0 + 158); AR.fist(5, 8, 5, 0, frame_no=f0 + 158)
-        AR.to((.0, .56, 1.235), (.10, .35, 1), (.55, 1, -.25), po, f0 + 178); AR.fist(12, 18, 10, 5, frame_no=f0 + 178)
-        AR.to((.0, .56, 1.23), (.02, .35, 1), (-.10, 1, -.35), po, f0 + 215); AR.fist(16, 22, 12, 7, frame_no=f0 + 215)
-        polygon(D, 209, 234)
-        cam(D, [(0, E, (-.05, .1, 2.4), 0, FWD), (3, E, (.25, -.1, 2.4), 2, FWD), (5.5, E, (.0, .0, 2.4), 0, FWD), (7, E, (-.05, .02, 2.2), 0, FWD), (15, E, (-.06, .05, 2.2), 0, FWD), (20, E, (-.04, .03, 2.2), .5, FWD)], 20, None, .7)
-        cc = sc.camera.data; cc.dof.use_dof = True; cc.dof.aperture_fstop = 4
-        for f, d in ((1, 1.5), (f0, 1.5), (f0 + 20, .52), (230, .52)): cc.dof.focus_distance = d; cc.dof.keyframe_insert('focus_distance', frame=f)
+    if name == 'd':                # 夜のまま目が覚める。手だけを描いて、実際の天井の映像に重ねるための絵
+        light('AREA', (-1.5, .35, 1.75), 14, (.68, .80, 1), .9, (0, R(-62), 0), sy=1.1); light('AREA', (.5, .2, .9), .55, (.80, .86, 1), .7, (R(20), R(35), 0)); world(D, (.42, .52, .72), .13)
+        for q in D['body'].data.materials[0].node_tree.nodes:   # 月明かりで赤くなりすぎないように
+            if q.type == 'HUE_SAT': q.inputs['Saturation'].default_value = .80; q.inputs['Value'].default_value = 1.36
+        nodes(D['body'].data.materials[0])[2].inputs['Subsurface Weight'].default_value = .16
+        AR = Arm(r, 'r'); AL = Arm(r, 'l'); AL.to((.18, .09, .955), (-.74, -.64, -.1), (-.05, .05, -1), (.9, .3, .3), 1); AL.fist(14, 20, 12, 8, frame_no=1)
+        po = (-.8, .1, .3)
+        def to(p, f, n, pole, fr, lim=20):   # 手首が折れすぎないよう、手の向きを前腕に寄せて置く
+            AR.to(p, f, n, pole); bpy.context.view_layer.update(); d, a = bend(r, 'r'); d = r.matrix_world.to_3x3().normalized() @ d
+            if a > lim: f = Vector(f).normalized().slerp(d, 1 - lim / a)
+            AR.to(p, f, n, pole, fr)
+        # 1秒=15コマ。悪い夢から跳ね起きて、天井へ手を突き出す
+        for f in (1, 12): to((-.30, .10, .95), (.1, -.5, .6), (.1, .5, -.4), po, f)
+        to((-.10, .50, 1.32), (.05, .25, 1), (.15, -1, .4), po, 15, 30)
+        to((.01, .62, 1.53), (-.04, 1.2, .8), (.08, -.8, 1.2), po, 18, 52); to((.01, .61, 1.50), (-.04, 1.1, .8), (.08, -.8, 1.1), po, 21, 50)
+        for i, f in enumerate(range(24, 46, 3)): to((.01 + .004 * (-1) ** i, .61, 1.505 + .003 * (i % 3)), (-.04 + .02 * (-1) ** i, 1.1, .8), (.08, -.8, 1.1), po, f, 50)
+        # 息をつき、手を顔の前へ戻す
+        to((.0, .57, 1.26), (.10, .34, 1), (.25, -1, .3), po, 66); to((.0, .57, 1.25), (.13, .34, 1), (.30, -1, .3), po, 94)
+        # 違和感。返して手のひらを見る → 握る → ポリゴンになりながら開く
+        to((.0, .565, 1.24), (.05, .35, 1), (.0, 1, -.35), po, 113); to((.0, .57, 1.235), (.05, .24, 1), (.0, 1, -.24), po, 131)
+        to((.0, .56, 1.23), (.04, .35, 1), (.05, 1, -.35), po, 156); to((.0, .56, 1.235), (.10, .35, 1), (.50, 1, -.25), po, 174); to((.0, .56, 1.23), (.02, .35, 1), (-.05, 1, -.35), po, 200)
+        ss = lambda a, b, x: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, (x - a) / (b - a))))
+        for f in range(1, 211):
+            rel = .24 * ss(44, 64, f) * (1 - ss(96, 112, f)); k = close(f, 115, 132, 137, 160); tense = 1 - ss(40, 60, f)
+            AR.hand([max(x * .96, rel * w) for x, w in zip(k, (.8, 1, 1.15, 1.25, .5))], f / 15 * (1 + 5 * tense), f, tense * ss(13, 19, f))
+        t = 0; lo = []
+        for f in range(1, 211):
+            sc.frame_set(f); t = twist_pose(r, 'r', D['ends'], t); lo.append(math.degrees(t)); [r.pose.bones[f'lowerarm_tw{i}_r'].keyframe_insert('rotation_quaternion', frame=f) for i in (1, 2, 3)]
+        print('TWIST', round(min(lo[12:])), round(max(lo[12:])))
+        polygon(D, 128, 152)
+        for o in sc.objects:
+            if o.type == 'MESH': o.hide_render = not (o in (D['body'], D['cloth']) or o.name.endswith('_low'))
+        cam(D, [(0, E, (-.05, .02, 2.2), 0, FWD), (20, E, (-.05, .03, 2.2), .3, FWD)], 20, None, .5)
+        cc = sc.camera.data; cc.dof.use_dof = True; cc.dof.aperture_fstop = 5
+        for f, d in ((1, .6), (18, .58), (45, .58), (66, .50), (200, .50)): cc.dof.focus_distance = d; cc.dof.keyframe_insert('focus_distance', frame=f)
     return D
 def polygon(D, f1, f2):
     """右手の先から腕へ、荒いポリゴンの手に入れ替わっていく"""
@@ -251,10 +267,10 @@ def polygon(D, f1, f2):
     def cut(m, low):
         n, l, p = nodes(m); at = n.new('ShaderNodeAttribute'); at.attribute_name = 'reach'; T = n.new('ShaderNodeValue'); T.outputs[0].default_value = -.1; T.outputs[0].keyframe_insert('default_value', frame=f1); T.outputs[0].default_value = .55; T.outputs[0].keyframe_insert('default_value', frame=f2)
         def ma(op, a, b): q = n.new('ShaderNodeMath'); q.operation = op; [(l.new(v, q.inputs[i]) if hasattr(v, 'links') else setattr(q.inputs[i], 'default_value', v)) for i, v in enumerate((a, b))]; return q.outputs[0]
-        d = ma('SUBTRACT', at.outputs['Fac'], T.outputs[0]); vis = ma('LESS_THAN' if low else 'GREATER_THAN', d, 0.); ed = ma('LESS_THAN', ma('ABSOLUTE', d, 0), .006); em = n.new('ShaderNodeEmission'); em.inputs[0].default_value = (.10, .85, 1, 1); em.inputs[1].default_value = 9
+        d = ma('SUBTRACT', at.outputs['Fac'], T.outputs[0]); vis = ma('LESS_THAN' if low else 'GREATER_THAN', d, 0.); ed = ma('LESS_THAN', ma('ABSOLUTE', d, 0), .006); em = n.new('ShaderNodeEmission'); em.inputs[0].default_value = (.10, .85, 1, 1); em.inputs[1].default_value = 4.5
         out = n['Material Output']; src = p.outputs[0]; mx = n.new('ShaderNodeMixShader'); l.new(ed, mx.inputs[0]); l.new(src, mx.inputs[1]); l.new(em.outputs[0], mx.inputs[2]); src = mx.outputs[0]
         if low:   # 変わった直後だけ、面の境目の線が光る
-            wi = n.new('ShaderNodeWireframe'); wi.inputs[0].default_value = .0007; g = ma('MULTIPLY', wi.outputs[0], ma('MAXIMUM', ma('SUBTRACT', 1., ma('MULTIPLY', ma('ABSOLUTE', d, 0), 9.)), .035)); m2 = n.new('ShaderNodeMixShader'); e2 = n.new('ShaderNodeEmission'); e2.inputs[0].default_value = (.12, .9, 1, 1); e2.inputs[1].default_value = 5; l.new(g, m2.inputs[0]); l.new(src, m2.inputs[1]); l.new(e2.outputs[0], m2.inputs[2]); src = m2.outputs[0]
+            wi = n.new('ShaderNodeWireframe'); wi.inputs[0].default_value = .0007; g = ma('MULTIPLY', wi.outputs[0], ma('MAXIMUM', ma('SUBTRACT', 1., ma('MULTIPLY', ma('ABSOLUTE', d, 0), 9.)), .035)); m2 = n.new('ShaderNodeMixShader'); e2 = n.new('ShaderNodeEmission'); e2.inputs[0].default_value = (.12, .9, 1, 1); e2.inputs[1].default_value = 2.6; l.new(g, m2.inputs[0]); l.new(src, m2.inputs[1]); l.new(e2.outputs[0], m2.inputs[2]); src = m2.outputs[0]
         tr = n.new('ShaderNodeBsdfTransparent'); m3 = n.new('ShaderNodeMixShader'); l.new(vis, m3.inputs[0]); l.new(tr.outputs[0], m3.inputs[1]); l.new(src, m3.inputs[2]); l.new(m3.outputs[0], out.inputs[0])
     def reach(o, snap=False):
         a = o.data.attributes.new('reach', 'FLOAT', 'FACE' if snap else 'POINT')
@@ -279,11 +295,13 @@ def duvet_side(D):
 if __name__ == '__main__':
     n, out = sys.argv[1:3]; D = shot(n); sc = D['sc']; sc.render.engine = 'CYCLES'; c = sc.cycles; c.samples = int(os.environ.get('SPP', 28)); c.use_denoising = True; c.max_bounces = 6; c.diffuse_bounces = 4; c.sample_clamp_indirect = 4; c.caustics_reflective = c.caustics_refractive = False
     sc.render.use_persistent_data = True; sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = .5
-    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast' ; sc.view_settings.exposure = {'a': .6, 'b': .6, 'c': 1.5, 'd': .95}[n]
+    sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast' ; sc.view_settings.exposure = {'a': .6, 'b': .6, 'c': 1.5, 'd': .6}[n]
     sc.render.resolution_x = int(os.environ.get('W', 1120)); sc.render.resolution_y = int(os.environ.get('H', 630)); sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 96
-    fr = [int(x) for x in sys.argv[4:]] if sys.argv[3] == 'still' else range(int(sys.argv[3]), min(int(sys.argv[4]), sc.frame_end) + 1, int(os.environ.get('STEP', 1)))
+    ext = 'jpg'
+    if n == 'd': sc.render.film_transparent = True; ext = 'png'; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
+    fr = [float(x) for x in sys.argv[4:]] if sys.argv[3] == 'still' else range(int(sys.argv[3]), min(int(sys.argv[4]), sc.frame_end) + 1, int(os.environ.get('STEP', 1)))
     print('END', sc.frame_end)
     for f in fr:
-        sc.render.filepath = f'{out}/{n}{f:04d}.jpg'
+        sc.render.filepath = f'{out}/{n}{int(f):04d}{"h" if f % 1 else ""}.{ext}'
         if os.path.exists(sc.render.filepath): continue
-        sc.frame_set(f); bpy.ops.render.render(write_still=True)
+        sc.frame_set(int(f), subframe=f % 1); bpy.ops.render.render(write_still=True)

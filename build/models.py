@@ -193,54 +193,70 @@ def gun():
         bpy.ops.object.select_all(action='DESELECT'); [x.select_set(True) for x in l]; bpy.context.view_layer.objects.active = l[0]; bpy.ops.object.join(); l[0].name = n; return l[0]
     s = join('gun_slide', sl); f = join('gun_frame', fr); s.parent = f; return f
 
-def cuffs(c, along, ends):
+def cuffs(c, along, ends, color=(.036, .046, .082), N=96, thick=1, rib=1):
     """袖口。細い筋の入った帯を、袖の先に足す"""
-    out = [c]; mat = material('sleeve_cuff', None, None, color=(.075, .08, .085), rough=.95)
+    out = [c]; mat = material('sleeve_cuff', None, None, color=color, rough=.95)
     for s in 'lr':
-        a, e = ends[s]; d = (e - a).normalized(); L = (e - a).length; vs = [v.co for v in c.data.vertices if (v.co.x > 0) == (e.x > 0)]; ts = [along(p, s) for p in vs]; end = min(.93, max(ts)); ring = [p for p, t in zip(vs, ts) if end - .10 < t <= end + .02]
-        cen = sum(ring, Vector()) / len(ring); cen -= d * (cen - a).dot(d); x = Vector((0, 0, 1)); x = (x - d * x.dot(d)).normalized(); y = d.cross(x); N = 96
+        a, e = ends[s]; d = (e - a).normalized(); L = (e - a).length; near = lambda p: (p.x > 0) == (e.x > 0) and .4 < along(p, s) < 1.2 and (p - a - d * (p - a).dot(d)).length < .10; vs = [v.co.copy() for v in c.data.vertices if near(v.co)]; ts = [along(p, s) for p in vs]; end = min(.93, max(ts)); ring = [p for p, t in zip(vs, ts) if end - .10 < t <= end + .02]
+        cen = sum(ring, Vector()) / len(ring); cen -= d * (cen - a).dot(d); x = Vector((0, 0, 1)); x = (x - d * x.dot(d)).normalized(); y = d.cross(x)
         # 向きごとの半径（袖の先の形をなぞる）
         rad = []; pol = [(math.atan2((p - cen).dot(y), (p - cen).dot(x)) % (2 * math.pi), ((p - cen) - d * (p - cen).dot(d)).length) for p in ring]
         for i in range(N): t = i / N * 2 * math.pi; w = [(math.exp(-(((t - q + math.pi) % (2 * math.pi) - math.pi) / .35) ** 2), R0) for q, R0 in pol]; rad.append(sum(u * v for u, v in w) / sum(u for u, _ in w))
         prof_ = [(end - .080, -.0025), (end - .072, .0030), (end - .066, .0040), (end - .03, .0034), (end + .015, .0022), (end + .048, .0014), (end + .054, -.0004), (end + .052, -.0026), (end + .02, -.0032), (end - .03, -.0034)]; pts = []
         for t, off in prof_:
-            for i in range(N): q = i / N * 2 * math.pi; rr = rad[i] * (1 - .05 * max(0, (t - end + .03) / .08)) + off + (.0009 if i % 4 < 2 else -.0005) * (off > 0 and t > end - .06); pts.append(cen + d * (t * L) + x * math.cos(q) * rr + y * math.sin(q) * rr)
+            for i in range(N): q = i / N * 2 * math.pi; rr = rad[i] * (1 - .05 * max(0, (t - end + .03) / .08)) + off * (thick if off > 0 else 1) + rib * (.0009 if i % 4 < 2 else -.0005) * (off > 0 and t > end - .06); pts.append(cen + d * (t * L) + x * math.cos(q) * rr + y * math.sin(q) * rr)
         me = bpy.data.meshes.new('cuff'); me.from_pydata(pts, [], [(j * N + i, j * N + (i + 1) % N, (j + 1) * N + (i + 1) % N, (j + 1) * N + i) for j in range(len(prof_) - 1) for i in range(N)]); me.materials.append(mat); me.shade_smooth(); me.uv_layers.new(name=c.data.uv_layers[0].name)
         o = bpy.data.objects.new('cuff_' + s, me); bpy.context.collection.objects.link(o); g = o.vertex_groups.new(name='lowerarm_tw3_' + s); g.add(range(len(pts)), 1, 'REPLACE'); out.append(o)
         for v in c.data.vertices:   # 帯の下に入る布は、少し細くして隠す
             t = along(v.co, s)
-            if (v.co.x > 0) == (e.x > 0) and t > end - .068: ax = a + d * (t * L); v.co = ax + (v.co - ax) * .90
+            if near(v.co) and t > end - .068: ax = a + d * (t * L); v.co = ax + (v.co - ax) * .90
     bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in out]; bpy.context.view_layer.objects.active = c; bpy.ops.object.join(); return c
+
+def forearm(r):
+    """肘と手首の位置と、その間のどこか（肘0 → 手首1）を返す関数"""
+    ends = {s: (r.data.bones['lowerarm_' + s].head_local.copy(), r.data.bones['hand_' + s].head_local.copy()) for s in 'lr'}
+    def along(p, s): a, e = ends[s]; d = e - a; return (Vector(p) - a).dot(d) / d.length_squared
+    return ends, along
+def twist_bones(r):
+    """前腕のねじれを4か所に分ける骨。手首1か所に集まると、細くつぶれて見えるため"""
+    bpy.context.view_layer.objects.active = r; bpy.ops.object.mode_set(mode='EDIT')
+    for s in 'lr':
+        q = r.data.edit_bones['lowerarm_' + s]
+        for k in (1, 2, 3): t = r.data.edit_bones.new(f'lowerarm_tw{k}_{s}'); t.head, t.tail, t.roll = q.head, q.tail, q.roll; t.parent = q
+    bpy.ops.object.mode_set(mode='OBJECT')
+def twist_weights(o, along):
+    for s in 'lr':
+        g0 = o.vertex_groups.get('lowerarm_' + s)
+        if not g0: continue
+        gs = [g0] + [o.vertex_groups.get(f'lowerarm_tw{k}_{s}') or o.vertex_groups.new(name=f'lowerarm_tw{k}_{s}') for k in (1, 2, 3)]
+        for v in o.data.vertices:
+            w = next((x.weight for x in v.groups if x.group == g0.index), 0)
+            if w <= 0: continue
+            t = min(2.999, max(0, (along(v.co, s) - .12) / .80 * 3)); i = int(t); g0.remove([v.index])
+            for j, x in ((i, 1 - t + i), (i + 1, t - i)):
+                if x * w > .002: gs[j].add([v.index], x * w, 'REPLACE')
+def bend(r, s):   # 前腕と手の向きの差（度）
+    d = (r.pose.bones['hand_' + s].head - r.pose.bones['lowerarm_' + s].head).normalized(); f, _ = hand_frame(r, s); q = r.pose.bones['hand_' + s].matrix.to_3x3() @ r.data.bones['hand_' + s].matrix_local.to_3x3().inverted(); return d, math.degrees(d.angle(q @ f))
+def twist_pose(r, s, ends, prev=0):
+    """手のねじれを測り、前腕の骨へ少しずつ配る"""
+    L, H = r.pose.bones['lowerarm_' + s], r.pose.bones['hand_' + s]; D = lambda p: p.matrix.to_3x3() @ p.bone.matrix_local.to_3x3().inverted()
+    q = (D(L).inverted() @ D(H)).to_quaternion(); ax = (ends[s][1] - ends[s][0]).normalized(); t = 2 * math.atan2(q.x * ax.x + q.y * ax.y + q.z * ax.z, q.w); t = prev + (t - prev + math.pi) % (2 * math.pi) - math.pi
+    for i in (1, 2, 3): p = r.pose.bones[f'lowerarm_tw{i}_{s}']; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = Quaternion(p.bone.matrix_local.to_3x3().inverted() @ ax, t * i / 3)
+    return t
 
 def arms():
     clear(); sc = bpy.context.scene; sc.render.fps = 30; P = shape(ASIAN); W = base_weights()
     AB = [k for k in W if k[:5] in ('upper', 'lower', 'hand_', 'index', 'middl', 'ring_', 'pinky', 'thumb')]
     keep = sum(W[k] for k in AB) > .5
-    c, h, _ = proxy(P, 'outfit_male_casualsuit02', material('sleeve', tex('outfit_male_casualsuit02_solid.jpg', 'sleeve.jpg', 1024, sat=0, val=.5), None, rough=.95), 'sleeve')
+    c, h, _ = proxy(P, 'outfit_male_casualsuit02', material('sleeve', tex('outfit_male_casualsuit02_solid.jpg', 'sleeve.jpg', 1024, sat=0, val=.50, tint=(.56, .65, .90)), None, rough=.95), 'sleeve')
     mm = c.data.materials[0]; n, l = mm.node_tree.nodes, mm.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = ntex('outfit_male_casualsuit02_normal.jpg', 1024); q = n.new('ShaderNodeNormalMap'); l.new(t.outputs[0], q.inputs['Color']); l.new(q.outputs[0], n['Principled BSDF'].inputs['Normal'])
-    r = rig(P); ends = {s: (r.data.bones['lowerarm_' + s].head_local.copy(), r.data.bones['hand_' + s].head_local.copy()) for s in 'lr'}; BP = B(P)
-    def along(p, s): a, e = ends[s]; d = e - a; return (Vector(p) - a).dot(d) / d.length_squared      # 肘0 → 手首1
+    r = rig(P); ends, along = forearm(r); BP = B(P)
     h = {i for i in h if i < 13380 and not any(W['lowerarm_' + s][i] + W['hand_' + s][i] > .4 and along(BP[i], s) > .80 for s in 'lr')}   # 袖の中まで手首を残す
     b = body(P, material('hand', tex('skin_young_asian_male.jpg', 'hand.jpg', 1024, sat=.9, val=1.05), None, rough=.5), 'hand', hide=h, keep=keep)
     gi = {g.index for g in c.vertex_groups if g.name in AB}
     bm = bmesh.new(); bm.from_mesh(c.data); dl = bm.verts.layers.deform.active; bmesh.ops.delete(bm, geom=[v for v in bm.verts if sum(w for k, w in v[dl].items() if k in gi) < .35], context='VERTS'); bm.to_mesh(c.data); bm.free()
-    # 前腕のねじれを4か所に分ける骨。手首1か所に集まると、細くつぶれて見えるため
-    bpy.context.view_layer.objects.active = r; bpy.ops.object.mode_set(mode='EDIT')
-    for s in 'lr':
-        q = r.data.edit_bones['lowerarm_' + s]
-        for k in (1, 2, 3): t = r.data.edit_bones.new(f'lowerarm_tw{k}_{s}'); t.head, t.tail, t.roll = q.head, q.tail, q.roll; t.parent = q
-    bpy.ops.object.mode_set(mode='OBJECT'); AB += [f'lowerarm_tw{k}_{s}' for k in (1, 2, 3) for s in 'lr']; c = cuffs(c, along, ends)
-    for o in (b, c):
-        for s in 'lr':
-            g0 = o.vertex_groups.get('lowerarm_' + s); 
-            if not g0: continue
-            gs = [g0] + [o.vertex_groups.get(f'lowerarm_tw{k}_{s}') or o.vertex_groups.new(name=f'lowerarm_tw{k}_{s}') for k in (1, 2, 3)]
-            for v in o.data.vertices:
-                w = next((x.weight for x in v.groups if x.group == g0.index), 0)
-                if w <= 0: continue
-                t = min(2.999, max(0, (along(v.co, s) - .12) / .80 * 3)); i = int(t); g0.remove([v.index])
-                for j, x in ((i, 1 - t + i), (i + 1, t - i)):
-                    if x * w > .002: gs[j].add([v.index], x * w, 'REPLACE')
+    twist_bones(r); AB += [f'lowerarm_tw{k}_{s}' for k in (1, 2, 3) for s in 'lr']; c = cuffs(c, along, ends)
+    for o in (b, c): twist_weights(o, along)
     for o in (b, c): bind(o, r)
     bpy.context.view_layer.update(); eye = B(P[13606:13614].mean(0)); eye = Vector((0, eye[1], eye[2])); print('EYE', tuple(eye))
     A = {s: Arm(r, s) for s in 'lr'}; g = gun(); g.rotation_mode = 'QUATERNION'
@@ -267,17 +283,14 @@ def arms():
     r['eye'] = list(eye)
     if os.environ.get('QUICK'): A['l'].to(HL(gp), *FL, pl); grip('l'); rest(); bpy.context.view_layer.update(); return r, [b, c, g] + list(g.children) + [gp]
     clips = {}; pt = {'l': 0, 'r': 0}; stat = {}
-    def bent(s):   # 前腕と手の向きの差（度）
-        d = (r.pose.bones['hand_' + s].head - r.pose.bones['lowerarm_' + s].head).normalized(); f, _ = hand_frame(r, s); q = r.pose.bones['hand_' + s].matrix.to_3x3() @ r.data.bones['hand_' + s].matrix_local.to_3x3().inverted(); return d, math.degrees(d.angle(q @ f))
+    bent = lambda s: bend(r, s)
     def soft(s, pos, f, n, pole, lim=24):   # 手首が折れすぎないよう、手の向きを前腕に寄せる
         A[s].to(pos, f, n, pole); bpy.context.view_layer.update(); d, a = bent(s)
         if a > lim: f = Vector(f).normalized().slerp(d, 1 - lim / a); A[s].to(pos, f, n, pole)
     def twist(name):
         for s in 'lr':
-            L, H = r.pose.bones['lowerarm_' + s], r.pose.bones['hand_' + s]; D = lambda p: p.matrix.to_3x3() @ p.bone.matrix_local.to_3x3().inverted()
-            q = (D(L).inverted() @ D(H)).to_quaternion(); ax = (ends[s][1] - ends[s][0]).normalized(); t = 2 * math.atan2(q.x * ax.x + q.y * ax.y + q.z * ax.z, q.w); t = pt[s] + (t - pt[s] + math.pi) % (2 * math.pi) - math.pi; pt[s] = t
+            t = pt[s] = twist_pose(r, s, ends, pt[s])
             k = (name, s); a = math.degrees(t); m = stat.get(k, (999, -999, 0)); stat[k] = (min(m[0], a), max(m[1], a), max(m[2], bent(s)[1]))
-            for i in (1, 2, 3): p = r.pose.bones[f'lowerarm_tw{i}_{s}']; p.rotation_mode = 'QUATERNION'; p.rotation_quaternion = Quaternion(p.bone.matrix_local.to_3x3().inverted() @ ax, t * i / 3)
         bpy.context.view_layer.update()
     def bake(name, n, fn):
         """fn(f) が IK の目標を置く → 各コマの骨の角度を書き取る"""
@@ -288,11 +301,11 @@ def arms():
     ss = lambda a, b, t: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, (t - a) / (b - a))))
     mix = lambda a, b, k: Vector(a).lerp(Vector(b), k)
     def two(f):    # 手を見る: 0-1.0 上げる / てのひら / 指を曲げる / 甲へ返す / ふるえ / 下げる
-        t = f / 30; up = ss(.0, 1.1, t) * (1 - ss(7.0, 7.9, t)); fl = ss(3.0, 3.7, t) - ss(5.1, 5.8, t); cur = ss(1.7, 2.1, t) - ss(2.3, 2.7, t); tr = (ss(5.4, 6, t) - ss(6.9, 7.2, t)) * .004
+        t = f / 30; up = ss(.0, 1.1, t) * (1 - ss(7.0, 7.9, t)); fl = ss(3.0, 3.7, t) - ss(5.1, 5.8, t); g = close(t, 1.25, 2.0, 2.2, 2.95)[1]; tr = (ss(5.4, 6, t) - ss(6.9, 7.2, t)) * .004
         for s, k in (('r', -1), ('l', 1)):
             p = mix(eye + Vector((k * .30, -.28, -.62)), eye + Vector((k * .125, -.36, -.215)), up) + Vector((tr * math.sin(t * 61 + k), 0, tr * math.sin(t * 73 + k)))
-            a = fl * math.pi; pn = mix((0, .3, 1), Vector((k * -.15, math.cos(a), .35 * math.cos(a))) + Vector((-k * math.sin(a), 0, 0)), ss(0, .7, up)); soft(s, p, mix((0, -.9, .2), (k * -.06, -.22, 1), up), pn, eye + Vector((k * .30, -.10, -1.3)))
-            j = 3 * math.sin(t * 2.1 + k); A[s].fist(12 + 58 * cur + j, 14 + 70 * cur + j, 10 + 45 * cur, 4 + 22 * cur)
+            a = fl * math.pi; pn = mix((0, .3, 1), Vector((k * -.15, math.cos(a), .35 * math.cos(a))) + Vector((-k * math.sin(a), 0, 0)), ss(0, .7, up)); soft(s, p, mix((0, -.9, .2), (k * -.06, -.22 + .22 * g, 1), up), pn, eye + Vector((k * .30, -.10, -1.3)))
+            A[s].hand(close(t - .05 * (k < 0), 1.25, 2.0, 2.2, 2.95), t + k)
     bake('look', 240, two)
     def lose(f):   # 銃が消えて、空いた両手を見る。最後の姿のまま止まる
         t = f / 30; k = ss(.25, 1.35, t); op = ss(0, .35, t)

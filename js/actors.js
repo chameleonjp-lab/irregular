@@ -51,20 +51,21 @@ const sphereHit = (o, d, c, r) => { _a.copy(c).sub(o); const t = _a.dot(d); if (
 
 /** 怪物。kind: walk 歩く / run 横穴から飛び出す / drop 天井から / rise 床から。同じ種類でも、歩き方のくせを変える */
 const GAIT = {
-  limp: { S: .78, duty: .64, lift: .07, off: .43, w: .12, arm: .16, v: .78, bad: 1 }, shamble: { S: .66, duty: .66, lift: .05, off: .5, w: .15, arm: .10, v: .92 }, stalk: { S: 1.0, duty: .60, lift: .10, off: .5, w: .13, arm: .22, v: 1.10 },
-  sprint: { S: 1.9, duty: .38, lift: .24, off: .5, w: .08, arm: .75, v: 2.75, run: 1 }, reach: { S: 1.7, duty: .40, lift: .20, off: .47, w: .10, arm: .22, v: 2.5, run: 1 },
+  limp: { S: .78, duty: .64, lift: .07, off: .43, w: .12, arm: .16, v: 1.05, bad: 1 }, shamble: { S: .66, duty: .66, lift: .05, off: .5, w: .15, arm: .10, v: 1.25 }, stalk: { S: 1.0, duty: .60, lift: .10, off: .5, w: .13, arm: .22, v: 1.55 },
+  sprint: { S: 1.9, duty: .38, lift: .24, off: .5, w: .08, arm: .75, v: 3.5, run: 1 }, reach: { S: 1.7, duty: .40, lift: .20, off: .47, w: .10, arm: .22, v: 3.2, run: 1 },
 };
 const STY = {
   limp: t => ({ be: .22 + .05 * sin(t * .9), si: .16, tw: -.12, cr: .05, L: [.20, -.95, .05], R: [.28, -.62, .52], hr: .28, cl: .7 }), shamble: t => ({ be: .30, si: .07 * sin(t * 1.3), cr: .06, L: [.18, -.18, .82 + .05 * sin(t * 2.1)], R: [.22, -.34, .74 + .05 * sin(t * 1.7)], hr: -.22, hp: .08, cl: .3 }),
   stalk: t => ({ be: .62, cr: .17, tw: .08 * sin(t * .8), L: [.34, -.86, .34], R: [.34, -.86, .34], hp: -.10, hr: .12 * sin(t * .7), cl: .75 }), sprint: t => ({ be: .48, cr: .06, L: [.34, -.52, .30], R: [.34, -.52, .30], hp: -.12, cl: .4 }), reach: t => ({ be: .40, cr: .07, L: [.24, .04, .92], R: [.30, -.12, .86], hp: -.20, hr: .15 * sin(t * 6), cl: .05 }),
 };
-const ATK = { walk: ['slash', 'slam', 'grab', 'bite', 'combo'], run: ['tackle', 'slash', 'combo', 'grab'], drop: ['pounce', 'swat', 'pounce'], rise: ['strike', 'pound', 'sweep'] };
-const CRE = { pounce: { hit: .72, end: 1.5 }, swat: { hit: .46, end: 1.0 }, strike: { hit: .60, end: 1.35 }, pound: { hit: .64, end: 1.4 }, sweep: { hit: .55, end: 1.25 } };
+// 攻撃は、種類ごとに3つ。reach の距離から踏み込む
+const ATK = { walk: ['combo', 'slam', 'grab'], run: ['tackle', 'slash', 'bite'], drop: ['pounce', 'swat', 'cling'], rise: ['strike', 'pound', 'sweep'] }, REACH = { walk: 2.5, run: 2.9, drop: 2.8, rise: 2.05 };
+const CRE = { pounce: { hit: .66, end: 1.35, near: .95, mark: 'claw' }, swat: { hit: .36, hit2: .74, end: 1.12, near: 1.42, mark: 'claw' }, cling: { hit: 1.32, end: 1.85, near: .80, hold: [.64, 1.32], mark: 'bite' }, strike: { hit: .56, end: 1.20, mark: 'bite' }, pound: { hit: .62, end: 1.30, mark: 'blow' }, sweep: { hit: .52, end: 1.15, mark: 'claw' } };
 const pick = l => l[Math.random() * l.length | 0], key = (t, ...k) => { for (let i = k.length - 1; i >= 0; i--) if (t >= k[i][0]) { const b = k[i + 1]; return b ? lerp(k[i][1], b[1], smooth(k[i][0], b[0], t)) : k[i][1]; } return k[0][1]; };
 export class Mob extends Actor {
   constructor(w, kind, x, z, o = {}) {
     super(w, w.gltf[{ walk: 'worker', run: 'worker', drop: 'crawler', rise: 'riser' }[kind]], 0xff3b2a); this.kind = kind; this.x = x; this.z = z; this.st = 'wait'; this.tm = 0; this.sx = o.side || 0; this.cool = rnd(.05, .35); this.ph = rnd(0, 1); this.stun = 0; this.yaw = this.sx ? -this.sx * PI / 2 : 0; this.head = new V(); this.twitch = 0; this.pain = 0; this.tilt = rnd(-.25, .25);
-    this.sty = o.sty || (kind === 'run' ? pick(['sprint', 'reach']) : pick(['limp', 'shamble', 'stalk'])); this.sp = new Springs(); this.v = 0; this.mood = 'go'; this.mt = rnd(1.2, 3); this.flip = Math.random() < .5; this.last = ''; this.limpT = 0; this.aimX = x; this.how = pick(['back', 'crumple', 'front']); this.still = o.still;
+    this.sty = o.sty || (kind === 'run' ? pick(['sprint', 'reach']) : pick(['limp', 'shamble', 'stalk'])); this.sp = new Springs(); this.v = 0; this.mood = 'go'; this.mt = rnd(1.2, 3); this.flip = Math.random() < .5; this.last = ''; this.limpT = 0; this.aimX = x; this.how = pick(['back', 'crumple', 'front']); this.hp = 3; this.rage = 0; this.bag = []; this.still = o.still;
     if (kind === 'run') this.g.position.set(this.sx * 1.95, 0, z); else if (kind === 'drop') this.g.position.set(x, H + .4, z); else this.g.position.set(x, 0, z);
     if (kind === 'rise') { this.hole = new THREE.Group(); const c = new THREE.Mesh(new THREE.CircleGeometry(.62, 24).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: 0x010101 })); c.position.y = .008; this.hole.add(c); const dm = new THREE.MeshStandardMaterial({ color: 0x4a504c, roughness: .8 }); for (let i = 0; i < 26; i++) { const a = i / 26 * 2 * PI + rnd(-.1, .1), s = rnd(.06, .2), b = new THREE.Mesh(new THREE.TetrahedronGeometry(s), dm); b.scale.y = .5; b.position.set(cos(a) * rnd(.52, .74), .02, sin(a) * rnd(.52, .74)); b.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6)); this.hole.add(b); } this.hole.position.set(x, 0, z); this.hole.visible = false; w.scene.add(this.hole); this.g.position.y = -1.9; }
     this.g.visible = kind === 'walk'; this.blob.scale.setScalar(kind === 'drop' ? 1.7 : 1.1); this.update(0, { s: -999, t: 0 }, null);
@@ -78,11 +79,13 @@ export class Mob extends Actor {
   }
   /** 当たった場所で、よろけ方を変える */
   hurt(head, part = '') {
-    const s = this.sp, m = /_l$/.test(part) ? 1 : -1; this.flash = 1; if (head) { this.dead = .0001; this.st = 'dead'; this.y0 = this.g.position.y; s.kick('hp', -16); s.kick('be', -5); s.kick('cr', 1.2); for (const k of ['l', 'r']) { s.kick(k + 'y', rnd(3, 8)); s.kick(k + 'z', rnd(1, 5)); } return; }
-    this.stun = this.kind === 'run' ? .24 : .34; this.pain = 1; if (/arm/.test(part)) { s.kick('tw', m * -7); s.kick((m > 0 ? 'l' : 'r') + 'z', -11); s.kick((m > 0 ? 'l' : 'r') + 'x', 4); } else if (/calf|thigh/.test(part)) { s.kick('cr', 2.2); s.kick('si', m * 4); this.limpT = 1.4; s.kick('be', 3); } else { s.kick('be', -6.5); s.kick('tw', rnd(-4, 4)); s.kick('hp', 7); s.kick('pz', -1.6); } s.kick('hr', rnd(-7, 7));
+    const s = this.sp, m = /_l$/.test(part) ? 1 : -1; this.flash = 1;
+    if (head && --this.hp > 0) { this.stun = .36; this.pain = 1.4; this.broke = true; this.rage = 3 - this.hp; const d = Math.random() < .5 ? 1 : -1; s.kick('hp', -13); s.kick('hr', d * 9); s.kick('be', -5.5); s.kick('tw', d * 5); s.kick('nz', -7); s.kick('nx', d * 6); s.kick('nu', 5); s.kick('pz', -2.2); this.back = .34; this.rc = 1; this.rd = d; return; }
+    if (head) { this.dead = .0001; this.st = 'dead'; this.y0 = this.g.position.y; s.kick('hp', -16); s.kick('be', -5); s.kick('cr', 1.2); for (const k of ['l', 'r']) { s.kick(k + 'y', rnd(3, 8)); s.kick(k + 'z', rnd(1, 5)); } return; }
+    this.stun = max(this.stun, .14); this.pain = 1; if (/arm/.test(part)) { s.kick('tw', m * -7); s.kick((m > 0 ? 'l' : 'r') + 'z', -11); s.kick((m > 0 ? 'l' : 'r') + 'x', 4); } else if (/calf|thigh/.test(part)) { s.kick('cr', 2.2); s.kick('si', m * 4); this.limpT = 1.4; s.kick('be', 3); } else { s.kick('be', -6.5); s.kick('tw', rnd(-4, 4)); s.kick('hp', 7); s.kick('pz', -1.6); } s.kick('hr', rnd(-7, 7));
   }
   update(dt, pl, G) {
-    const r = this.rig, S = r.b, P = this.g.position; this.t += dt; this.tm += dt; const t = this.t, D = abs(P.z + pl.s), kind = this.kind; this.cool -= dt; this.stun -= dt; this.limpT -= dt; this.pain = max(0, this.pain - dt * 3.2); if (Math.random() < dt * 1.6) this.twitch = rnd(.4, 1); this.twitch = max(0, this.twitch - dt * 5);
+    const r = this.rig, S = r.b, P = this.g.position; this.t += dt; this.tm += dt; const t = this.t, D = abs(P.z + pl.s), kind = this.kind; this.cool -= dt; this.stun -= dt; this.limpT -= dt; this.pain = max(0, this.pain - dt * 3.2); this.rc = max(0, (this.rc || 0) - dt * 2.6); const rc = this.rc > 0 ? smooth(0, .75, this.rc) : 0, rd = this.rd || 1; if (Math.random() < dt * 1.6) this.twitch = rnd(.4, 1); this.twitch = max(0, this.twitch - dt * 5);
     const bi = kind === 'walk' || kind === 'run', g = bi ? { ...GAIT[this.sty] } : null; let want = 0, C = null, at = 0;
     if (this.st === 'enter') {
       if (kind === 'run') {                       // 飛び出す → 向かいの壁にぶつかる → 押し返して走り出す
@@ -94,20 +97,29 @@ export class Mob extends Actor {
       } else this.st = 'go';
     } else if (this.st === 'land') { if (this.tm > .62) this.st = 'go'; }
     else if (this.st === 'go' && !this.still) {
-      const reach = kind === 'rise' ? 2.05 : kind === 'drop' ? 2.35 : 1.5; this.mt -= dt;
+      const reach = REACH[kind]; this.mt -= dt;
       if (D > reach) {
         if (bi) {
           want = g.v; if (this.mt < 0) { if (this.mood === 'go' && D > 3.4 && kind === 'walk') { this.mood = pick(['stop', 'dash', 'jerk']); this.mt = { stop: rnd(.5, .9), dash: rnd(.7, 1.2), jerk: rnd(.6, .9) }[this.mood]; if (this.mood === 'dash') G?.snd.play('growl' + (Math.random() * 3 | 0), .5, { rate: 1.1 }); } else { this.mood = 'go'; this.mt = rnd(1.4, 3.2); } }
           if (this.mood === 'stop') want = 0; if (this.mood === 'jerk') { want = 0; this.twitch = 1; } if (this.mood === 'dash') want = g.v * 1.9; if (D > 12 && kind === 'walk') want = max(want, 1.3); if (this.limpT > 0) want *= .55; P.x = lerp(P.x, sin(t * .7 + this.tilt * 9) * .30, dt * 1.2);
         } else if (kind === 'drop') {             // 止まる → 一気に走る、をくり返す
-          if (this.mt < 0) { this.mood = this.mood === 'go' ? 'stop' : 'go'; this.mt = this.mood === 'go' ? rnd(.45, 1.0) : rnd(.18, .5); if (this.mood === 'go') { this.aimX = rnd(-.55, .55); G?.snd.play('skit' + (Math.random() * 2 | 0), .8, { pan: P.x }); } else this.twitch = 1; } want = this.mood === 'go' ? 2.9 : 0; const x0 = P.x; P.x = lerp(P.x, this.aimX, dt * (this.mood === 'go' ? 3 : .3)); this.yaw = lerp(this.yaw, clamp((P.x - x0) / (dt + 1e-6) * .35, -.5, .5), dt * 8);
+          if (this.mt < 0) { this.mood = this.mood === 'go' ? 'stop' : 'go'; this.mt = this.mood === 'go' ? rnd(.45, 1.0) : rnd(.12, .34); if (this.mood === 'go') { this.aimX = rnd(-.55, .55); G?.snd.play('skit' + (Math.random() * 2 | 0), .8, { pan: P.x }); } else this.twitch = 1; } want = this.mood === 'go' ? 3.9 : 0; const x0 = P.x; P.x = lerp(P.x, this.aimX, dt * (this.mood === 'go' ? 3 : .3)); this.yaw = lerp(this.yaw, clamp((P.x - x0) / (dt + 1e-6) * .35, -.5, .5), dt * 8);
         }
-      } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0))) { if (pl.t) pl.atkAt = pl.t + 1.05; let n = pick(ATK[kind]); if (n === this.last) n = pick(ATK[kind]); this.last = this.act = n; this.st = 'atk'; this.tm = 0; this.done = this.sw = 0; this.flip = !this.flip; this.p0 = P.z; G?.snd.play('growl' + (Math.random() * 3 | 0), .8, { rate: rnd(1.05, 1.35) }); }
+      } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0))) { if (pl.t) pl.atkAt = pl.t + .72; if (!this.bag.length) this.bag = [...ATK[kind]].sort(() => Math.random() - .5); this.act = this.bag.pop(); this.broke = false; this.st = 'atk'; this.tm = 0; this.done = this.done2 = this.sw = this.got = 0; this.flip = !this.flip; this.p0 = P.z; G?.snd.play('growl' + (Math.random() * 3 | 0), .9, { rate: rnd(1.05, 1.35) }); if (Math.random() < .6) G?.snd.play('scream', .5, { rate: rnd(1.1, 1.4), pan: P.x }); }
     }
-    if (this.stun > 0) want = 0;
+    if (this.stun > 0) want = 0; else want *= 1 + this.rage * .18;
+    if (this.back > 0) { const q = min(this.back, dt * 1.9); this.back -= q; if (kind !== 'rise') P.z -= q; }
     if (this.st === 'atk') {
-      C = CLIPS[this.act] || CRE[this.act]; at = this.tm; if (this.stun > 0 && at < C.hit - .06) { this.st = 'go'; this.cool = .55; C = null; if (P.y > 0 && kind === 'drop') { this.st = 'land'; this.tm = .3; } }
-      else { if (!this.sw && at > C.hit - .14) { this.sw = 1; G?.snd.play('swipe' + (/slam|pound|tackle|pounce/.test(this.act) ? 1 : 0), .8); } if (!this.done && at > C.hit) { this.done = 1; if (D < 3.1) G?.damage(1, P.x); if (/slam|pound/.test(this.act)) G?.thud(); } if (at > C.end) { this.st = 'go'; this.cool = rnd(.5, 1.0); } }
+      C = CLIPS[this.act] || CRE[this.act]; at = this.tm;
+      if (this.broke) { this.st = 'go'; this.cool = rnd(.25, .5); this.broke = false; C = null; if (kind === 'drop' && P.y > 0) { this.st = 'land'; this.tm = .1; P.y = 0; } }   // 頭に当たると、攻撃が止まる
+      else {
+        if (C.near) { const h = C.hold ? C.hold[0] : C.hit, k = smooth(h - .30, h, at) * (1 - smooth(C.hit + .16, C.end, at)); P.z = -(pl.s + lerp(max(-this.p0 - pl.s, 1.45), C.near, k)); }
+        if (!this.sw && at > (C.hold ? C.hold[0] : C.hit) - .14) { this.sw = 1; G?.snd.play('swipe' + (/slam|pound|tackle|pounce/.test(this.act) ? 1 : 0), .9); }
+        if (C.hold && at > C.hold[0] && at < C.hold[1]) { if (!this.got) { this.got = 1; G?.caught?.(this); } G?.held?.(this, dt); }
+        if (!this.done && at > C.hit) { this.done = 1; if (D < 3.1) G?.damage(1, P.x, C.mark, this.flip); if (/slam|pound/.test(this.act)) G?.thud(); }
+        if (C.hit2) { if (this.sw === 1 && at > C.hit2 - .14) { this.sw = 2; G?.snd.play('swipe0', .9, { rate: 1.12 }); } if (!this.done2 && at > C.hit2) { this.done2 = 1; if (D < 3.1) G?.damage(1, P.x, C.mark, !this.flip); } }
+        if (at > C.end) { this.st = 'go'; this.cool = rnd(.12, .45) / (1 + this.rage * .4); P.z = min(P.z, -(pl.s + 1.4)); }
+      }
     }
     this.v = lerp(this.v, want, min(1, dt * (want > this.v ? 5 : 7))); if (this.st === 'go') P.z += min(this.v * dt, max(0, D - .9));
     const j = a => (Math.random() - .5) * a * (this.twitch + this.pain * .6), dead = this.dead ? this.dead + dt : 0;
@@ -115,6 +127,7 @@ export class Mob extends Actor {
       this.ph += this.v * dt / g.S; g.A = smooth(.02, .45, this.v); g.S *= lerp(.8, 1, g.A); if (this.limpT > 0) g.bad = 1; g.stag = .10; let p = pose(STY[this.sty](t)); p.hy = clamp(-P.x * .3, -.3, .3) + j(1.1); p.hp += j(.8); p.hr += j(1);
       if (this.mood === 'stop' && this.v < .3) { p.hr += .5; p.hp += .15 * sin(t * 9); p.tw += .2 * sin(t * 1.4); } if (this.mood === 'jerk' && this.v < .4) { p.si += .35 * sin(t * 23); p.tw += .4 * sin(t * 17); p.L[1] += .4 * sin(t * 19); p.R[1] += .4 * sin(t * 21); p.hr += .5 * sin(t * 27); }
       if (this.st === 'enter' && kind === 'run' && this.tm < .42) p = pose({ be: .55, L: [.5, .05, .8], R: [.5, .15, .8], hy: 0, cr: .10, cl: 0 }); if (C && at) p = clipAt(C, at, this.flip, p); this.stiff = C ? 1.7 : 1; this.limp = 0; this.lay = 0;
+      if (rc && !dead) { p.hp -= 1.15 * rc; p.be -= .62 * rc; p.hr += rd * .55 * rc; p.tw += rd * .55 * rc; p.pz -= .16 * rc; p.L[1] += .5 * rc; p.R[1] += .4 * rc; p.L[0] += .3 * rc; p.R[0] += .3 * rc; }
       if (dead) {                                 // 倒れ方: 後ろへ / ひざから崩れる / 前へ
         const k = dead, a = this.how; this.limp = smooth(.05, .4, k); this.stiff = .8; g.A *= 1 - this.limp; p = pose({ be: a === 'back' ? -.15 : a === 'front' ? .55 : .75, cr: a === 'back' ? .05 : lerp(.05, .52, smooth(.0, .42, k)), si: a === 'crumple' ? .35 : 0, L: [.35, a === 'back' ? .3 : -.5, a === 'front' ? .5 : .1], R: [.45, a === 'back' ? .1 : -.7, .1], hp: a === 'back' ? -.7 : .8, cl: .5 });
         const f = a === 'back' ? clamp((k - .06) / .62) ** 2.3 : clamp((k - .30) / .48) ** 2.2, end = a === 'back' ? -1.42 : a === 'front' ? .95 : .55, b = k > (a === 'back' ? .68 : .78) ? sin((k - .68) * 22) * .05 * exp(-(k - .68) * 9) : 0; this.root.rotation.set(end * f - b * sign(end), 0, a === 'crumple' ? f * .75 : 0); if (f >= 1 && !this.thump) { this.thump = 1; G?.snd.play('fall', .9, { pan: P.x }); }
@@ -127,35 +140,38 @@ export class Mob extends Actor {
   }
   /** 四つんばい */
   crawl(dt, act, at, j, dead, D, G) {
-    const r = this.rig, S = r.b, P = this.g.position, t = this.t, sp = this.sp, Z = (k, x, f, z) => sp.to(k, x, f, z, dt), hang = this.st === 'enter' || this.st === 'wait', fall = hang && this.tm > .42, ld = this.st === 'land' ? 1 - smooth(.05, .55, this.tm) : 0, T = new V(), po = new V(), A = smooth(.05, .8, this.v), ps = act === 'pounce' ? at : 0, sw = act === 'swat' ? key(at, [0, 0], [.32, 1], [.46, -1], [.62, -.8], [1, 0]) : 0; let fly = 0, squat = 0;
+    const r = this.rig, S = r.b, P = this.g.position, t = this.t, sp = this.sp, Z = (k, x, f, z) => sp.to(k, x, f, z, dt), hang = this.st === 'enter' || this.st === 'wait', fall = hang && this.tm > .42, ld = this.st === 'land' ? 1 - smooth(.05, .55, this.tm) : 0, T = new V(), po = new V(), A = smooth(.05, .8, this.v), ps = act === 'pounce' ? at : 0, cg = act === 'cling' ? at : 0, sw = act === 'swat' ? key(at, [0, 0], [.22, 1], [.36, -1], [.46, -1], [.60, .9], [.74, -1], [.86, -.8], [1.12, 0]) : 0, s2 = act === 'swat' && at > .50; let fly = 0, squat = 0;
     this.ph += this.v * dt / .74; const ph = this.ph;
-    if (ps) { squat = key(ps, [0, 0], [.34, 1], [.44, 1], [.54, 0], [2, 0]); fly = smooth(.44, .60, ps) * (1 - smooth(.92, 1.12, ps)); const y = clamp((ps - .44) / .66); P.y = dead ? P.y : .46 * 4 * y * (1 - y) * (y < 1 ? 1 : 0); if (ps > .44 && ps < .74) P.z += dt * 3.1 * (D > 1.15 ? 1 : 0); if (ps > .80 && ps < 1.1) P.z -= dt * 1.9; if (ps > 1.1 && !this.lnd) { this.lnd = 1; G?.thud(); this.sp.kick('hy', -2); } if (ps < .4) this.lnd = 0; }
+    if (ps || cg) {                             // ためて跳ぶ。cling は、顔の前にしがみつく
+      const u = ps || cg, top = cg ? .17 : .33; squat = key(u, [0, 0], [.28, 1], [.36, 1], [.46, 0], [3, 0]); fly = smooth(.36, .54, u) * (1 - (cg ? smooth(1.40, 1.62, u) : smooth(.84, 1.04, u)));
+      if (!dead) P.y = cg ? top * smooth(.36, .60, u) * (1 - smooth(1.42, 1.64, u) ** 2) + (u > .62 && u < 1.4 ? .025 * sin(t * 31) : 0) : top * 4 * clamp((u - .36) / .66) * (1 - clamp((u - .36) / .66)); if (u > (cg ? 1.62 : 1.0) && !this.lnd) { this.lnd = 1; G?.thud(); this.sp.kick('hy', -2); } if (u < .34) this.lnd = 0; }
+    const cw = cg ? smooth(.58, .72, cg) * (1 - smooth(1.36, 1.5, cg)) : 0, gn = cw * sin(t * 13);
     if (dead && P.y > 0) { this.vy = (this.vy || 0) - 9.8 * dt; P.y = max(0, P.y + this.vy * dt); }
     const lay = dead ? smooth(.05, .38, dead) : 0, hy = Z('hy', hang ? 0 : -.36 - ld * .26 - squat * .20 - lay * .34 + fly * .06 + .02 * sin(ph * 4 * PI) * A, 3.4, .42), be = Z('be', (hang ? fall ? PI * .55 : PI * .92 : 1.30) - fly * .50 - max(0, sw) * .25 + lay * .12, 3.6, .5), rl = Z('rl', sin(ph * 2 * PI) * .12 * A + lay * .5 * sign(this.tilt), 3, .5), yw = Z('yw', cos(ph * 2 * PI) * .16 * A + sw * .3 * (this.flip ? -1 : 1), 3.5, .5);
     r.reset(); r.off.set(sin(ph * 2 * PI) * .03 * A, hy, -.15 - squat * .16 + ld * -.05); r.turn('pelvis', be, yw, rl); r.turn('spine_01', -.12 + squat * .15, -yw * .9, -rl * .7); r.turn('spine_03', -.18 - max(0, -sw) * .3 - fly * .35 + squat * .12, -yw * .7, 0);
     for (const [s, m, k] of [['l', 1, 0], ['r', -1, .5]]) {
-      const me = sw && (m > 0) === this.flip ? sw : 0, [lz, ly] = step(ph + k, .56, .74 * .56 * A, .13 * A), [az, ay] = step(ph + k + .5, .56, .74 * .56 * A, .17 * A), Q = (n, v, f = 7, z = .7) => sp.to(s + n, v, f, z, dt);
+      const me = sw && (m > 0) === (s2 ? !this.flip : this.flip) ? sw : 0, [lz, ly] = step(ph + k, .56, .74 * .56 * A, .13 * A), [az, ay] = step(ph + k + .5, .56, .74 * .56 * A, .17 * A), Q = (n, v, f = 7, z = .7) => sp.to(s + n, v, f, z, dt);
       if (hang) { r.aim('thigh_' + s, 'calf_' + s, m * .5, fall ? .3 : .9, -.8); r.aim('calf_' + s, 'foot_' + s, m * .3, .9, .2); const e = Q('e', fall ? 1 : 0); r.aim('upperarm_' + s, 'lowerarm_' + s, m * (.35 + .55 * e), lerp(-1, .1, e), .3 + .3 * e); r.aim('lowerarm_' + s, 'hand_' + s, m * .3 * e, lerp(-1, -.3, e) + .2 * sin(t * 6 + m), .2 + .7 * e); continue; }
       r.ik('thigh_' + s, 'calf_' + s, 'foot_' + s, T.set(m * (.38 + lay * .34 - fly * .1), this.lo + .09 + ly + fly * -.05, Q('tz', -.12 - fly * .55 - lay * .3 + lz, 12, .9)), po.set(m * 1, .55 - lay * .5, .5));
-      const x = m * Q('ax', .46 + lay * .4 + fly * .05 + (me > 0 ? me * .35 : me * .55)), y = this.lo + .10 + ay + Q('ay', max(0, me) * 1.15 + max(0, -me) * .75 + fly * .85, 6, .6), z = Q('az', 1.0 - squat * .28 + fly * .42 + lay * .1 + max(0, me) * -.25 + max(0, -me) * .55, 6, .6) + az;
+      const x = m * Q('ax', .46 + lay * .4 + fly * .05 - cw * .20 + (me > 0 ? me * .35 : me * .55)), y = this.lo + .10 + ay + Q('ay', max(0, me) * 1.15 + max(0, -me) * .75 + fly * .85, 6, .6), z = Q('az', 1.0 - squat * .28 + fly * .42 - cw * .10 + lay * .1 + max(0, me) * -.25 + max(0, -me) * .55, 6, .6) + az;
       r.ik('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, T.set(x, y, z), po.set(m * 1, .9 - lay, -.3)); const op = max(fly, abs(me)); r.aim('hand_' + s, 'middle_01_' + s, m * .25 * (1 - op), lerp(-.25, .35, op), 1); for (const f of FL) r.turn(`${f}_02_${s}`, 0, 0, -m * .3 * (1 - op));
     }
-    const nu = Z('nu', .75 - squat * .35 - fly * .55 - lay * .9 + ld * -.3, 3.6, .45); r.aim('neck_01', 'head', sin(t * 2) * .1 + rl * .5, nu, .75 + fly * .3); r.chain(S.head); if (!hang) S.head.Q.copy(S.neck_01.R).invert().multiply(_q.setFromEuler(_e.set(Z('hp', -.05 - fly * .5 + squat * .1 + lay * .7, 4, .45) + j(.6), j(.9), Z('hr', this.tilt * 2 + (this.mood === 'stop' ? .7 * sign(this.tilt) : 0) + sin(t * 1.7) * .2, 5, .4) + j(1), 'YXZ'))); 
+    const nu = Z('nu', .75 + (this.rc > 0 ? 1.1 * this.rc : 0) - squat * .35 - fly * .55 - lay * .9 + ld * -.3, 3.6, .45); r.aim('neck_01', 'head', sin(t * 2) * .1 + rl * .5, nu, .75 + fly * .3); r.chain(S.head); if (!hang) S.head.Q.copy(S.neck_01.R).invert().multiply(_q.setFromEuler(_e.set(Z('hp', -.05 - .9 * max(0, this.rc) - fly * .5 + gn * .35 - (cg > 1.24 && cg < 1.44 ? .5 : 0) + squat * .1 + lay * .7, 4, .45) + j(.6), j(.9), Z('hr', this.tilt * 2 + (this.mood === 'stop' ? .7 * sign(this.tilt) : 0) + sin(t * 1.7) * .2, 5, .4) + j(1), 'YXZ'))); 
     this.root.position.y = -this.lo - (hang ? .6 : 0); if (hang) this.root.rotation.y = fall ? smooth(.42, .8, this.tm) * PI * 2 : 0; else this.root.rotation.y = 0;
   }
   /** 床から上半身だけ出ているもの */
   riser(dt, act, at, j, dead, G) {
     const r = this.rig, S = r.b, P = this.g.position, t = this.t, sp = this.sp, Z = (k, x, f, z) => sp.to(k, x, f, z, dt), f = this.flip ? 1 : -1, em = this.st === 'enter' ? this.tm : this.st === 'wait' ? 0 : 9, y = this.lo; let P2 = 0, SW = 0, N = 0;
-    if (act === 'strike') N = key(at, [0, 0], [.42, 1], [.48, 1], [.60, -1], [.80, -.85], [1.35, 0]); if (act === 'pound') P2 = key(at, [0, 0], [.46, 1], [.52, 1], [.64, -1], [.9, -1], [1.4, 0]); if (act === 'sweep') SW = key(at, [0, 0], [.38, 1], [.62, -1], [.8, -1], [1.25, 0]);
+    if (act === 'strike') N = key(at, [0, 0], [.36, 1], [.44, 1], [.56, -1], [.74, -.9], [1.2, 0]); if (act === 'pound') P2 = key(at, [0, 0], [.42, 1], [.50, 1], [.62, -1], [.84, -1], [1.3, 0]); if (act === 'sweep') SW = key(at, [0, 0], [.34, 1], [.56, -1], [.74, -1], [1.15, 0]);
     const lay = dead ? smooth(.12, .55, dead) : 0; if (dead) { P.y = -.55 * smooth(.6, 1.5, dead) + (this.y0 || 0) * (1 - smooth(0, .4, dead)); if (dead > .5 && !this.thump) { this.thump = 1; G?.snd.play('fall', .9); } }
     const be = Z('be', .12 + sin(t * 1.1) * .08 - max(0, N) * .35 + max(0, -N) * .18 - max(0, P2) * .3 + max(0, -P2) * .45 + lay * .9 + (em < 1 ? .3 : 0), 2.8, .45), tw = Z('tw', sin(t * .8) * .15 + SW * -.7 * f, 3, .5), si = Z('si', sin(t * .9) * .14 + (em < 1.2 ? sin(em * 9) * .15 : 0), 2.4, .5);
-    r.reset(); const ln = Z('ln', max(0, -N), 5, .5); r.off.set(0, ln * .24, ln * .42); r.turn('spine_01', be * .5, tw * .4, si); r.turn('spine_03', be * .5, tw * .6, sin(t * 1.3) * .1); r.chain(S.spine_03);
+    r.reset(); const ln = Z('ln', max(0, -N) + .62 * max(0, -P2) + .55 * Math.abs(SW), 5, .5), rk = max(0, this.rc || 0); r.off.set(0, ln * .62, ln * .95); r.turn('spine_01', be * .5, tw * .4, si); r.turn('spine_03', be * .5, tw * .6, sin(t * 1.3) * .1); r.chain(S.spine_03);
     for (const [s, m] of [['l', 1], ['r', -1]]) {
       const me = m === f ? SW : 0, up = max(0, P2), grip = [m * .62, y + .11 - (this.st === 'enter' ? P.y : 0), .42 + sin(t * 1.4 + m) * .05 + .10 * max(0, sin(t * .9 + m * 1.6))], gy = .06 * max(0, sin(t * 1.4 + m * 1.5)) ** 4, reach = em < .22 ? 1 - em / .22 : 0;
       const x = sp.to(s + 'x', grip[0] - m * up * .3 - m * max(0, -P2) * .35 + m * (me > 0 ? me * .45 : me * 1.05), 5, .6, dt), yy = sp.to(s + 'y', grip[1] + gy + up * 1.35 + abs(me) * .55 - reach * .3 + lay * -.02, 6, .6, dt), z = sp.to(s + 'z', grip[2] - up * .3 + max(0, -P2) * .55 + max(0, -me) * .65 + lay * .35, 5, .6, dt);
       r.ik('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, new V(x, yy, z), new V(m, .8, -.2)); if (!me && !P2) r.aim('hand_' + s, 'middle_01_' + s, m * .1, -.15, 1);
     }
-    const hide = em < .8 ? 1 - smooth(.5, .8, em) : 0, lx = Z('nx', sin(t * 1.25) * .55 * (1 - abs(N)) * (1 - hide) + sin(t * 3.1) * .08, 2.6, .35), lz = Z('nz', .35 + sin(t * 1.9) * .15 - max(0, N) * 1.25 + max(0, -N) * 1.1 + hide * 1.4 + lay * 2.2, 3.4, .42), ly = Z('ny', 1 - max(0, -N) * .42 - hide * 1.3 - lay * 1.35, 3.4, .5); r.aim('neck_01', 'head', lx, ly, lz); r.chain(S.head);
+    const hide = em < .8 ? 1 - smooth(.5, .8, em) : 0, lx = Z('nx', sin(t * 1.25) * .55 * (1 - abs(N)) * (1 - hide) + sin(t * 3.1) * .08, 2.6, .35), lz = Z('nz', .35 - rk * 1.7 + sin(t * 1.9) * .15 - max(0, N) * 1.25 + max(0, -N) * 1.1 + hide * 1.4 + lay * 2.2, 3.4, .42), ly = Z('ny', 1 - max(0, -N) * .42 - hide * 1.3 - lay * 1.35, 3.4, .5); r.aim('neck_01', 'head', lx, ly, lz); r.chain(S.head);
     S.head.Q.copy(S.neck_01.R).invert().multiply(_q.setFromEuler(_e.set(Z('hp', .10 - max(0, -N) * .45 + max(0, N) * .3 + lay * .9 - hide * .5, 4.4, .4) + j(.6), j(.8), Z('hr', lx * -.6 + this.tilt + max(0, -N) * .6 * f, 3, .35) + j(.8), 'YXZ'))); this.root.position.y = -this.lo - .08;
   }
   headAt(o) { const n = this.rig.b.head; o.set(0, .085, .045).applyQuaternion(n.R).add(n.P); this.root.localToWorld(o); return o; }
@@ -168,7 +184,7 @@ const TALK = [{ R: [.30, -.28, .62], L: [.22, -.92, .10], cl: 0 }, { R: [.05, .0
 export class Boss extends Actor {
   constructor(w) {
     super(w, w.gltf.boss, 0xff3a20); this.s = 1.22; this.g.scale.setScalar(this.s); this.blob.scale.setScalar(1.6); this.parts = {}; this.root.traverse(o => { if (o.isMesh) this.parts[o.name] = o; });
-    this.cores = [0, 1, 2, 3].map(i => { const m = this.parts['core' + i], b = new V(), box = m.geometry.boundingBox.getCenter(b).clone(), k = ['upperarm_r', 'upperarm_l', 'spine_02', 'head'][i]; return { hp: 9, max: 9, bone: k, off: box.sub(this.rig.b[k].p), mesh: m, shard: this.parts['shard' + i], r: [.125, .125, .135, .105][i], p: new V(), name: ['右肩', '左肩', '腹', '頭'][i] }; });
+    this.cores = [0, 1, 2, 3].map(i => { const m = this.parts['core' + i], b = new V(), box = m.geometry.boundingBox.getCenter(b).clone(), k = ['upperarm_r', 'upperarm_l', 'spine_02', 'head'][i]; return { hp: 9, max: 9, bone: k, off: box.sub(this.rig.b[k].p), mesh: m, shard: this.parts['shard' + i], r: [.125, .125, .135, .105][i], p: new V() }; });
     this.sp = new Springs(); this.tm = 0; this.x = 0; this.ph = 0; this.talk = 0; this.cast = 0; this.rush = 0; this.stag = 0; this.walk = 0; this.bow = 0; this.parts.eye.visible = false; this.act = null; this.at = 0; this.side = 1; this.gi = 0; this.gt = 0; this.v = 0; this.z0 = null; this.stiff = 1;
   }
   get left() { return this.cores.filter(c => c.hp > 0).length; }
