@@ -18,6 +18,35 @@ export const QUIPS = [
   ['drop', q => q.ev('drop') && q.did('old2')],
   ['save', q => q.ev('save') && q.did('old2')],
 ];
+/** 怪物を倒すたびに言う、ゲームの出来への文句。[名前, 言ってよい条件]。1つの台詞は1回だけ。
+ *  条件は、見ていないことを言わないため（n: 倒した数、kind: 倒した怪物の種類） */
+export const KILLS = [
+  ['fall'],
+  ['drop', (n, kind) => kind === 'drop'],
+  ['rise', (n, kind) => kind === 'rise'],
+  ['same', n => n >= 2],
+  ['vanish'],
+  ['scream', n => n >= 2],
+  ['hall'],
+  ['shadow', (n, kind) => kind === 'run' || kind === 'walk'],
+  ['exp'],
+  ['dumb', (n, kind) => kind === 'run' || kind === 'walk'],
+  ['blood'],
+  ['test'],
+  ['cloth'],
+  ['stars'],
+  ['story'],
+  ['bugs'],
+];
+export function killLine(m) {
+  if (st.out || st.force || !(st.stage === 'first' || st.stage === 'ten')) return;
+  const q = KILLS.find(([k, f]) => !st.said['k.' + k] && (!f || f(st.kills, m.kind)));
+  if (!q) return;
+  st.said['k.' + q[0]] = 1;
+  const s = tx('kill.' + q[0]);
+  cap(s, 1.5 + letters(s) * 0.085);
+  quip.next = game.capEnd + 0.5;
+}
 export const quip = { ten: 0, next: 0, ev: n => st.ev[n] && st.t - st.ev[n] < 5, did: n => st.said[n] };
 export function mutter(dt) {
   if (

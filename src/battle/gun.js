@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { rnd } from '../actors/math.js';
 import { heal, killed } from './damage.js';
+import { orbHit } from './orbs.js';
 import { $, V, abs, max, MAG, w, snd, fx, st, game } from '../core/state.js';
+import { count } from '../core/record.js';
 import { L, W, H } from '../render/world.js';
 import { pips, coreUI, hearts } from '../ui/hud.js';
 
@@ -82,6 +84,7 @@ export function fire() {
   st.ammo--;
   st.fireT = 0.19;
   st.shots++;
+  count('shots');
   st.shotN++;
   game.arms.fire();
   snd.play('shot', 0.75, { rate: rnd(0.96, 1.04) });
@@ -100,7 +103,7 @@ export function fire() {
     tmp.copy(o.m.position).sub(ray.o);
     const t = tmp.dot(ray.d),
       q = tmp.lengthSq() - t * t,
-      r = st.touch ? 0.3 : 0.23;
+      r = (st.touch ? 0.3 : 0.23) * (o.size > 1 ? o.size * 0.62 : 1);
     if (t > 0 && q < r * r && t - 0.2 < best.t) best = { t, orb: o };
   }
   if (game.boss && st.fight) {
@@ -116,6 +119,7 @@ export function fire() {
       X.className = c;
     };
   if (best.mob) {
+    count('hits');
     const m = best.mob;
     m.hurt(best.head, best.part);
     if (best.head) {
@@ -141,11 +145,13 @@ export function fire() {
       game.bits.add(p, 9, [0x120a0c, 0x2b1216], { v: 1.6, dir: back });
     }
   } else if (best.orb) {
-    best.orb.dead = true;
-    mark('hit');
+    count('hits');
+    const broke = orbHit(best.orb);
+    mark(broke && best.orb.size > 1 ? 'kill' : 'hit');
     snd.play('orb', 0.6, { rate: 1.5 });
-    game.bits.add(best.orb.m.position, 26, [0xff3b2a, 0xffb070], { v: 2.6, hot: 3, g: 1 });
+    game.bits.add(best.orb.m.position, broke ? 26 * best.orb.size : 8, [0xff3b2a, 0xffb070], { v: 2.6, hot: 3, g: 1 });
   } else if (best.boss) {
+    count('hits');
     if (best.core >= 0) coreHit(best.core, p);
     else {
       mark('hit');
@@ -161,6 +167,7 @@ export function coreHit(i, p) {
   const c = game.boss.cores[i];
   c.hp--;
   c.f = 1;
+  game.boss.flinch(i);
   st.rushHits = (st.rushHits || 0) + 1;
   game.bits.add(p, 14, [0xff3b2a, 0xffb070, 0x14121a], { v: 2.4, hot: 2.4 });
   const X = $('#cross i');

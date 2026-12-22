@@ -13,9 +13,10 @@ export async function flashback() {
   st.safe = true;
   st.canMove = st.canLook = st.canFire = false;
   capP.classList.remove('on');
-  $('#cap').classList.add('up');
   document.documentElement.classList.add('memory');
+  // 思い出すのは、4つの弱点を壊した後のボス。弱点は、もう付いていない
   game.boss = new Boss(w);
+  game.boss.beaten();
   const at = (z, x = 0) => {
       game.boss.g.position.z = -(st.s + z);
       game.boss.x = x;
@@ -92,7 +93,6 @@ export async function flashback() {
   st.pitch = p0;
   await wait(0.5);
   game.arms.show(true, true);
-  $('#cap').classList.remove('up');
   document.documentElement.classList.remove('memory');
   snd.play('gasp', 1);
   await anim(0.5, k => {

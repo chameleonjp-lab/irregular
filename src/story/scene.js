@@ -3,7 +3,7 @@ import { until } from '../core/flow.js';
 import { letGo } from '../core/input.js';
 import { $, doc, EYE, MAG, REST, w, snd, fx, st, game } from '../core/state.js';
 import { setU } from '../render/world.js';
-import { capP, cap, hint } from '../ui/caption.js';
+import { capP, cap, hint, capOff } from '../ui/caption.js';
 import { freeMouse, vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
 
@@ -21,9 +21,9 @@ export function reset(s) {
   decals.length = 0;
   for (const k in fx) fx[k] = 0;
   snd.silence(0.1);
+  capOff();
   game.bmusic = false;
   letGo();
-  $('#cap').classList.remove('up');
   document.documentElement.classList.remove('memory');
   on('#pips', false);
   $('#wound').className = '';

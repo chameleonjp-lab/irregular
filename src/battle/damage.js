@@ -1,8 +1,10 @@
 import { clamp, lerp, rnd } from '../actors/math.js';
 import { wait, anim, go } from '../core/flow.js';
+import { count } from '../core/record.js';
 import { save } from '../core/save.js';
 import { $, sin, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
+import { killLine } from '../story/quips.js';
 import { label } from '../story/start.js';
 import { hint } from '../ui/caption.js';
 import { hearts, wound } from '../ui/hud.js';
@@ -17,6 +19,7 @@ export function heal(n) {
 }
 export function killed(m) {
   st.kills++;
+  killLine(m);
   if (!st.count) return;
   $('#mCount').textContent = `${min(10, st.kills)} / 10`;
   if (st.kills === 3 || st.kills === 7) {
@@ -40,6 +43,7 @@ export function killed(m) {
 export function damage(n = 1, px = 0, mark = '', flip = false) {
   if (st.hp <= 0 || st.safe || st.inv > 0) return;
   st.hp -= 1;
+  count('hurt');
   st.inv = 1.4;
   st.ev.hurt = st.t;
   fx.hurt = 1;
@@ -59,6 +63,7 @@ export function damage(n = 1, px = 0, mark = '', flip = false) {
 }
 export function die() {
   const stage = st.stage;
+  count('deaths');
   go(async () => {
     st.canFire = st.canMove = st.canLook = false;
     snd.play('off', 0.6);

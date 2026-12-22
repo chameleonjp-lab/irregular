@@ -20,6 +20,9 @@ body {
   font: 500 16px/1.7 var(--sans);
   overflow: hidden;
   overscroll-behavior: none;
+  /* 改行は、文節の切れ目（src/i18n/phrase.js が入れる印）だけでする */
+  word-break: keep-all;
+  overflow-wrap: anywhere;
 }
 body {
   position: fixed;
@@ -80,6 +83,7 @@ input:focus-visible {
 [data-screen='title'] #title,
 [data-screen='over'] #over,
 [data-screen='dead'] #dead,
+[data-screen='end'] #end,
 [data-screen='pause'] #pause {
   display: flex;
 }
@@ -682,43 +686,51 @@ input[type='checkbox'] {
   color: var(--sys);
 }
 #cap p {
+  --edge: #eef2ee;
   position: absolute;
   left: 50%;
-  translate: -50%;
-  bottom: max(17vh, 128px);
-  width: min(680px, 88vw);
+  translate: -50% -50%;
+  top: 56%; /* 画面の真ん中。照準と敵の頭には重ならない高さ */
+  width: max-content;
+  max-width: min(660px, 92vw);
   margin: 0;
+  padding: 0.42em 0.95em 0.48em;
   text-align: center;
   font-weight: 700;
-  font-size: clamp(16px, 4.2vw, 21px);
-  line-height: 1.6;
+  font-size: clamp(19px, 5.1vw, 25px);
+  line-height: 1.5;
   text-wrap: balance;
-  text-shadow:
-    0 0 14px #000,
-    0 1px 4px #000,
-    0 0 3px #000;
+  white-space: pre-line;
+  color: #fff;
+  background: #050708d6;
+  box-shadow:
+    inset 3px 0 var(--edge),
+    inset -3px 0 var(--edge);
   opacity: 0;
-  transition: opacity 0.2s;
+  transition: opacity 0.12s;
 }
 #cap p.on {
   opacity: 1;
 }
-#cap.up p {
-  bottom: auto;
-  top: max(12vh, 70px);
+/* ボスと話している間は、ボスの腰の高さ（src/ui/caption.js が --waist を決める） */
+#cap.waist p {
+  top: var(--waist, 56%);
+}
+[data-screen='over'] #cap p {
+  top: 50%;
 }
 #cap p.boss {
-  color: #ffb3a6;
+  --edge: #ff5a45;
+  color: #ffd2ca;
+  background: #140405dc;
 }
 #cap p.sys {
+  --edge: var(--sys);
   color: var(--sys);
   font-family: var(--dot);
   font-weight: 400;
-  font-size: clamp(20px, 5.4vw, 28px);
-  bottom: 46vh;
-}
-[data-screen='video'] #cap p {
-  bottom: 14vh;
+  font-size: clamp(22px, 6vw, 32px);
+  top: 50%;
 }
 #skip,
 #menu {
@@ -755,8 +767,8 @@ input[type='checkbox'] {
 }
 @media (max-height: 480px) {
   #cap p {
-    bottom: 14vh;
-    width: min(680px, 100vw - 236px);
+    max-width: min(660px, 100vw - 236px);
+    font-size: 20px;
   }
   #toast {
     top: 18%;
@@ -823,13 +835,14 @@ input[type='checkbox'] {
   border-color: var(--red);
 }
 /* やられた時の傷あと */
-#wound {
+#hud > #wound {
   inset: 0;
-  opacity: 0;
+  opacity: 0; /* .on の表示の指定に負けて、跡が残らないように */
+  transition: none;
   pointer-events: none;
 }
 #wound.on {
-  animation: wound 0.95s ease-out;
+  animation: wound 0.42s ease-out;
 }
 #wound svg {
   position: absolute;
@@ -853,7 +866,7 @@ input[type='checkbox'] {
   }
 }
 #wound.bite svg {
-  fill: #2a0206e6;
+  fill: #2a0206a6;
 }
 #wound.bite path {
   stroke: #ff2f3f;
@@ -883,8 +896,8 @@ input[type='checkbox'] {
   0% {
     opacity: 1;
   }
-  45% {
-    opacity: 0.85;
+  40% {
+    opacity: 0.6;
   }
   100% {
     opacity: 0;
@@ -902,7 +915,7 @@ input[type='checkbox'] {
 }
 @media (prefers-reduced-motion: reduce) {
   #wound.on {
-    animation-duration: 0.5s;
+    animation-duration: 0.3s;
   }
   #wound path {
     animation: none !important;
@@ -1135,7 +1148,7 @@ input[type='checkbox'] {
   animation: none;
   opacity: 0;
 }
-/* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（build/fonts.py） */
+/* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
   src: url(../assets/fonts/dot-zh-Hans.woff2) format('woff2');
@@ -1266,4 +1279,124 @@ input[type='checkbox'] {
 .lang:focus-within {
   outline: 3px solid var(--sys);
   outline-offset: 3px;
+}
+
+/* 警報の写し */
+#crash .ghost,
+#crash .win {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1.2;
+  pointer-events: none;
+}
+#crash .ghost {
+  z-index: -1;
+}
+#crash .win {
+  padding: 0 0.8em 0.5em;
+  color: #ff8f88;
+  background: #1a0406;
+  border: 1px solid #ff3b45;
+}
+#crash .win b {
+  display: block;
+  margin: 0 -0.8em 0.35em;
+  padding: 0.1em 0.6em;
+  font-weight: 400;
+  font-size: 0.8em;
+  color: #190305;
+  background: #ff3b45;
+}
+/* エンディング: 成績 */
+#end {
+  background: repeating-linear-gradient(#0000 0 3px, #0005 3px 4px), #0b0203;
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(12px, 2.4vh, 22px);
+}
+#end h2 {
+  color: var(--red);
+  font-size: clamp(32px, 8.6vw, 60px);
+  text-align: center;
+}
+#card {
+  width: min(100%, 760px, 96vh);
+  height: auto;
+  aspect-ratio: 1200/630;
+  flex: none;
+  border: 1px solid #ff3b45;
+  background: #160406;
+}
+#end .btns {
+  opacity: 0;
+  visibility: hidden;
+  flex: none;
+}
+#end.ready .btns {
+  opacity: 1;
+  visibility: visible;
+}
+.btns a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-height: 58px;
+  text-decoration: none;
+  line-height: 1.3;
+}
+.sys .btns a {
+  font: 400 20px/1.3 var(--dot);
+  padding: 10px 22px 10px 48px;
+  background: var(--sys);
+  color: #03181b;
+  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
+}
+.sys .btns a::before {
+  content: '';
+  position: absolute;
+  left: 22px;
+  top: 50%;
+  translate: 0 -50%;
+  border: 7px solid #0000;
+  border-left: 11px solid;
+  animation: cur 1s steps(2) infinite;
+}
+#end .note {
+  margin: 0;
+  text-align: center;
+  font-size: 15px;
+}
+#end .note a {
+  color: var(--sys);
+}
+@media (max-height: 480px) {
+  #end {
+    display: none;
+    grid-template: auto auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
+    align-content: center;
+    gap: 8px 22px;
+  }
+  [data-screen='end'] #end {
+    display: grid;
+  }
+  #end h2 {
+    font-size: 30px;
+  }
+  #card {
+    grid-row: 1 / 4;
+    align-self: center;
+  }
+  #end .btns {
+    flex-direction: column;
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  #end .btns > * {
+    min-height: 46px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sys .btns a::before {
+    animation: none;
+  }
 }

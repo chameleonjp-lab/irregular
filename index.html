@@ -3,8 +3,19 @@
 <head>
 <meta charset="utf-8">
 <title>イレギュラー</title>
-<meta name="claude:search" content="一人称の3Dホラーシューティングゲーム。夜中に跳ね起きた主人公が、廊下だけの施設で目を覚ます。前にしか進めない廊下で銃を拾い、頭を狙って怪物を倒し、仮面のボスと戦う。スマホでもパソコンでも遊べる短編。15言語に対応。FPS、脱出もの。">
+<link rel="artifact-thumbnail" href="assets/images/share.jpg">
+<meta name="claude:search" content="一人称の3Dホラーシューティングゲーム。夜中に跳ね起きた主人公が、廊下だけの施設で目を覚ます。前にしか進めない廊下で銃を拾い、頭を狙って怪物を倒し、仮面のボスと戦う。最後に、死亡回数・被弾回数・命中率の結果を画像で共有できる。スマホでもパソコンでも遊べる短編。15言語に対応。FPS、脱出もの。">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="目が覚めると、廊下だけの施設にいた。ここは現実か？">
+<meta property="og:type" content="website">
+<meta property="og:title" content="イレギュラー Irregular">
+<meta property="og:description" content="目が覚めると、廊下だけの施設にいた。ここは現実か？">
+<meta property="og:url" content="https://chameleonjp.com/irregular/">
+<meta property="og:image" content="https://chameleonjp.com/irregular/assets/images/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://chameleonjp.com/irregular/">
 <meta name="theme-color" content="#050706">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet">
@@ -43,6 +54,16 @@
   <p class="note credit" data-tx="ui.credit">ボスの声と案内音声：HTS Voice "Mei"（© 2009-2013 名古屋工業大学、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）を加工。人体と服：MakeHuman（CC0）。描画：three.js（MIT）。</p>
 </section>
 <section id="over" class="screen sys"><h2 class="gl" data-tx="ui.over" data-t="GAME OVER">GAME OVER</h2><div class="btns"><button id="cont" class="main" type="button" data-tx="ui.restart">始めからコンテニュー</button></div></section>
+<section id="end" class="screen sys">
+  <h2 class="gl" data-tx="end.title" data-t="ログアウト失敗">ログアウト失敗</h2>
+  <img id="card" width="1200" height="630" alt="">
+  <div class="btns">
+    <a id="shareX" class="main" rel="noopener" href="https://x.com/"><span data-tx="end.share">Xに書き残す</span></a>
+    <button id="again" type="button"><span data-tx="end.again">もう一度、目を開ける</span></button>
+    <button id="toTitle3" type="button"><span data-tx="ui.close">まぶたを閉じる</span><small data-tx="ui.close2">タイトルへ</small></button>
+  </div>
+  <p class="note"><span id="shareNote" role="status"></span> <a id="saveCard" download="irregular.png" data-tx="end.save">画像を保存</a></p>
+</section>
 <section id="dead" class="screen sys"><h2 class="gl cut" data-tx="ui.dead" data-t="存在が途切れた">存在が途切れた</h2><div class="btns"><button id="retry" class="main" type="button"><span data-tx="ui.continue">コンテニュー</span><small></small></button><button id="toTitle1" type="button"><span data-tx="ui.close">まぶたを閉じる</span><small data-tx="ui.close2">タイトルへ</small></button></div></section>
 <section id="pause" class="screen sys">
   <h2 data-tx="ui.paused">時間停止中</h2>

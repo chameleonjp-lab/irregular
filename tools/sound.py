@@ -1,4 +1,4 @@
-"""ボスの声（文章読み上げ＋声の加工）と効果音を合成する。python sound.py 出力先"""
+"""ボスの声（文章読み上げ＋声の加工）と効果音を合成する。python sound.py ../assets/sounds　曲は music.py"""
 import sys, os, subprocess, numpy as np, tempfile, soundfile as sf
 from scipy.signal import lfilter, butter, fftconvolve, sosfilt
 from scipy.ndimage import zoom
@@ -101,28 +101,12 @@ def breath(d, a, lo, hi): t = t_(d); return bp(nz(d), lo, hi, 1) * np.sin(np.pi 
 out('gasp', mix(2.4, (0, breath(.38, 1.2, 700, 3600), 1), (.5, breath(.7, .8, 350, 2000), 1), (1.25, breath(.4, .7, 700, 3300), 1), (1.7, breath(.65, .5, 350, 1800), 1)), 56, .5)
 # ---- くり返す環境音・曲 ----
 d = 8.6; t = t_(d); hum = sum(np.sin(2 * np.pi * f * t + p) * v for f, v, p in ((50, .5, 0), (100, .7, 1), (150, .16, 2), (200, .22, .5), (300, .1, 1), (400, .05, 2))); air = lp(nz(d), 420) * 2.4 + bp(nz(d), 60, 160) * 1.6; far = verb(mix(d - 2.4, (1.2, clk(310, .5, 9), .16), (4.4, clk(190, .6, 7), .2)), 2.4, 2.2)[:len(t)]; out('hum', loop(hum * .10 + air * .30 + pad(far, d) * .5), 56, .55)
-bpm = 132; b = 60 / bpm; bars = 8; D = bars * 4 * b; y = np.zeros(int((D + 2) * SR))
-def put(at, x, v): i = int(at * SR); y[i:i + len(x)] += x[:len(y) - i] * v
-kick = swp(150, 40, .28, .35) * env(.28, .001, 11); sn = bp(nz(.22), 600, 7000) * env(.22, .001, 20) + np.sin(2 * np.pi * 185 * t_(.22)) * env(.22, .001, 26); hh = hp(nz(.05), 7000) * env(.05, .0005, 80)
-def saw(f, d): return sum((np.cumsum(np.full(int(d * SR), f * (1 + e))) / SR % 1) * 2 - 1 for e in (-.004, 0, .005))
-roots = [41.2, 41.2, 49.0, 38.9, 41.2, 41.2, 55.0, 58.3]; arp = [1, 1.5, 2, 1.189, 2, 1.5, 2.378, 2]
-for br in range(bars):
-    f = roots[br]
-    for s16 in range(16):
-        at = (br * 4 + s16 / 4) * b
-        if s16 in (0, 3, 6, 10, 12) or (br % 4 == 3 and s16 in (13, 15)): put(at, kick, 1.1)
-        if s16 in (4, 12): put(at, sn, .55)
-        if s16 % 2 == 0: put(at, hh, .16 if s16 % 4 else .26)
-        put(at, lp(np.tanh(saw(f, b / 4 * .9) * 1.4), 500 + 600 * ((s16 * 5 + br) % 7) / 7) * env(b / 4 * .9, .003, 6), .42)
-        if br >= 2: put(at, bp(np.sign(np.sin(2 * np.pi * f * 8 * arp[(s16 * 3 + br) % 8] * t_(.13))), 500, 4500) * env(.13, .002, 22), .11)
-    put(br * 4 * b, bp(sum(saw(f * m, 4 * b) for m in (4, 4.757, 5.993)), 200, 1500) * np.sin(np.pi * t_(4 * b) / (4 * b)) ** .5, .10)
-n = int(D * SR); y[:int(2 * SR)] += y[n:n + int(2 * SR)]; y = np.tanh(y[:n] * .9); out('boss', np.concatenate([y[-SR // 2:], y, y[:SR // 2]]), 80, .85); print('BOSSLOOP', D)
 # ---- 寝室の映像用 ----
 rm = lp(nz(14), 300) * .5 + .02 * np.sin(2 * np.pi * 50 * t_(14))
 def cloth(d, a=1): e = np.clip(lp(np.abs(nz(d)), 5) * 1.6 - .7, 0, 1) * np.sin(np.pi * t_(d) / d); return bp(nz(d), 500, 5200, 1) * e * a
 wd = lambda: lp(nz(.1), 260) * env(.1, .002, 36)
 def wake():
-    """夜中に跳ね起きる場面。時刻は media/wake.mp4 を測ったもの:
+    """夜中に跳ね起きる場面。時刻は assets/video/wake.mp4 を測ったもの:
     0.5 目が開く / 2.55〜3.0 手が伸びる / 5.0 指先が光る / 10.0 手首まで届く / 8〜12 面が固まる / 12.2〜13.1 まぶたが閉じる"""
     D = 13.7; r = np.random.default_rng(31); t = t_(D); L = []; add = lambda at, x, v: L.append((at, x, v))
     # 息: 飛び起きて荒い → 落ち着く → 光を見て止まる → だんだん速くなる

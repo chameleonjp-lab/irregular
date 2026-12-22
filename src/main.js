@@ -10,13 +10,15 @@ import { ray } from './battle/gun.js';
 import { go } from './core/flow.js';
 import { look, keys, cv } from './core/input.js';
 import { tick, frame, size } from './core/loop.js';
+import { resetRecord } from './core/record.js';
 import { load } from './core/save.js';
 import { $, w, snd, st, game } from './core/state.js';
 import { tx, applyText, setLang } from './i18n/text.js';
-import { wakeSrc, opening } from './story/opening.js';
+import { wakeSrc, opening, logout } from './story/opening.js';
 import { resumeButton, toTitle, STAGE, startAt } from './story/start.js';
 import { coreUI } from './ui/hud.js';
 import { vid, pause } from './ui/pause.js';
+import { screen } from './ui/screen.js';
 
 applyText();
 $('#lang').onchange = async e => {
@@ -29,6 +31,7 @@ $('#start').onclick = () => {
   snd.unlock();
   vid.src = wakeSrc();
   vid.play().catch(() => {});
+  resetRecord();
   go(opening);
 };
 $('#resume').onclick = () => {
@@ -46,7 +49,13 @@ $('#cont').onclick = () => {
   startAt('wake');
 };
 $('#retry').onclick = () => startAt(STAGE[st.stage] ? st.stage : 'wake');
-$('#toTitle1').onclick = $('#toTitle2').onclick = toTitle;
+$('#toTitle1').onclick = $('#toTitle2').onclick = $('#toTitle3').onclick = toTitle;
+// 端末の決まりで、画面に触れるまで音は出せない。題名の画面で最初に触れた時に、曲を始める
+const firstTouch = async () => {
+  await snd.unlock();
+  if (st.scr === 'title') snd.music('title', 0.45, 2);
+};
+for (const e of ['pointerup', 'keydown']) addEventListener(e, firstTouch, { once: true });
 cv.addEventListener('webglcontextlost', e => {
   e.preventDefault();
   pause();
@@ -100,6 +109,7 @@ window.__irregular = {
     return game.arms;
   },
   startAt,
+  escape: () => (screen('play'), go(logout)), // 検査用: 脱出した所から始める
   tick,
   damage,
   ray,

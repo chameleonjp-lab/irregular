@@ -1,5 +1,6 @@
 // 画面に出る言葉。言葉そのものは lang/<言語>.js にある
 import ja from './ja.js';
+import { loadPhrase, phrase } from './phrase.js';
 export const LANGS = [
   ['ja', '日本語'],
   ['en', 'English'],
@@ -49,6 +50,7 @@ async function load(l) {
       console.error(e);
       l = 'ja';
     }
+  await loadPhrase(l);
   if (my === ticket) {
     words = w;
     lang = l;
@@ -83,8 +85,8 @@ export function applyText() {
   for (const e of document.querySelectorAll('[data-tx]')) {
     const s = tx(e.dataset.tx),
       a = e.querySelector('a');
-    if (a) e.replaceChildren(...s.split('{link}').flatMap((q, i) => (i ? [a, q] : [q])));
-    else e.textContent = s;
-    if (e.classList.contains('gl')) e.dataset.t = s;
+    if (a) e.replaceChildren(...s.split('{link}').flatMap((q, i) => (i ? [a, phrase(q)] : [phrase(q)])));
+    else e.textContent = phrase(s);
+    if (e.classList.contains('gl')) e.dataset.t = phrase(s);
   }
 }

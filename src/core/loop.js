@@ -9,8 +9,8 @@ import { $, doc, sin, abs, min, max, exp, FREE, MAG, w, snd, fx, st, game } from
 import { tx } from '../i18n/text.js';
 import { U, L } from '../render/world.js';
 import { mutter } from '../story/quips.js';
-import { capP, clear, hint } from '../ui/caption.js';
-import { tickText } from '../ui/glitch.js';
+import { capStep, clear, hint, hintIs } from '../ui/caption.js';
+import { tickText, flickerTitles } from '../ui/glitch.js';
 import { on } from '../ui/screen.js';
 
 export let slow = 0,
@@ -34,10 +34,6 @@ export function step(dt) {
   mutter(dt);
   st.t += dt;
   U.time.value = st.t % 1000;
-  if (game.capEnd && st.t > game.capEnd) {
-    capP.classList.remove('on');
-    game.capEnd = 0;
-  }
   turning(dt);
   st.shake *= exp(-dt * 6);
   const wantGo =
@@ -72,7 +68,7 @@ export function step(dt) {
     st.duck = (st.duck || 0) * exp(-dt * 4);
     if (st.freeAt && st.t > st.freeAt) {
       st.freeAt = 0;
-      if ($('#hint').textContent === tx('hint.grab')) hint('');
+      if (hintIs(tx('hint.grab'))) hint('');
     }
   }
   const low = st.hp === 1 && !st.safe;
@@ -145,6 +141,7 @@ export function step(dt) {
   on('#ammo', st.gun && st.canFire);
   on('#go', st.canMove);
   on('#pick', game.near && !!st.pickOk);
+  capStep();
   tickWaits();
 }
 export function tick(dt) {
@@ -153,10 +150,7 @@ export function tick(dt) {
   if (st.scr === 'pause' || st.scr === 'dead') return;
   st.t += dt;
   tickText(st.t, st.calm);
-  if (game.capEnd && st.t > game.capEnd) {
-    capP.classList.remove('on');
-    game.capEnd = 0;
-  }
+  capStep();
   tickWaits();
 }
 export function frame(now) {
@@ -164,6 +158,7 @@ export function frame(now) {
   let dt = min(0.05, (now - game.last) / 1000);
   game.last = now;
   if (!game.ready || dt <= 0) return;
+  flickerTitles(dt);
   if (st.scr === 'pause' || st.scr === 'dead' || document.hidden) return;
   if (st.manual) return;
   tick(dt);

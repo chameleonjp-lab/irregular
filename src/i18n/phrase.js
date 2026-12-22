@@ -1,0 +1,130 @@
+// 文を、読みやすい所で区切る。改行してよい所には、見えない印（U+200B）を入れる
+import { Parser } from '../../vendor/budoux/parser.js';
+const FILES = { ja: 'ja', 'zh-Hans': 'zh-hans', 'zh-Hant': 'zh-hant', th: 'th' },
+  Z = '\u200b';
+let parser = null,
+  wide = true,
+  dense = false;
+/** 言語を変えた時に呼ぶ。日本語・中国語・タイ語だけ、文節の学習データを読む */
+export async function loadPhrase(lang) {
+  parser = null;
+  wide = /^(ja|zh)/.test(lang);
+  dense = lang === 'ko';
+  if (FILES[lang])
+    try {
+      parser = new Parser((await import(`../../vendor/budoux/${FILES[lang]}.js`)).model);
+    } catch (e) {
+      console.error(e);
+    }
+}
+/** 文節の並びにする。区切り文字のない言語は、単語の並び */
+function pieces(s) {
+  if (!parser) return s.match(/\S+\s*/g) || [s];
+  const out = [];
+  for (const p of parser.parse(s))
+    // かっこの前では切ってよく、かっこの後や句読点の前では切らない
+    for (const q of p.split(/(?=[「“『（])|(?<=消え)(?=ゲーム)/)) {
+      if (
+        out.length &&
+        ((/\d$/.test(out.at(-1)) && /^\d/.test(q)) ||
+          out.at(-1) + q === 'なるほど、' ||
+          (/の$/.test(out.at(-1)) && /^(ため|こと|もの|とき|ところ|よう|中|前|後)/.test(q)) ||
+          (/消し$/.test(out.at(-1)) && /^去/.test(q)) ||
+          /^[、。！？…）」”』，！？：；,.!?)%]/.test(q) ||
+          /[「“『（(]$/.test(out.at(-1)))
+      )
+        out[out.length - 1] += q;
+      else out.push(q);
+    }
+  return out;
+}
+/** 改行してよい所に印を入れた文 */
+export const phrase = s =>
+  !parser
+    ? s
+    : String(s)
+        .replaceAll(Z, '')
+        .split('\n')
+        .map(l => pieces(l).join(Z))
+        .join('\n');
+/** 字幕の改行。長い文は、真ん中に近い「、」や「。」の後で2行に分ける */
+export function lines(s) {
+  const t = phrase(s),
+    n = [...s].length;
+  if (!wide || n < 15 || t.includes('\n')) return t;
+  let best = -1,
+    far = 0.24;
+  for (const m of t.matchAll(/[、。，！？…](?=\u200b)/g)) {
+    const d = Math.abs([...t.slice(0, m.index + 1).replaceAll(Z, '')].length / n - 0.5);
+    if (d < far) [far, best] = [d, m.index + 1];
+  }
+  return best < 0 ? t : t.slice(0, best) + '\n' + t.slice(best + 1);
+}
+/** 読むのにかかる長さの見積もり。漢字は音が多く、句読点では間があく */
+export const weight = s =>
+  [...s].reduce(
+    (n, c) =>
+      n +
+      (/[\u4e00-\u9fff]/.test(c)
+        ? 1.8
+        : /[、，,]/.test(c)
+          ? 1.6
+          : /[。！？…!?.]/.test(c)
+            ? 1.8
+            : /[「」“”（）\s]/.test(c)
+              ? 0.2
+              : /\d/.test(c)
+                ? 1.6
+                : 1),
+    0,
+  );
+/** 長い台詞を、1回に出す分ずつに分ける。先の話が見えないようにするため、文や読点の終わりで切る */
+export function split(s) {
+  const max = wide ? 21 : dense ? 28 : 46,
+    least = wide ? 7 : 16,
+    out = [];
+  let cur = '';
+  const push = () => {
+    if (cur.trim()) out.push(cur.trim());
+    cur = '';
+  };
+  const parts = s
+    .match(/[^、。！？…，,.;:!?]*(?:[、。！？…，;:!?]+|[,.]+(?=\s|$|[”"'’»）)])|[,.]|$)[”"'’»）)」]*\s*/g)
+    .filter(Boolean);
+  for (const p of parts) {
+    if (cur && (cur + p).trim().length > max && cur.length >= least) push();
+    cur += p;
+    if (cur.trim().length > max) {
+      // 句読点までが長い時は、真ん中に近い文節の切れ目で分ける
+      let b = pieces(cur);
+      while (b.join('').trim().length > max && b.length > 1) {
+        const n = Math.ceil(b.join('').length / max),
+          goal = b.join('').length / n;
+        let k = 1,
+          best = 1e9,
+          len = 0;
+        for (let i = 1; i < b.length; i++) {
+          len += b[i - 1].length;
+          const d =
+            Math.abs(len - goal) -
+            (/^[「“『（"«„]/.test(b[i]) ? max * 0.3 : 0) -
+            (parser && /\s$/.test(b[i - 1]) ? max * 0.5 : 0);
+          if (d < best) {
+            best = d;
+            k = i;
+          }
+        }
+        cur = b.slice(0, k).join('');
+        push();
+        b = b.slice(k);
+      }
+      cur = b.join('');
+    }
+    if (/[。！？!?.][”"'’»）)」]*\s*$/.test(cur) && cur.length >= least) push();
+  }
+  if (out.length && /^[“”"'’»」）)]+$/.test(cur.trim())) out[out.length - 1] += cur.trim();
+  else if (cur.trim() && out.length && cur.trim().length < least * 0.6 && !/[。！？!?.…]$/.test(out.at(-1)))
+    out[out.length - 1] += (wide ? '' : ' ') + cur.trim();
+  else push();
+  return out;
+}

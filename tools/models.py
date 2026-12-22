@@ -76,8 +76,8 @@ def build(name):
             bmesh.ops.delete(me, geom=[v for v in me.verts if v.co.z < hip and abs(v.co.x) < .30], context='VERTS'); me.to_mesh(x.data); me.free()
     if name == 'boss':
         shp = {'macrodetails/caucasian-male-young': 1, 'macrodetails/universal-male-young-maxmuscle-averageweight': 1, 'head/head-fat-decr': 1, 'cheek/l-cheek-bones-incr': 1, 'cheek/r-cheek-bones-incr': 1, 'chin/chin-width-incr': .4, 'torso/torso-vshape-incr': .8}
-        r, o, P = creature(name, shp, 'male_elegantsuit01', tex('skin_middleage_caucasian_male.jpg', 'boss_s.jpg', sat=.3, val=.74, tint=(.92, .97, 1.08), con=1.2), tex('outfit_male_elegantsuit01.jpg', 'boss_c.jpg', sat=.5, val=.9, con=1.1),
-            lr(upperarm=(1.05, 1.12, 1.05), lowerarm=(1, 1.25, 1), hand=(1.2, 1.25, 1.2), thigh=(1, 1.1, 1), calf=(1, 1.15, 1), **{f'{f}_0{k}': (.95, 1.45, .95) for f in FING for k in (1, 2, 3)}), teeth=False, rough=.42)
+        r, o, P = creature(name, shp, 'male_elegantsuit01', tex('skin_middleage_caucasian_male.jpg', 'boss_s.jpg', sat=.3, val=.74, tint=(.92, .97, 1.08), con=1.2), tex('outfit_male_elegantsuit01.jpg', 'boss_c.jpg', sat=.35, val=.55, con=1.2),
+            lr(upperarm=(1.02, 1.20, 1.02), lowerarm=(.94, 1.34, .94), hand=(1.12, 1.30, 1.12), thigh=(.98, 1.14, .98), calf=(.96, 1.20, .96), **{f'{f}_0{k}': (.92, 1.5, .92) for f in FING for k in (1, 2, 3)}), teeth=False, rough=.42)
         e, _, _ = proxy(P, 'eyes_high-poly', material('eye', 'eyes_ice.png', rough=.08, alpha=True), 'eye'); bind(e, r); o.append(e)
         # 骨を伸ばした分だけ目も動く: 頭の骨の移動に合わせる
         hd = r.data.bones['head'].head_local; J = _base[0]['joints'] if 0 else None
@@ -86,7 +86,7 @@ def build(name):
     if name == 'arms': return arms()
     for x in o:
         if x.name in ('skin',) and name != 'boss': decimate(x, .62)
-    ao([x for x in o if x.name.split('.')[0] in ('skin', 'cloth', 'teeth')])
+    ao([x for x in o if x.name.split('.')[0] in ('skin', 'cloth', 'teeth', 'coat', 'collar')])
     return r, o
 
 def bind_fix(r, objs, x, P):
@@ -109,50 +109,163 @@ def newmesh(name, bm, mat, smooth=True):
     me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); me.materials.append(mat)
     if smooth: me.shade_smooth()
     o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); return o
+def vnoise(size, cells, seed):
+    g = np.random.default_rng(seed); n = np.zeros((size, size))
+    for k, w in cells: n += w * np.asarray(Image.fromarray((g.random((k, k)) * 255).astype('u1')).resize((size, size), Image.BICUBIC)).astype('f4') / 255
+    return n / sum(w for _, w in cells)
+def picture(name, a):
+    p = T + name; Image.fromarray((np.clip(a, 0, 1) * 255).astype('u1')).save(p, quality=90); return bpy.data.images.load(p)
+def paint(mat, im, slot='Base Color'):
+    n, l = mat.node_tree.nodes, mat.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = im; l.new(t.outputs[0], n['Principled BSDF'].inputs[slot])
+def ember_tex():
+    """冷えかけた溶岩。黒い殻の割れ目から光がもれる"""
+    s = 256; r = 1 - np.abs(vnoise(s, ((7, 1), (15, .5)), 3) * 2 - 1); r2 = 1 - np.abs(vnoise(s, ((16, 1), (34, .4)), 8) * 2 - 1)
+    k = np.clip((r - .86) * 9, 0, 1) + .55 * np.clip((r2 - .90) * 10, 0, 1); k = np.clip(k + .10 * vnoise(s, ((6, 1),), 5), 0, 1)[..., None]
+    return picture('boss_ember.jpg', k * np.array([1, .20, .07]) + k ** 3 * np.array([0, .45, .25]))
+def mask_tex(eyes):
+    """割れた白い面。目から黒い涙がたれる"""
+    from PIL import ImageDraw
+    s = 768; g = np.random.default_rng(11); base = .80 - .22 * vnoise(s, ((5, 1), (17, .5), (70, .25)), 2); im = Image.fromarray((base * 255).astype('u1')).convert('RGB'); d = ImageDraw.Draw(im)
+    def crack(x, y, a, n, w):
+        for i in range(n):
+            a += g.normal(0, .42); x2, y2 = x + math.cos(a) * 13, y + math.sin(a) * 13; d.line((x, y, x2, y2), fill=(12, 9, 10), width=max(1, round(w * (1 - i / n)))); x, y = x2, y2
+            if w > 2 and g.random() < .22: crack(x, y, a + g.choice((-1, 1)) * g.uniform(.6, 1.1), n // 2, w * .6)
+    crack(s * .70, 0, 1.75, 30, 7); crack(s * .16, s * .30, .5, 13, 4); crack(s * .52, s, -1.2, 14, 4)
+    for ex, ey in eyes:                       # 黒い涙
+        for k in range(5):
+            x = ex * s + g.uniform(-34, 34); y = ey * s; L = g.uniform(.12, .46) * s
+            for i in range(40): d.ellipse((x - 5 * (1 - i / 44), y + L * i / 40 - 4, x + 5 * (1 - i / 44), y + L * i / 40 + 9), fill=(14, 10, 12)); x += g.normal(0, .5)
+    a = np.asarray(im.filter(ImageFilter.GaussianBlur(.8))).astype('f4') / 255; return picture('boss_mask.jpg', a * np.array([1, .985, .95]))
+
+def shard_at(bm, bp, dr, L, wd, bend=None, seg=4, sides=5):
+    """先のとがった結晶。bend の向きへ反る"""
+    s1 = dr.orthogonal().normalized(); s2 = dr.cross(s1); prev = None
+    for k in range(seg):
+        t = k / seg; c = bp + dr * L * t + (bend * L * t * t if bend else Vector()); w = wd * (1 - t) ** .7 * (1.12 if k == 1 else 1); ring = [bm.verts.new(c + (s1 * math.cos(q * 6.2832 / sides + k * .3) + s2 * .6 * math.sin(q * 6.2832 / sides + k * .3)) * w) for q in range(sides)]
+        if prev: [bm.faces.new((prev[q], prev[(q + 1) % sides], ring[(q + 1) % sides], ring[q])) for q in range(sides)]
+        prev = ring
+    tip = bm.verts.new(bp + dr * L + (bend * L if bend else Vector())); [bm.faces.new((prev[q], prev[(q + 1) % sides], tip)) for q in range(sides)]
+
 def boss_parts(r, skin):
-    out = []; H = r.data.bones['head'].head_local; top = r.data.bones['head'].tail_local
-    # 仮面: 顔の前側の面をなめらかに押し出す
-    bpy.context.view_layer.update(); cs = [v.co for v in skin.data.vertices if v.co.z > H.z - .02]; cx = 0; zt = max(c.z for c in cs); yf = min(c.y for c in cs); hw = max(c.x for c in cs if c.z > H.z + .08)
-    zc = zt - .132; hh = .118; nx, ny = 40, 52; bm = bmesh.new(); V = {}
-    for j in range(ny + 1):
-        for i in range(nx + 1):
-            u, v = i / nx * 2 - 1, j / ny * 2 - 1; w = math.sqrt(max(0, 1 - abs(v) ** 2.6)); taper = 1 - .30 * max(0, -v) ** 1.5
-            x = u * hw * 1.0 * w * taper; z = zc + v * hh * 1.02; y = yf - .014 + (abs(u) ** 2.3) * hw * .92 * w + .10 * max(0, v) ** 3 * hh * 3 + .07 * max(0, -v) ** 3
-            y -= .016 * math.exp(-(u / .16) ** 2 - ((v + .10) / .28) ** 2)          # 鼻すじ
-            y += .013 * sum(math.exp(-((u - k * .42) / .26) ** 2 - ((v - .14) / .09) ** 2) for k in (-1, 1))   # 目のくぼみ
-            V[i, j] = bm.verts.new((x, y, z))
-    def eye(i, j): u, v = (i + .5) / nx * 2 - 1, (j + .5) / ny * 2 - 1; k = abs(u) - .42; return abs(k) < .22 and abs(v - .14 - k * .22) < .045
-    for j in range(ny):
-        for i in range(nx):
-            if not eye(i, j): bm.faces.new((V[i, j], V[i + 1, j], V[i + 1, j + 1], V[i, j + 1]))
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    m = material('mask', color=(.80, .79, .76), rough=.22); o = newmesh('mask', bm, m); s = o.modifiers.new('s', 'SOLIDIFY'); s.thickness = .006; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s'); attach(o, r, 'head'); out.append(o)
-    # 目の光
+    """仮面・冠・爪・4つの弱点・裂けた長い上着。上着のすそは tail_列_段 の骨で動かす"""
+    out = []; b = r.data.bones; H = b['head'].head_local; bpy.context.view_layer.update(); cloth = bpy.data.objects['cloth']
+    cs = [v.co for v in skin.data.vertices if v.co.z > H.z - .02]; zt = max(c.z for c in cs); yf = min(c.y for c in cs); hw = max(c.x for c in cs if c.z > H.z + .08)
+    blk = material('crystal', color=(.012, .011, .016), rough=.16, metal=.75); g = np.random.default_rng(5)
+    # 仮面
+    zc = zt - .132; hh = .122; nx, ny = 44, 60
+    def face(u, v, lift=0):
+        w = math.sqrt(max(0, 1 - abs(v) ** 2.8)); taper = 1 - .40 * max(0, -v) ** 1.4
+        x = u * hw * 1.02 * w * taper; z = zc + v * hh * 1.05 - .018 * max(0, -v) ** 3 * (1 - abs(u)); y = yf - .016 + (abs(u) ** 2.2) * hw * .95 * w + .10 * max(0, v) ** 3 * hh * 3 + .05 * max(0, -v) ** 3
+        y -= .021 * math.exp(-(u / .13) ** 2 - ((v + .08) / .30) ** 2) + .010 * sum(math.exp(-((u - k * .60) / .22) ** 2 - ((v + .16) / .16) ** 2) for k in (-1, 1)) + .008 * math.exp(-((v - .36 - .16 * abs(u)) / .07) ** 2)   # 鼻・頬・眉
+        y += .015 * sum(math.exp(-((u - k * .40) / .27) ** 2 - ((v - .13) / .10) ** 2) for k in (-1, 1)) + .008 * math.exp(-((v + .56) / .035) ** 2 - (u / .42) ** 4)
+        return Vector((x, y - lift, z))
+    def grid(nm, fn, n1, n2, mat, thick=0):
+        bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); V = {(i, j): bm.verts.new(fn(i / n1, j / n2)) for i in range(n1 + 1) for j in range(n2 + 1)}
+        for j in range(n2):
+            for i in range(n1):
+                q = ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)); f = bm.faces.new([V[k] for k in q])
+                for lp, (p, t) in zip(f.loops, q): lp[uvl].uv = (p / n1, t / n2)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); o = newmesh(nm, bm, mat)
+        if thick: k = o.modifiers.new('s', 'SOLIDIFY'); k.thickness = thick; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s')
+        attach(o, r, 'head'); out.append(o)
+    m = material('mask', color=(.80, .79, .76), rough=.24); paint(m, mask_tex([(.30, .44), (.70, .44)])); grid('mask', lambda p, q: face(p * 2 - 1, q * 2 - 1), nx, ny, m, .007)
+    def slit(k, ext, lift):   # つり上がった、細い目
+        def fn(p, q): c = p * 2 - 1; h = (.052 * (1 - abs(c) ** 2.2) + .004) * ext; return face(k * (.40 + c * .24 * (1 + (ext - 1) * .3)), .13 + c * .085 + (q * 2 - 1) * h, lift)
+        return fn
+    dk = material('socket', color=(.006, .004, .005), rough=.6); m = material('glow', color=(1, .1, .05)); q = m.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (1, .12, .05, 1); q.inputs['Emission Strength'].default_value = 6
+    for k, n in ((-1, 'r'), (1, 'l')): grid('eyes_dark_' + n, slit(k, 1.9, .0012), 18, 5, dk); grid('eyes_glow_' + n, slit(k, .62, .0022), 18, 5, m)
+    # 冠: 頭の後ろから、扇のように立つ結晶
     bm = bmesh.new()
-    for k in (-1, 1):
-        q = bmesh.ops.create_cube(bm, size=1); 
-        for v in q['verts']: v.co = Vector((k * hw * .40 + v.co.x * hw * .40, yf + .012 + v.co.y * .004, zc + .14 * hh + v.co.z * .022))
-    m = material('glow', color=(1, .1, .05)); m.node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value = (1, .12, .05, 1); m.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 6
-    o = newmesh('eyes_glow', bm, m, False); attach(o, r, 'head'); out.append(o)
-    # 4つの弱点: 黒い結晶に包まれた赤い核
-    blk = material('crystal', color=(.015, .014, .02), rough=.18, metal=.6); g = np.random.default_rng(5)
-    b = r.data.bones; chest = b['spine_03'].head_local.lerp(b['neck_01'].head_local, .45)
-    def surf_y(x, z):
-        c = bpy.data.objects['cloth']; h, loc, n, _ = c.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0))); return loc.y if h else -.1
-    shl = b['upperarm_l'].head_local; kn = b['calf_l'].head_local
-    spots = [('upperarm_r', Vector((-shl.x - .015, shl.y - .035, shl.z + .045)), .075, Vector((-.5, -.5, .7))), ('upperarm_l', Vector((shl.x + .015, shl.y - .035, shl.z + .045)), .075, Vector((.5, -.5, .7))),
-             ('spine_02', Vector((.0, surf_y(0, chest.z - .20) - .005, chest.z - .20)), .085, Vector((0, -1, 0))), ('head', Vector((0, yf + .012, zt - .004)), .043, Vector((0, -.6, .8)))]
+    for k in range(9):
+        a = (k - 4) / 4; L = (.30 - .13 * abs(a)) * (1.18 if k % 2 == 0 else .72); shard_at(bm, Vector((a * hw * .92, yf + .125 + .02 * abs(a), zt - .045 - .060 * a * a)), Vector((a * .85, .42, 1)).normalized(), L, .017, Vector((a * .10, .16, .05)))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = newmesh('crown', bm, blk, False); attach(o, r, 'head'); out.append(o)
+    # 爪
+    for s in 'lr':
+        for f in FING:
+            q = b[f'{f}_03_{s}']; d = (q.tail_local - q.head_local).normalized(); bm = bmesh.new(); shard_at(bm, q.head_local.lerp(q.tail_local, .35), d, .085 if f != 'thumb' else .06, .0085, Vector((0, -.05, -.28)), 5, 6); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = newmesh(f'claw_{f}_{s}', bm, blk, False); attach(o, r, q.name); out.append(o)
+    # 冠と爪は1つにまとめる（描く回数を減らすため）
+    th = [o for o in out if o.name.startswith(('crown', 'claw_'))]; bpy.ops.object.select_all(action='DESELECT')
+    for o in th: o.select_set(True)
+    bpy.context.view_layer.objects.active = th[0]; bpy.ops.object.join(); th[0].name = 'thorns'; out = [o for o in out if o not in th[1:]]
+    # 4つの弱点と、壊れた後の跡
+    ember = ember_tex(); chest = b['spine_03'].head_local.lerp(b['neck_01'].head_local, .45); shl = b['upperarm_l'].head_local
+    def surf_y(x, z): h, loc, n, _ = cloth.ray_cast(Vector((x, -2, z)), Vector((0, 1, 0))); return loc.y if h else -.1
+    sy = surf_y(0, chest.z - .20)
+    spots = [('upperarm_r', Vector((-shl.x - .012, shl.y - .045, shl.z + .035)), .080, Vector((-.55, -.62, .55))), ('upperarm_l', Vector((shl.x + .012, shl.y - .045, shl.z + .035)), .080, Vector((.55, -.62, .55))),
+             ('spine_02', Vector((0, sy + .004, chest.z - .20)), .088, Vector((0, -1, 0))), ('head', Vector((0, yf + .016, zt - .002)), .046, Vector((0, -.66, .75)))]
     for i, (bone, p, rad, nrm) in enumerate(spots):
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=rad * .62)
-        for v in bm.verts: v.co = v.co * (1 + .06 * math.sin(v.co.x * 190) * math.sin(v.co.z * 170)) + p + nrm.normalized() * rad * .25
-        mm = material(f'core{i}', color=(.5, .01, .01), rough=.2); q = mm.node_tree.nodes['Principled BSDF']; q.inputs['Emission Color'].default_value = (1, .08, .03, 1); q.inputs['Emission Strength'].default_value = 3
-        o = newmesh(f'core{i}', bm, mm); attach(o, r, bone); out.append(o)
-        bm = bmesh.new(); nr = nrm.normalized(); a = nr.orthogonal().normalized(); c = nr.cross(a)
-        for k in range(15):
-            th = k / 15 * 6.283 + g.uniform(-.15, .15); d = (a * math.cos(th) + c * math.sin(th)); bp = p + d * rad * g.uniform(.72, .98) - nr * rad * .3; dr = (nr * g.uniform(.5, 1.0) + d * g.uniform(.25, .7)).normalized(); L = rad * g.uniform(.8, 2.0); wd = rad * g.uniform(.16, .30)
-            s1 = dr.orthogonal().normalized(); s2 = dr.cross(s1); ring = [bm.verts.new(bp + (s1 * math.cos(q * 1.2566) + s2 * math.sin(q * 1.2566)) * wd) for q in range(5)]; mid = [bm.verts.new(bp + dr * L * .55 + (s1 * math.cos(q * 1.2566) + s2 * math.sin(q * 1.2566)) * wd * .85) for q in range(5)]; tip = bm.verts.new(bp + dr * L)
-            for q in range(5): bm.faces.new((ring[q], ring[(q + 1) % 5], mid[(q + 1) % 5], mid[q])); bm.faces.new((mid[q], mid[(q + 1) % 5], tip))
+        nr = nrm.normalized(); a = nr.orthogonal().normalized(); c = nr.cross(a)
+        def ball(nm, rr, off, strength, squash=1):
+            bm = bmesh.new(); bm.loops.layers.uv.new('UVMap'); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=18, radius=rr, calc_uvs=True)
+            for v in bm.verts:
+                k = v.co.dot(nr); v.co = v.co - nr * k * (1 - squash) + p + nr * off; v.co *= 1
+            mm = material(f'{nm}{i}', color=(.03, .008, .008), rough=.35); paint(mm, ember, 'Emission Color'); mm.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = strength; o = newmesh(f'{nm}{i}', bm, mm); attach(o, r, bone); out.append(o)
+        ball('core', rad * .66, rad * .28, 4)
+        ball('scar', rad * .74, -rad * .20, .8, .45)
+        bm = bmesh.new(); up = Vector((0, .25, 1)); sh = i < 2
+        for k in range(11):                       # 弱点をつかむ、内側の爪
+            th = k / 11 * 6.283 + g.uniform(-.12, .12); d = a * math.cos(th) + c * math.sin(th); shard_at(bm, p + d * rad * .86 - nr * rad * .35, (nr * .8 + d * .55).normalized(), rad * g.uniform(1.0, 1.5), rad * .17, -d * .45)
+        for k in range(9 if sh else 7):           # 外へ伸びる長い結晶。肩は後ろと上へ大きく
+            th = k / (9 if sh else 7) * 6.283 + g.uniform(-.2, .2); d = a * math.cos(th) + c * math.sin(th); lift = max(0, d.dot(up)); L = rad * (g.uniform(1.1, 1.7) + (2.6 * lift if sh else .5 * lift)); shard_at(bm, p + d * rad * 1.0 - nr * rad * .5, (d + nr * .25 + (up * .5 if sh else Vector())).normalized(), L, rad * .24, Vector((0, .15, .12)))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = newmesh(f'shard{i}', bm, blk, False); attach(o, r, bone); out.append(o)
+        bm = bmesh.new()                           # 壊れた後: 折れた根元だけが残る
+        for k in range(13):
+            th = k / 13 * 6.283 + g.uniform(-.2, .2); d = a * math.cos(th) + c * math.sin(th); shard_at(bm, p + d * rad * .84 - nr * rad * .4, (nr + d * g.uniform(.1, .8)).normalized(), rad * g.uniform(.3, .75), rad * .20, None, 2)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = newmesh(f'stub{i}', bm, blk, False); attach(o, r, bone); out.append(o)
+    return out + coat(r, cloth)
+
+def coat(r, cloth):
+    """腰から足首までの、裂けた長い上着と、立ち襟"""
+    b = r.data.bones; zw = b['spine_01'].head_local.z + .02; zb = b['foot_l'].head_local.z + .05; cy = b['pelvis'].head_local.y; NC, NR, TB, TS = 72, 22, 8, 3; g = np.random.default_rng(21); half = R(166)
+    def ring(z):
+        out = []
+        for a in ang:
+            d = Vector((math.sin(a), math.cos(a), 0)); hits = [h[1] for x in ('cloth', 'skin') for h in [bpy.data.objects[x].ray_cast(Vector((0, cy, z)) + d * .24, -d)] if h[0]]; out.append(max([(q - Vector((0, cy, z))).length for q in hits] or [.12]))
+        return np.convolve(np.pad(np.array(out), 4, 'edge'), np.ones(9) / 9, 'valid') + .012
+    ang = [-half + 2 * half * i / NC for i in range(NC + 1)]; hs = (0, .05, .10, .15, .20); rs = [ring(zw - h) for h in hs]; rs = [np.maximum.reduce(rs[:k + 1]) for k in range(len(hs))]
+    tear = np.convolve(g.uniform(0, 1, NC + 1), np.ones(3) / 3, 'same'); col = [-half + 2 * half * (i + .5) / TB for i in range(TB)]
+    def at(i, t):
+        a = ang[i]; fold = math.sin(a * 11 + 1.3) * .022 * t + math.sin(a * 23) * .008 * t; rr = float(np.interp(t * (zw - zb), hs, [q[i] for q in rs])) * (.74 + .14 * min(1, t / .30)) + .19 * t ** 1.25 + fold; return Vector((math.sin(a) * rr, cy + math.cos(a) * rr, zw + (zb - zw) * t))
+    # すそを動かす骨
+    bpy.context.view_layer.objects.active = r; bpy.ops.object.mode_set(mode='EDIT'); E = r.data.edit_bones
+    for i, a in enumerate(col):
+        k = (i + .5) / TB * NC; k = int(round(k)); par = E['pelvis']
+        for j in range(TS): q = E.new(f'tail_{i}_{j}'); q.head = at(k, j / TS); q.tail = at(k, (j + 1) / TS); q.parent = par; par = q
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); V = {}; W = {}
+    for i in range(NC + 1):
+        L = 1 - .20 * tear[i] - (.05 if i % 2 else 0) + .02
+        for j in range(NR + 1): V[i, j] = bm.verts.new(at(i, j / NR * L)); W[i, j] = (i / NC * TB - .5, j / NR * L * TS)
+    slit = {int(x) for x in (9, 18, 27, 36, 45, 54, 63)}
+    for i in range(NC):
+        for j in range(NR):
+            if i in slit and j > NR * (.42 if i == 36 else .60): continue
+            f = bm.faces.new((V[i, j], V[i, j + 1], V[i + 1, j + 1], V[i + 1, j]))
+            for lp, (p, q) in zip(f.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))): lp[uvl].uv = (p / 12, q / 7)
+    bm.verts.index_update(); keys = {v.index: k for k, v in V.items()}; dead = [v for v in bm.verts if not v.link_faces]; vs = {v.index for v in dead}
+    s = 512; n = vnoise(s, ((9, 1), (40, .6), (150, .5)), 31)[..., None]; weave = (.92 + .08 * np.sin(np.arange(s) * 2.1))[None, :, None]; im = picture('boss_coat.jpg', (.040 + .045 * n) * weave * np.array([1, .96, 1.06])); im2 = picture('boss_lining.jpg', (.10 + .12 * n) * np.array([1, .07, .06]))
+    m1 = material('coat', color=(.03, .03, .035), rough=.72); paint(m1, im); m2 = material('lining', color=(.12, .01, .01), rough=.5); paint(m2, im2)
+    o = newmesh('coat', bm, m1); o.data.materials.append(m2); G = {q.name: o.vertex_groups.new(name=q.name) for q in b if q.name.startswith('tail_') or q.name == 'pelvis'}
+    for v in o.data.vertices:
+        c, t = W[keys[v.index]]; c = min(max(c, 0), TB - 1); c0 = min(int(c), TB - 2); fc = c - c0; t = min(t, TS - .001); j = int(t); ft = t - j   # 段の境目は、上の骨と混ぜる
+        up = max(0, .5 - ft) ; lo = max(0, ft - .5)
+        for cc, wc in ((c0, 1 - fc), (c0 + 1, fc)):
+            for jj, wj in ((j - 1, up), (j, 1 - up - lo), (j + 1, lo)):
+                w = wc * wj
+                if w <= .001: continue
+                n = 'pelvis' if jj < 0 else f'tail_{cc}_{min(jj, TS - 1)}'; G[n].add([v.index], w, 'ADD')
+    q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .006; q.offset = 1; q.use_flip_normals = True; q.material_offset = 1; q.use_rim = True; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s'); bind(o, r); out = [o]
+    # 立ち襟
+    nk = b['neck_01'].head_local; bm = bmesh.new(); uvl = bm.loops.layers.uv.new('UVMap'); N, M = 40, 7; V = {}
+    for i in range(N + 1):
+        a = R(-132) + R(264) * i / N; e = abs(i / N * 2 - 1)
+        for j in range(M + 1):
+            t = j / M; rr = .098 + .055 * t ** 1.4 + .012 * math.sin(a * 6) * t; hgt = .185 * t * (1 - .30 * e ** 3) + (.03 * t if i % 5 == 0 else 0); V[i, j] = bm.verts.new((math.sin(a) * rr * 1.18, nk.y + .010 + math.cos(a) * rr, nk.z - .035 + hgt - .035 * e))
+    for i in range(N):
+        for j in range(M):
+            f = bm.faces.new((V[i, j], V[i, j + 1], V[i + 1, j + 1], V[i + 1, j]))
+            for lp, (p, q) in zip(f.loops, ((i, j), (i, j + 1), (i + 1, j + 1), (i + 1, j))): lp[uvl].uv = (p / 12, q / 7)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); o = newmesh('collar', bm, m1); o.data.materials.append(m2); q = o.modifiers.new('s', 'SOLIDIFY'); q.thickness = .006; q.material_offset = 1; bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier='s'); attach(o, r, 'spine_03'); out.append(o)
     return out
 
 # ---- 銃と腕 ----

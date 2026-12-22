@@ -5,8 +5,10 @@ import { $, PI, min, max, sign, KEY, snd, fx, st, game } from '../core/state.js'
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
 import { reset, film } from './scene.js';
+import { ending } from './ending.js';
 import { wake } from './wake.js';
 import { cap, hint } from '../ui/caption.js';
+import { noise, clearNoise } from '../ui/crash.js';
 import { decode, clean } from '../ui/glitch.js';
 import { vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
@@ -32,25 +34,32 @@ export async function recover() {
     [
       0.95,
       () => {
-        decode(l1, tx('alarm.1'), 0.5, 0.02, 6.15);
+        decode(
+          l1,
+          tx('alarm.1'),
+          0.45,
+          t => (t < 1.3 ? 0.07 : 0.1 + 0.045 * t + (Math.random() < 0.16 ? 0.6 : 0)),
+          6.1,
+        );
       },
     ],
     [
       2.03,
       () => {
         box.dataset.n = 2;
-        decode(l2, tx('alarm.2'), 1.6, 0.03, 5.1);
+        decode(l2, tx('alarm.2'), 1.7, t => 0.06 + 0.05 * max(0, t - 1.9) + (Math.random() < 0.1 ? 0.5 : 0), 5.1);
       },
     ],
     [
       5.12,
       () => {
         box.dataset.n = 3;
-        decode(l3, tx('alarm.3'), 1.7, 0.06, 2.05);
+        decode(l3, tx('alarm.3'), 1.7, t => 0.08 + 0.1 * t, 2.05);
       },
     ],
   ];
   for (const p of [l1, l2, l3]) clean(p, '');
+  clearNoise();
   box.dataset.n = 1;
   box.classList.remove('off');
   on('#crash');
@@ -75,13 +84,17 @@ export async function recover() {
         [tx(k), v].map(q => Object.assign(document.createElement('span'), { textContent: q })),
       ),
     );
+    if (t > 0.95) noise(t, min(1, 0.12 + (t - 0.95) / 6), st.calm);
     box.classList.toggle('off', t > 7.41);
     return t >= 7.53;
-  }).finally(() => on('#crash', false));
+  }).finally(() => {
+    on('#crash', false);
+    clearNoise();
+  });
   h?.stop(0.02);
 }
 /** 夜中に跳ね起きる。ゲームの始まりで、強制ログアウトの行き先でもある（話はここへ戻って、くり返す） */
-export async function opening() {
+export async function opening(escaped = false) {
   Object.assign(st, { loop: 1, cp: 0, met: 0, mem: 0, said: {} });
   await film(wakeSrc(), 'wake', 13.6, [
     [2.3, tx('wake.dream'), 3.1],
@@ -94,6 +107,8 @@ export async function opening() {
   vid.classList.remove('on');
   await wait(0.5);
   await sysSay();
+  // 抜け出せたと思った先で、またログインしてしまう。ここで一区切りの結果を出す
+  if (escaped) await ending();
   await wake();
 }
 export async function logout() {
@@ -129,5 +144,5 @@ export async function logout() {
   try {
     localStorage.removeItem(KEY);
   } catch {}
-  await opening();
+  await opening(true);
 }

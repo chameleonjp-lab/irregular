@@ -139,12 +139,12 @@ export const blobTex = (() => {
   return new THREE.CanvasTexture(c);
 })();
 export const blobGeo = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2);
-export function prep(gltf, edge) {
+export function prep(gltf, edge, look) {
   // 材質を個体ごとに複製し、演出を足す
   const root = skClone(gltf.scene);
   root.traverse(o => {
     if (o.isMesh) {
-      o.material = patch(o.material.clone(), { edge });
+      o.material = patch(o.material.clone(), { edge, ...look });
       o.material.envMapIntensity = 0.5;
       o.frustumCulled = false;
       if (o.material.name === 'cloth' || o.material.name === 'skin' || o.material.name === 'sleeve')
@@ -154,10 +154,10 @@ export function prep(gltf, edge) {
   return root;
 }
 export class Actor {
-  constructor(w, gltf, edge) {
+  constructor(w, gltf, edge, look) {
     this.w = w;
     this.g = new THREE.Group();
-    this.root = prep(gltf, edge);
+    this.root = prep(gltf, edge, look);
     this.g.add(this.root);
     w.scene.add(this.g);
     this.rig = new Rig(this.root);

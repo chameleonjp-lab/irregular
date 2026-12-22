@@ -1,0 +1,48 @@
+# フォルダと直し方
+
+| 直したいもの | 見る所 |
+| --- | --- |
+| 台詞、ボタンなど画面に出る言葉 | `src/i18n/ja.js`（ほかの言語は `src/i18n/` の同じ鍵） |
+| 物語の順番 | `src/story/`（opening 跳ね起きる・警報、wake 目覚め、ten 10体、boss ボス、memory 思い出す場面、ending 成績） |
+| 敵を倒すたびの文句、戦いの間のひとりごと | `src/story/quips.js` |
+| 撃つ、当たる、体力、振り返り | `src/battle/` |
+| 怪物とボスの動き | `src/actors/motion.js`（攻撃の型）、`mob.js`、`boss.js`、`aura.js`（ボスの火の粉と霧） |
+| ボスの攻撃の順番と強さ | `src/story/boss.js` の `ATTACK` と `menu` |
+| 字幕、ミッション、ハート、画面の切り替え | `src/ui/`（見た目は `css/style.css`） |
+| 成績の画像、Xへの投稿 | `src/ui/card.js`、`src/ui/share.js` |
+| 公開する場所、ハッシュタグ | `src/config.js`。`index.html` の `og:` の行も同じ場所に合わせる |
+| 廊下、光、画面の仕上げ | `src/render/world.js` |
+| 曲と効果音を鳴らす | `src/core/audio.js` |
+
+`src/main.js` が全部を読み込んで動かします。複数のファイルから書きかえる物は `src/core/state.js` にまとめてあります。
+
+`assets/` には、模型（models）、絵（textures）、音（sounds）、字（fonts）、動画（video）、画像（images）が入っています。同じ名前で上書きすると差し替わります。`tools/` はそれらを作り直す道具で、遊ぶだけなら使いません。`vendor/` は外部の部品です。
+
+## 作り直す
+
+Blender の Python 版 `bpy` 5.3.1、numpy、scipy、Pillow、soundfile、fontTools、pyopenjtalk-plus、pyworld、ffmpeg を使います。`IRR_SRC` で示したフォルダに、`ara`（npm の `ara3d-data` 1.4.0 にある assets）と `mpfb`（pip の `anny` 0.6.2 にある mpfb2）を置きます。`tools/` の中で実行します。
+
+- 模型：`python models.py boss 出力先`（worker、crawler、riser、arms なども同じ）。できた `.glb` を `assets/models/` へ入れる
+- 曲：`python music.py ../assets/sounds`。長さを変えたら `src/core/audio.js` の `LOOP` も直す
+- 声と効果音：`python sound.py ../assets/sounds`
+- ドットの字：`python fonts.py 書体の場所`。中国語・韓国語・ロシア語は使う字だけに絞ってあるので、言葉を変えたら必ず作り直す
+- リンクを貼った時の画像：`node share_image.js`
+
+## 言葉と翻訳
+
+- 15言語：日本語、英語、スペイン語、ポルトガル語（ブラジル）、中国語（簡体字・繁体字）、韓国語、フランス語、ドイツ語、イタリア語、ロシア語、インドネシア語、トルコ語、ベトナム語、タイ語
+- 日本語を直した時は、ほかの14言語の同じ鍵も直す。`{n}` などの印と `\n`（改行）は残す
+- 警報の1行目には、その言語の題名の言葉を必ず入れる
+- 改行は文節の切れ目だけでする。長い台詞は、読む長さに合わせて自動で分けて出す（`src/i18n/phrase.js`）
+- 声は日本語だけ。ボスの字幕は声の長さに合わせて進む
+
+## 文字の見せ方
+
+- 字幕は画面の真ん中。ボスと話している間は、ボスの腰の高さ
+- 機械の案内とミッションは、化けた字から正しい字へ直って出る。主人公の言葉は、体がエラーになっている間だけ化ける。ボスの言葉は化けない
+- 警報の「イレギュラー発生！」は、読めるように出てから、写しが増え、途切れながら崩れていく（`src/ui/crash.js`）
+- 「ゆれと点滅を弱くする」を選んだ時は、化けた字、ずれ、写しを出さない
+
+## 別の場所に置く時
+
+`.glb` を配れない置き場所では、`base64 -w0 assets/models/hall.glb > assets/models/hall.glb.txt` のように文字に変えて一緒に置くと、そちらを読みます。

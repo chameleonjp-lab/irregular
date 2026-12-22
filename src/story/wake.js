@@ -19,7 +19,8 @@ export async function wake() {
   reset(2);
   st.stage = 'wake';
   screen('play');
-  snd.loop('hum', 0.5, 2);
+  snd.loop('hum', 0.3, 2);
+  snd.music('hall', 0.42, 6);
   fx.lid = 1;
   fx.blur = 1;
   st.eye = 0.2;
@@ -73,8 +74,7 @@ export async function wake() {
   await lookBack();
 }
 export async function hands() {
-  // 自分の手を見る。字幕は手に重ならないよう上へ
-  $('#cap').classList.add('up');
+  // 自分の手を見る
   game.arms.show(true, false);
   setU(game.arms.root, 'uGame', 0);
   st.pitch = -0.12;
@@ -107,7 +107,6 @@ export async function hands() {
     st.pitch = -0.12 - 0.06 * smooth(5, 5.6, t);
     return t > D - 0.1;
   });
-  $('#cap').classList.remove('up');
   game.arms.show(false, false);
   st.pitch = 0;
   fx.gamey = fx.glitch = 0;

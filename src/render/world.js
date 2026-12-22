@@ -24,7 +24,7 @@ const LAMP = `
   float amb=0.;
   for(int i=-1;i<=1;i++){ float k=k0+float(i); vec3 lp=vec3(0.,2.66,-(k*4.+2.)); float mi=floor(k*.5)-uBase; int ii=int(clamp(mi,0.,15.));
     float on=uLit[ii]; lp.z+=clamp(vWp.z-lp.z,-.55,.55); vec3 d=lp-vWp; float r2=dot(d,d); vec3 l=d/sqrt(r2);
-    IncidentLight q; q.direction=normalize((viewMatrix*vec4(l,0.)).xyz); q.visible=true; q.color=uTint*vec3(1.,.985,.93)*on*2.6*clamp(l.y,0.,1.)/(r2+.35);
+    IncidentLight q; q.direction=normalize((viewMatrix*vec4(l,0.)).xyz); q.visible=true; q.color=mix(uTint,vec3(1.),uOwn)*vec3(1.,.985,.93)*on*2.6*clamp(l.y,0.,1.)/(r2+.35);
     RE_Direct(q,geometryPosition,geometryNormal,geometryViewDir,geometryClearcoatNormal,material,reflectedLight);
     amb+=on/(r2+1.6); }
   irradiance+=uTint*amb*mix(vec3(.80,.86,.78),vec3(1.15,1.2,1.1),wn.y*.5+.5)*1.5;
@@ -37,8 +37,14 @@ export function patch(m, o = {}) {
     uFlash: { value: 0 },
     uEdge: { value: new THREE.Color(o.edge ?? 0x36e6ff) },
     uScan: { value: -9 },
+    uRim: { value: new THREE.Color(o.rim ?? 0x000000) },
+    uOwn: { value: o.own ?? 0 },
     uAmp: { value: o.amp ?? 0.35 },
   };
+  if (o.lamps) {
+    m.userData.u.uLamp = o.lamps; // 体に付いた明かり（ボスの弱点）が、自分の体を照らす
+    m.defines = { ...m.defines, LAMPS: 1 };
+  }
   m.onBeforeCompile = s => {
     Object.assign(s.uniforms, m.userData.u, { uTime: U.time, uLit: U.lit, uBase: U.base, uTint: U.tint });
     s.vertexShader = s.vertexShader
@@ -62,7 +68,10 @@ export function patch(m, o = {}) {
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec3 vWp; varying vec3 vRest; uniform float uGame,uTime,uDis,uFlash,uScan; uniform vec3 uEdge,uTint; uniform float uLit[16]; uniform float uBase; ${HASH}`,
+      varying vec3 vWp; varying vec3 vRest; uniform float uGame,uTime,uDis,uFlash,uScan,uOwn; uniform vec3 uEdge,uTint,uRim; uniform float uLit[16]; uniform float uBase; ${HASH}
+      #ifdef LAMPS
+      uniform vec4 uLamp[4];
+      #endif`,
       )
       .replace(
         '#include <map_fragment>',
@@ -92,6 +101,11 @@ export function patch(m, o = {}) {
       vec3 cell=floor(vRest*46.); float hv=h31(cell)*.75+h31(floor(vRest*17.))*.25;
       if(uDis>0.){ float d=hv-uDis; if(d<0.) discard; outgoingLight+=uEdge*smoothstep(.07,0.,d)*2.2; }
       if(uGame>0.){ float sc=smoothstep(.022,0.,abs(vRest.y-uScan)); vec3 gg=abs(fract(vRest*46.)-.5); float ln=smoothstep(.44,.5,max(gg.x,max(gg.y,gg.z))); outgoingLight+=uEdge*(sc*1.6+ln*smoothstep(.10,0.,abs(vRest.y-uScan))*.9); }
+      outgoingLight+=uRim*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*(.55+.45*normal.y);
+      #ifdef LAMPS
+      vec3 wN=inverseTransformDirection(normal,viewMatrix);
+      for(int i=0;i<4;i++){ vec3 l=uLamp[i].xyz-vWp; float r2=dot(l,l); outgoingLight+=(diffuseColor.rgb*.5+.012)*vec3(1.,.27,.07)*uLamp[i].w*clamp(dot(wN,l)/sqrt(r2)*.75+.25,0.,1.)*min(.035/(r2*r2+.004),4.); }
+      #endif
       outgoingLight+=uFlash>0.?uFlash*vec3(1.,.25,.15):-uFlash*uEdge;
       #include <opaque_fragment>`,
       );

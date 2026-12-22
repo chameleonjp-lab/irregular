@@ -64,6 +64,7 @@ export async function bossIn() {
   st.canLook = true;
   if (!st.gun) giveGun();
   st.canFire = false;
+  snd.music('', 0, 4);
   if (redo) return bossAgain();
   st.pitch *= 0.3;
   for (let i = 0; i < 4; i++) {
@@ -115,6 +116,165 @@ export async function bossAgain() {
   await wait(1.2);
   await bossLast();
 }
+const place = A => {
+  game.boss.g.position.z = -(st.s + A.D);
+};
+/** 向きを変えながら、次の場所へ歩く */
+async function roam(A, to, x, d) {
+  const B = game.boss,
+    d0 = A.D,
+    x0 = B.x;
+  await anim(d, k => {
+    const e = smooth(0, 1, k);
+    A.D = lerp(d0, to, e);
+    B.x = lerp(x0, x, e);
+    place(A);
+  });
+}
+/** 近づく攻撃。弱点に need 発当てると止められる。止めたら true */
+async function charge(A, time, clip, need, hitAt) {
+  const B = game.boss,
+    d0 = A.D,
+    a = st.t;
+  let swung = false;
+  st.rushHits = 0;
+  return until(() => {
+    const k = clamp((st.t - a) / time);
+    B.rush = smooth(0, 0.15, k);
+    B.bow = 1 - B.rush;
+    A.D = lerp(d0, 1.55, k * k * (1.7 - 0.7 * k)); // 静かに走り出し、勢いを増す
+    B.x = lerp(B.x, 0, 0.06);
+    place(A);
+    if (!swung && st.t - a > time - hitAt) {
+      swung = true;
+      B.play(clip);
+      snd.play('swipe1', 0.9, { rate: 0.8 });
+    }
+    if (st.rushHits >= need || B.left <= 0) return 'stopped';
+    return k >= 1 && 'hit';
+  }).then(r => {
+    B.rush = B.bow = 0;
+    if (r === 'stopped') {
+      B.act = null;
+      B.stag = 1;
+    }
+    return r === 'stopped';
+  });
+}
+/** 体が崩れて消え、別の所に現れる */
+async function vanish(A, to, x) {
+  const B = game.boss;
+  snd.play('glitch', 0.8);
+  await anim(0.28, k => B.fade(k));
+  game.bits.add(new V(B.x, 1.3, -(st.s + A.D)), 40, [0xff3b2a, 0x14121a], { r: 0.5, v: 1.4, hot: 2 });
+  A.D = to;
+  B.x = x;
+  B.g.position.x = x;
+  place(A);
+  B.z0 = null;
+  await wait(0.22);
+  snd.play('spawn', 0.5, { rate: 0.7 });
+  await anim(0.26, k => B.fade(1 - k));
+  B.fade(0);
+}
+const ATTACK = {
+  /** 左右の手で、弾を順に投げる */
+  async toss(A, hard) {
+    const B = game.boss,
+      n = 2 + (hard > 0) + (hard > 2);
+    await anim(0.5, k => (B.cast = smooth(0, 1, k)));
+    for (let j = 0; j < n && B.left > 0; j++) {
+      const right = j % 2 ? B.side < 0 : B.side > 0;
+      B.cast = 0;
+      B.play('toss', !right);
+      await wait(0.22);
+      orb(B.hand(right));
+      await wait(0.36 - hard * 0.04);
+    }
+    await wait(0.85 - hard * 0.12);
+  },
+  /** 腕を横へ払い、弾を並べて飛ばす */
+  async fan(A, hard) {
+    const B = game.boss,
+      n = 3 + (hard > 1);
+    B.play('fan');
+    await wait(0.46);
+    snd.play('swipe1', 0.8);
+    const right = !B.flip;
+    for (let j = 0; j < n && B.left > 0; j++) {
+      orb(B.hand(right), { speed: 0.92 });
+      await wait(0.1);
+    }
+    await wait(1.45 - hard * 0.12);
+  },
+  /** 両手を上げて浮き、大きな弾をためて投げる。ためている間に撃てば壊せる */
+  async storm(A, hard) {
+    const B = game.boss,
+      p = new V(),
+      o = orb(new V(B.x, 2.2, B.g.position.z), { hold: true, size: 0.2, hp: 6 }),
+      T = 2.5 - hard * 0.15;
+    snd.play('orb', 0.9, { rate: 0.45 });
+    const a = st.t;
+    await until(() => {
+      const k = clamp((st.t - a) / T);
+      B.up = smooth(0, 0.25, k);
+      B.hand(true, p).add(B.hand(false, new V())).multiplyScalar(0.5);
+      o.m.position.set(p.x, min(p.y + 0.1, 2.35), p.z + 0.12);
+      o.size = 0.3 + 2.0 * k;
+      if (Math.random() < 0.4)
+        game.bits.add(o.m.position, 1, [0xff3b2a, 0xffb070], { v: -0.9, r: 0.7, g: 0, hot: 3, s: 0.018 });
+      return k >= 1 || o.dead || B.left <= 0;
+    });
+    if (o.dead) {
+      // 弾がはじけて、ボスがよろける
+      snd.play('core', 0.7);
+      B.stag = 1;
+      if (!st.calm) st.shake = 0.5;
+      await anim(0.35, k => (B.up = 1 - k));
+      B.up = 0;
+      await wait(1.3);
+      return;
+    }
+    if (B.left <= 0) {
+      o.dead = true;
+      B.up = 0;
+      return;
+    }
+    B.play('hurl', false);
+    anim(0.4, k => (B.up = 1 - k)).catch(() => {});
+    await wait(0.26);
+    o.hold = false;
+    o.speed = 0.8;
+    snd.play('orb', 1, { rate: 0.6 });
+    await wait(1.7);
+  },
+  /** ほえてから走ってきて、爪で裂く */
+  async rush(A, hard) {
+    const B = game.boss;
+    snd.play('roar', 0.8, { rate: 1.25 });
+    await anim(0.75, k => (B.bow = smooth(0, 1, k)));
+    const stopped = await charge(A, 1.75 - hard * 0.1, 'bslash', 3, 0.44);
+    await strike(A, stopped);
+  },
+  /** 消えて目の前に現れ、両手で続けて裂く */
+  async blink(A) {
+    const B = game.boss;
+    B.play('fan');
+    await wait(0.15);
+    await vanish(A, 3.1, B.side * 0.5);
+    const stopped = await charge(A, 1.15, 'bcombo', 2, 0.42);
+    await strike(A, stopped);
+  },
+};
+/** 近づく攻撃の結果。当たったら傷を受け、どちらでも遠くへ下がる */
+async function strike(A, stopped) {
+  const B = game.boss;
+  if (!stopped) damage(1, 0, 'claw', B.flip);
+  await wait(stopped ? 0.6 : 0.5);
+  if (B.left <= 0) return;
+  await vanish(A, rnd(5.4, 6.4), rnd(-0.5, 0.5));
+  await wait(0.35);
+}
 export async function fight() {
   game.boss.talk = 0;
   hearts();
@@ -125,7 +285,7 @@ export async function fight() {
     st.red = k;
     st.dark = 0.2 * (1 - k);
   }).catch(() => {});
-  snd.loop('boss', 0.55, 0.8, 0.5 + 14.5454545);
+  snd.music('boss', 0.6, 0.5);
   game.bmusic = true;
   await mission(tx('mission.boss'));
   await wait(1.6);
@@ -133,99 +293,39 @@ export async function fight() {
   on('#mission', false);
   const F = (st.fight = { broke: false });
   st.canFire = true;
-  let D = 3.9,
-    i = 0;
-  const place = () => {
-      game.boss.g.position.z = -(st.s + D);
-    },
-    B = game.boss;
-  const roam = async (to, x, d) => {
-    const d0 = D,
-      x0 = B.x;
-    B.walk = 0.8;
-    await anim(d, k => {
-      const e = smooth(0, 1, k);
-      D = lerp(d0, to, e);
-      B.x = lerp(x0, x, e);
-      place();
-    });
-    B.walk = 0;
-  };
+  const B = game.boss,
+    A = { D: 3.9 };
+  B.play('rage');
+  await wait(0.9);
+  let i = 0,
+    left = B.left;
+  // 弱点が減るほど、使う攻撃が増えて、間が短くなる
+  const menu = [
+    ['toss', 'fan', 'toss', 'rush'],
+    ['toss', 'storm', 'fan', 'rush'],
+    ['blink', 'toss', 'storm', 'fan', 'rush'],
+    ['blink', 'fan', 'rush', 'storm', 'toss', 'blink'],
+  ];
   while (B.left > 0) {
     const hard = 4 - B.left;
-    await roam(rnd(5.2, 6.6), rnd(-0.65, 0.65), 1.1 - hard * 0.12);
-    if (B.left <= 0) break;
-    const kind = i++ % 4;
-    B.side = -B.side;
-    if (kind === 3) {
-      B.play('fan');
-      await wait(0.56);
-      snd.play('swipe1', 0.8);
-      const n = 3 + (hard > 1 ? 1 : 0);
-      for (let j = 0; j < n && B.left > 0; j++) {
-        orb(B.x + (j / (n - 1) - 0.5) * 1.9 * B.side, 1.55 + 0.12 * (j % 2));
-        await wait(0.16);
-      }
-      await wait(1.3 - hard * 0.12);
-    } else if (kind !== 2) {
-      const n = min(4, 1 + (i > 1 ? 1 : 0) + (hard >> 1));
-      await anim(0.7, k => (B.cast = smooth(0, 1, k)));
-      for (let j = 0; j < n && B.left > 0; j++) {
-        orb(B.x + (j % 2 ? 0.75 : -0.75) * (0.5 + j * 0.15) * B.side, 2.0 - j * 0.12);
-        await wait(0.42 - hard * 0.05);
-      }
-      await anim(0.35, k => (B.cast = 1 - k));
-      await wait(0.7 - hard * 0.12);
-    } else {
-      snd.play('roar', 0.8, { rate: 1.25 });
-      await anim(0.75, k => {
-        B.bow = smooth(0, 1, k);
-      });
-      st.rushHits = 0;
-      const d0 = D;
-      let back = false;
-      const T0 = 1.75 - hard * 0.1,
-        a = st.t;
-      let sl = false;
-      await until(() => {
-        const k = clamp((st.t - a) / T0);
-        B.rush = smooth(0, 0.15, k);
-        B.bow = 1 - B.rush;
-        D = lerp(d0, 1.55, k * k * 0.5 + k * 0.5);
-        B.x = lerp(B.x, 0, 0.06);
-        place();
-        if (!sl && st.t - a > T0 - 0.42) {
-          sl = true;
-          B.play('bslash');
-          snd.play('swipe1', 0.9, { rate: 0.8 });
-        }
-        if (st.rushHits >= 3 || B.left <= 0) {
-          back = true;
-          return true;
-        }
-        return k >= 1;
-      });
-      B.rush = 0;
-      B.bow = 0;
-      if (!back) {
-        await wait(0.09);
-        damage(1);
-      } else {
-        B.act = null;
-        B.stag = 1;
-      }
-      fx.glitch = 0.5;
-      snd.play('glitch', 0.7);
-      if (B.left > 0) {
-        await wait(back ? 0.5 : 0.25);
-        D = rnd(5.8, 6.8);
-        place();
-        game.bits.add(new V(B.x, 1.4, -(st.s + D)), 50, [0xff3b2a, 0x14121a], { r: 0.6, v: 1.6, hot: 2 });
-      }
+    if (B.left < left) {
+      // 弱点を壊されると、のけぞった後にほえる。残り2つからは、曲に合唱が重なる
+      left = B.left;
+      if (left <= 2) snd.lift('boss2', 0.5);
+      await wait(0.55);
+      B.play('rage');
       await wait(0.45);
+      snd.play('roar', 0.8, { rate: 1.1 });
+      if (!st.calm) st.shake = 0.5;
+      await wait(0.6);
     }
+    await roam(A, rnd(4.9, 6.2), rnd(-0.65, 0.65), 1.15 - hard * 0.13);
+    if (B.left <= 0) break;
+    B.side = -B.side;
+    const l = menu[hard];
+    await ATTACK[l[i++ % l.length]](A, hard);
   }
-  await defeat(D);
+  await defeat(A.D);
 }
 export async function defeat(D) {
   st.canFire = false;
@@ -234,7 +334,7 @@ export async function defeat(D) {
   for (const o of game.orbs) o.dead = true;
   on('#cores', false);
   on('#mission', false);
-  snd.unloop('boss', 1.6);
+  snd.music('', 0, 1.8);
   game.bmusic = false;
   game.boss.stag = 1;
   const d0 = D,
@@ -267,7 +367,6 @@ export async function defeat(D) {
       setU(game.arms.slide, 'uDis', 0);
     }).catch(() => {});
   }; // 崩れるのは、この世界の物ではない体だけ。銃はゲームの物なので無傷で残る
-  $('#cap').classList.add('up');
   snd.play('erase', 0.8);
   fx.glitch = 0.5;
   er(0.3, 3.6);
@@ -305,7 +404,6 @@ export async function defeat(D) {
     fx.glitch = k * 0.8;
   });
   fx.glitch = 0;
-  $('#cap').classList.remove('up');
   st.stage = 'over';
   st.loop = 2;
   save('wake');

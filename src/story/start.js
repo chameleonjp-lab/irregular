@@ -26,6 +26,7 @@ export function toTitle() {
   screen('title');
   resumeButton();
   titleScene();
+  snd.music('title', 0.45, 2);
 }
 export function titleScene() {
   st.s = 3.2;
@@ -55,7 +56,8 @@ export function startAt(stage) {
     if (stage === 'wake') return wake();
     st.s = 10;
     fx.fade = 1;
-    snd.loop('hum', 0.5, 1.5);
+    snd.loop('hum', 0.3, 1.5);
+    snd.music('hall', 0.42, 3);
     anim(1, k => (fx.fade = 1 - k)).catch(() => {});
     giveGun();
     await STAGE[stage]();
