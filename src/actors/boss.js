@@ -29,6 +29,7 @@ export class Boss extends Actor {
       ...(worse() && { gore: 21, rot: 0.55, tone: 0xd8c4c0, wet: 1 }),
     }); // 1000回目からは血にまみれる
     this.lamps = lamps.value;
+    this.hard = worse();
     this.long = true; // 指を1本ずつ遅らせて動かす
     this.shown = true;
     this.s = 1.12;
@@ -331,6 +332,12 @@ export class Boss extends Actor {
         q.hp > 0 ? 0.42 + 0.08 * sin(t * 4 + i) + (q.f || 0) * 0.8 : 0.25 * Math.exp(-(q.cold || 0) * 1.8),
       );
     this.haloStep(dt);
+    if (this.hard) {
+      // 1000回目から: 体の表示が、ときどき裂けてずれる
+      this.err = max(0.12, (this.err ?? 0) - dt * 2);
+      if (Math.random() < dt * 0.9) this.err = 0.9;
+      setU(this.root, 'uErr', this.err);
+    }
     this.aura.step(dt);
     this.post(dt);
   }

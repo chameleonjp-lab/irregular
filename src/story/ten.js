@@ -3,16 +3,17 @@ import { IN, Mob } from '../actors/mob.js';
 import { giveGun } from '../battle/gun.js';
 import { until, wait, anim } from '../core/flow.js';
 import { dragged, save, knows, worse } from '../core/save.js';
-import { abs, w, snd, fx, st, game } from '../core/state.js';
+import { abs, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { L } from '../render/world.js';
 import { bossIn } from './boss.js';
 import { flashback } from './memory.js';
-import { quip, talking } from './quips.js';
+import { quip, talking, talkLeft } from './quips.js';
 import { passable } from './scene.js';
 import { howTo, openBug } from './window.js';
 import { cap, say, bossSay, hint, mission } from '../ui/caption.js';
 import { on, T } from '../ui/screen.js';
+import { SAVES, SPEED } from '../config.js';
 
 export async function first() {
   const again = knows(),
@@ -21,6 +22,7 @@ export async function first() {
   st.stage = 'first';
   save('first');
   st.canLook = st.canMove = true;
+  if (dragged()) st.wall = 0;
   if (again || redo) {
     await mission(tx('mission.first'));
     await wait(1.6);
@@ -32,9 +34,9 @@ export async function first() {
     await passable(
       async () => {
         await mission(tx('mission.first'));
-        await wait(1.6);
+        await wait(0.9);
+        await say(tx('me.game'), 3.6); // 題目が出たのを見て、本当にゲームだと気づく
         await say(tx('me.dejavu'), 3.6);
-        await say(tx('me.game'), 3.2);
       },
       () => {
         on('#toast', false);
@@ -43,12 +45,25 @@ export async function first() {
     );
   st.mem = 1;
   save('first');
-  const m = new Mob(w, 'walk', 0, -(st.s + 16), { worse: worse() });
+  {
+    // うなり声が先に聞こえ、明かりが一度落ちて、ついた時には、すぐそこに立っている
+    cap(again ? tx('me.again') : tx('me.coming'), 2.4);
+    snd.play('growl0', 0.8, { rate: 0.8 });
+    await wait(1.5);
+    snd.play('off', 0.6, { rate: 0.8 });
+    const a = st.t;
+    await until(() => {
+      st.black = 1;
+      st.blackAt = st.t;
+      return st.t - a > 0.45;
+    });
+    snd.play('buzz', 0.7);
+  }
+  const m = new Mob(w, 'walk', 0, -(st.s + 4.4), { near: true, worse: worse() });
   game.mobs.push(m);
   m.trigger(snd);
   st.wall = 0;
   st.body = 0;
-  cap(again ? tx('me.again') : tx('me.coming'), 2.4);
   hint(T(tx('hint.shoot'), tx('hint.shoot.pc')), () => st.ready);
   let h = 0;
   await until(() => {
@@ -72,7 +87,7 @@ export async function first() {
   await ten();
 }
 /** 10体の並び。[区画, 奥行き, 現れ方, 横の向き]。現れ方（src/actors/mob.js の IN）は、すべて違うものにする。
- *  burst は横の扉の場所（右は 2.2、左は 5.8）にだけ置ける。3体目と7体目の後が、記録の場所 */
+ *  burst は横の扉の場所（右は 2.2、左は 5.8）にだけ置ける。3・6・9体目の後が、記録の場所 */
 export const PLAN = [
   [1, 2.2, 'burst', 1],
   [1, 7.6, 'corpse', 0.22],
@@ -85,7 +100,7 @@ export const PLAN = [
   [7, 7, 'dark', 0],
   [8, 6, 'over', 0],
 ];
-const ALONE = ['dark', 'back', 'over', 'corpse', 'through']; // ほかの怪物と重ねない
+const ALONE = ['dark', 'back', 'over', 'corpse']; // ほかの怪物と重ねない
 export function spawnTen() {
   const b = Math.floor((st.s + 1) / L);
   const from = st.cp;
@@ -95,20 +110,71 @@ export function spawnTen() {
     m0 = l[0][0] - 1;
   return l.map(([m, y, k, x]) => ({ s: (b + m - m0) * L + y, k, x, m: null }));
 }
+const PAIR = ['wall', 'through'], // 前の怪物が残っているうちに、続けて現れる
+  PACK = ['drop', 'wall', 'through', 'rise']; // 1000回目からは、もっと重なる
+const clearDoor = s => (abs((s % L) - 5.8) < 1.3 ? s + 7.3 - (s % L) : s); // 左の扉をよけて、壁のある所
+/** 1000回目から: 前の怪物と戦っている間に、次の1体を近くへ寄せる */
+function crowd(list) {
+  const q = list.find(q => !q.m || q.m.st === 'wait'),
+    prev = list[list.indexOf(q) - 1]?.m;
+  if (!q?.m || q.near || !PACK.includes(q.k) || !prev?.active || prev.tm < 0.1) return;
+  q.t ??= st.t + 1.4;
+  if (st.t < q.t) return;
+  q.near = 1;
+  const s = st.s + q.m.at - 0.1;
+  if (q.s < s) return;
+  q.s = q.k === 'through' ? clearDoor(s) : s;
+  q.m.z = q.m.g.position.z = -q.s;
+  if (q.m.hole) q.m.hole.position.z = -q.s;
+}
+/** 999回目の置き場所。足を止めずに台詞を言い終えられるだけ歩いた先に、次の1体を置く。前の1体が片付くたびに決める */
+function placeNext(list) {
+  const i = list.findIndex(q => !q.m),
+    q = list[i],
+    prev = list[i - 1]?.m;
+  if (!q || (prev && (PAIR.includes(q.k) ? prev.st === 'wait' : !prev.dead))) return;
+  const at = IN[q.k].near,
+    pair = prev && !prev.dead,
+    n = st.kills,
+    sec = pair
+      ? 0
+      : talkLeft() +
+        (n > 1 && n < 5 ? 10 : n < 6 || (n < 8 && !st.said.aim2) ? 7.5 : 3) +
+        (SAVES.includes(n) ? 2.6 : 0); // 強がっている間は、ぼやきの分も歩く
+  let s = st.s + at + sec * SPEED * st.pace;
+  if (q.k === 'burst') {
+    // 横の扉の前
+    const a = Math.ceil((s - 2.2) / L) * L + 2.2,
+      b = Math.ceil((s - 5.8) / L) * L + 5.8;
+    q.x = a < b ? 1 : -1;
+    s = Math.min(a, b);
+  }
+  if (q.k === 'through') s = clearDoor(s);
+  q.s = s;
+  q.t = pair ? st.t + 1.6 : 0;
+  make(q);
+}
+function make(q) {
+  const side = abs(q.x) === 1 ? q.x : 0;
+  q.m = new Mob(w, IN[q.k].kind, side ? 0 : q.x, -q.s, { in: q.k, side, near: true, worse: worse() });
+  game.mobs.push(q.m);
+}
 export function runTen(list) {
-  const busy = game.mobs.filter(m => m.active).length;
+  const busy = game.mobs.filter(m => m.active).length,
+    near = dragged();
+  if (near) placeNext(list);
+  else if (worse()) crowd(list);
+  const wait = list.find(q => q.m?.st === 'wait');
+  game.room = wait ? max(0, wait.s - wait.m.at - st.s) / (SPEED * (near ? st.pace : 1)) : near ? 0 : 99; // 次が現れるまでの秒数
   for (const [i, q] of list.entries()) {
     const d = q.s - st.s;
-    if (!q.m && d < 30) {
-      const side = abs(q.x) === 1 ? q.x : 0;
-      q.m = new Mob(w, IN[q.k].kind, side ? 0 : q.x, -q.s, { in: q.k, side, worse: worse() });
-      game.mobs.push(q.m);
-    }
+    if (!q.m && !near && d < 30) make(q);
     if (
       q.m &&
       q.m.st === 'wait' &&
-      d < IN[q.k].at &&
-      (st.loop === 2 || !talking()) &&
+      d < q.m.at &&
+      st.t >= (q.t || 0) &&
+      (st.loop === 2 || !talking() || (near && (q.t || d < q.m.at - 0.7))) &&
       busy < (ALONE.includes(q.k) ? 1 : 2) + worse() &&
       (!i || (list[i - 1].m && list[i - 1].m.st !== 'wait'))
     ) {
@@ -128,7 +194,7 @@ export async function ten() {
   st.canMove = st.canLook = true;
   if (!st.gun) giveGun();
   const list = spawnTen();
-  if (!st.cp) openBug(); // 4体目・8体目からの続きでは、もう抜け出せない
+  if (!st.cp) openBug(); // 記録からの続きでは、もう抜け出せない
   await mission(tx('mission.ten'), `${st.cp} / 10`);
   if (again) {
     if (st.bug) {

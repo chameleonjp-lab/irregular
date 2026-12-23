@@ -567,7 +567,7 @@ input[type='checkbox'] {
 #save {
   left: 0;
   right: 0;
-  top: max(21%, calc(98 * var(--px))); /* 左上のミッションに重ねない */
+  top: max(21%, calc(126 * var(--px))); /* 左上のミッションに重ねない */
   text-align: center;
   font-family: var(--dot);
   color: #d8ffe6;

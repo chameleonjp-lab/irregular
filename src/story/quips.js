@@ -10,7 +10,7 @@ export const QUIPS = [
   ['blackout', q => q.ev('blackout')],
   ['shade', q => q.ev('figure')],
   ['hurt', q => q.ev('hurt')],
-  ['drop', q => q.ev('drop')],
+  ['drop', q => q.ev('drop', 12)],
   ['reload', q => brave() && q.ev('reload')],
   ['world', q => brave() && q.ten > 1.6],
   ['legs', q => brave() && q.did('world') && st.move > 0.4], // 体が勝手に動くことへの文句は、999回目だけ
@@ -18,10 +18,11 @@ export const QUIPS = [
   ['old2', q => brave() && q.did('old')],
   ['side', q => brave() && q.did('legs') && st.kills >= 2 && st.move > 0.4],
   ['ai', q => brave() && q.did('old2') && st.kills >= 2],
-  ['aim', q => brave() && q.did('ai') && st.kills >= 3],
-  ['aim2', q => brave() && q.did('aim')],
+  ['aim', q => dragged() && st.kills < 8 && q.did('ai') && st.kills >= 3],
+  ['aim2', q => dragged() && st.kills < 8 && q.did('aim')],
 ];
 const SOON = ['blackout', 'shade', 'reload', 'hurt', 'drop', 'world', 'old2', 'aim2']; // できごとの直後や、続きの台詞。ほかは、間を空ける
+const EVENT = ['blackout', 'shade', 'reload', 'hurt', 'drop'];
 const FAST = ['reload', 'hurt']; // 戦っている最中に言ってよい、短い台詞
 /** 怪物を倒すたびに言う台詞。生々しさに驚き、ゲームの話で強がり、奥へ進むほど、おびえていく。[名前, 倒した数の始まり, 終わり, ほかの条件]。
  *  1つの台詞は1回だけ */
@@ -58,6 +59,9 @@ export function killLine() {
 }
 /** 台詞が出ているか、これから出る */
 export const talking = () => !!game.capEnd || !!next;
+/** 言い終わるまでの秒数 */
+export const talkLeft = () =>
+  (game.capEnd ? max(0, game.capEnd - st.t) : 0) + (next ? 1.5 + letters(tx(next)) * 0.095 : 0);
 function speak() {
   const s = tx(next);
   next = null;
@@ -74,7 +78,7 @@ export const quip = {
   ten: 0,
   next: 0,
   idle: 0,
-  ev: n => st.t >= st.ev[n] && st.t - st.ev[n] < 5,
+  ev: (n, w = 5) => st.t >= st.ev[n] && st.t - st.ev[n] < w,
   did: n => st.said[n],
 };
 export function mutter(dt) {
@@ -93,13 +97,15 @@ export function mutter(dt) {
   if (st.stage === 'ten') quip.ten += dt;
   if (game.capEnd) {
     quip.next = max(quip.next, game.capEnd + 0.6);
-    quip.idle = max(quip.idle, game.capEnd + (brave() ? 1.8 : 3.4)); // 強がっている間は、口数が多い
+    quip.idle = max(quip.idle, game.capEnd + (brave() ? 0.9 : 3.4)); // 強がっている間は、口数が多い
     return;
   }
   if (st.t < quip.next) return;
   const foe = game.mobs.some(m => m.active),
+    fits = n => EVENT.includes(n) || !dragged() || 1.5 + letters(tx('quip.' + n)) * 0.09 < game.room, // 次が現れる前に、言い終えられるか
     q = QUIPS.find(
-      ([n, f]) => !st.said[n] && (!foe || FAST.includes(n)) && (st.t >= quip.idle || SOON.includes(n)) && f(quip),
+      ([n, f]) =>
+        !st.said[n] && (!foe || FAST.includes(n)) && (st.t >= quip.idle || SOON.includes(n)) && f(quip) && fits(n),
     );
   if (!q) return;
   st.said[q[0]] = 1;

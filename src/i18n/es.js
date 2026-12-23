@@ -30,7 +30,7 @@ export default {
   'me.walk2': '¡Para, he dicho que pares! Es mi propio cuerpo, ¿por qué no puedo moverlo como quiero...? ¡Maldita sea!',
   'me.dejavu': 'Esto me resulta familiar... pero no consigo recordarlo.',
   'me.dejavu2': 'Esto me resulta familiar...',
-  'me.game': 'Es como si me hubiera metido en un videojuego...',
+  'me.game': '¿Una misión...? ¿De verdad esto es un juego...?',
   'me.coming': '...Eh, algo se acerca... ¿Qué es esa cosa...?',
   'me.body': '¡Darle en el cuerpo no lo detiene...!',
   'me.headache': '¡Ugh...! Mi cabeza...',

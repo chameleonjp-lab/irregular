@@ -6,19 +6,20 @@ import { FL, Actor } from './rig.js';
 import { setU, H, W } from '../render/world.js';
 
 /** 現れ方。同じ現れ方は、1周の間に2度使わない（並びは src/story/ten.js の PLAN）
- *  kind 体と攻撃の種類 / at 近づくと動き出す距離 / see 動き出す前から見えている */
+ *  kind 体と攻撃の種類 / at 近づくと動き出す距離 / near 999回目に動き出す距離。姿がよく見える近さ
+ *  see 動き出す前から見えている */
 export const IN = {
-  far: { kind: 'walk', at: 15, see: 1 }, // 奥の暗がりから歩いてくる
-  burst: { kind: 'run', at: 4.6 }, // 横の扉から飛び出して、向かいの壁にぶつかる
-  corpse: { kind: 'walk', at: 4.3, see: 1 }, // 床の死体が、棒のように起き上がる
-  drop: { kind: 'drop', at: 5.2 }, // 天井から落ちてくる
-  back: { kind: 'walk', at: 7.5, see: 1 }, // 背を向けて立ち、首だけが真後ろへ回り、後ろ歩きで来る
-  rise: { kind: 'rise', at: 5.4 }, // 床を破って生える
-  wall: { kind: 'drop', at: 14 }, // 壁に張りついて走ってきて、飛び移る
-  hang: { kind: 'walk', at: 5.6, see: 1 }, // 天井から逆さにぶら下がっている
-  through: { kind: 'run', at: 6.2 }, // 壁が黒くにじみ、そこからゆっくり抜け出る
-  dark: { kind: 'walk', at: 12 }, // 明かりが消えるたびに、近くに立っている
-  over: { kind: 'drop', at: 7 }, // 後ろから天井を這って頭の上を越え、前に落ちる
+  far: { kind: 'walk', at: 15, near: 15, see: 1 }, // 奥の暗がりから歩いてくる
+  burst: { kind: 'run', at: 4.6, near: 3.1 }, // 横の扉から飛び出して、向かいの壁にぶつかる
+  corpse: { kind: 'walk', at: 4.3, near: 2.9, see: 1 }, // 床の死体が、棒のように起き上がる
+  drop: { kind: 'drop', at: 5.2, near: 3.1 }, // 天井から落ちてくる
+  back: { kind: 'walk', at: 7.5, near: 3.7, see: 1 }, // 背を向けて立ち、首だけが真後ろへ回り、後ろ歩きで来る
+  rise: { kind: 'rise', at: 5.4, near: 2.9 }, // 床を破って生える
+  wall: { kind: 'drop', at: 14, near: 7 }, // 壁に張りついて走ってきて、飛び移る
+  hang: { kind: 'walk', at: 5.6, near: 3.1, see: 1 }, // 天井から逆さにぶら下がっている
+  through: { kind: 'run', at: 6.2, near: 3.5 }, // 壁が黒くにじみ、そこからゆっくり抜け出る
+  dark: { kind: 'walk', at: 12, near: 5.5 }, // 明かりが消えるたびに、近くに立っている
+  over: { kind: 'drop', at: 7, near: 4.5 }, // 後ろから天井を這って頭の上を越え、前に落ちる
   figure: { kind: 'walk', at: 0, see: 1 }, // 奥に立っているだけ。戦わない
 };
 /** 怪物。kind: walk 歩く / run 走る / drop 四つんばい / rise 床から。同じ種類でも、歩き方のくせを変える */
@@ -173,9 +174,9 @@ const ENTER = {
     // 真っ暗になるたびに、近くへ移っている
     const k = m.tm,
       B = [
-        [0, 0.6, 10.2],
-        [1.35, 0.5, 6.4],
-        [2.5, 0.75, 3.1],
+        [0, 0.6, m.veil ? 5.2 : 10.2],
+        [1.35, 0.5, m.veil ? 3.7 : 6.4],
+        [2.5, 0.75, m.veil ? 2.3 : 3.1],
       ],
       i = B.findLastIndex(b => k >= b[0]);
     if (k < B[i][0] + B[i][1]) {
@@ -233,7 +234,7 @@ const ENTER = {
       P = m.g.position,
       f = clamp((k - 2.5) / 0.42),
       e = smooth(0.1, 1.9, k);
-    P.z = -(pl.s + lerp(-1.6, 3.5, e));
+    P.z = -(pl.s + lerp(-1.6, m.veil ? 2.7 : 3.5, e));
     P.x = 0.12 * sin(k * 5);
     m.roll = PI * (1 - smooth(0, 0.8, f));
     m.yaw = PI * (1 - smooth(0, 0.8, f));
@@ -269,6 +270,8 @@ export class Mob extends Actor {
     this.hard = o.worse ? 1 : 0; // 1000回目から。攻撃の間が短く、近づくのも速い
     this.in = how;
     this.see = !!IN[how].see;
+    this.at = o.near ? IN[how].near : IN[how].at;
+    this.veil = o.near ? this.at + 1.3 : 0; // 999回目は、近づくまで暗がりに隠れていて、撃てない
     this.look = look;
     this.live = dress(this, look);
     this.g.scale.setScalar(look.tall || 1);
@@ -385,7 +388,7 @@ export class Mob extends Actor {
   /** 撃てる相手か。動き出す前でも、見えていて近ければ撃てる */
   target(s) {
     if (this.dead || this.in === 'figure') return false;
-    return this.st !== 'wait' || (this.see && -this.z - s < IN[this.in].at + 5);
+    return this.st !== 'wait' || (this.see && -this.z - s < (this.veil || this.at + 5));
   }
   get alive() {
     return !this.dead;
@@ -395,7 +398,7 @@ export class Mob extends Actor {
   }
   hit(o, d, touch) {
     // 弾の線との当たり: 頭が先か、体が先か
-    if (this.dead || (this.st === 'wait' && !this.see)) return null;
+    if (this.dead || (this.st === 'wait' && !(this.see && this.g.visible))) return null;
     const hr = touch ? 0.185 : 0.155,
       th = sphereHit(o, d, this.head, hr);
     let tb = 0,
@@ -490,8 +493,14 @@ export class Mob extends Actor {
     const t = this.t,
       D = abs(P.z + pl.s),
       kind = this.kind;
+    this.ps = pl.s;
     this.cool -= dt;
     this.stun -= dt;
+    if (this.veil && this.st === 'go' && !this.eyed) {
+      this.eyed = 1;
+      this.cool = max(this.cool, this.hard ? 0.12 : 0.32); // 目の前で、ひと呼吸にらんでから襲う
+    }
+    if (this.veil && this.see && this.st === 'wait') this.g.visible = D < this.veil;
     this.limpT -= dt;
     this.pain = max(0, this.pain - dt * 3.2);
     this.rc = max(0, (this.rc || 0) - dt * 2.6);
@@ -588,7 +597,7 @@ export class Mob extends Actor {
           this.yaw = lerp(this.yaw, clamp(((P.x - x0) / (dt + 1e-6)) * 0.35, -0.5, 0.5), dt * 8);
         }
       } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0))) {
-        if (pl.t) pl.atkAt = pl.t + (this.hard ? 0.4 : 0.72);
+        if (pl.t) pl.atkAt = pl.t + (this.hard ? 0.28 : 0.55);
         if (!this.bag.length) this.bag = [...ATK[kind]].sort(() => Math.random() - 0.5);
         this.act = this.bag.pop();
         this.broke = false;
@@ -610,6 +619,7 @@ export class Mob extends Actor {
     }
     if (this.st === 'atk') {
       C = CLIPS[this.act] || CRE[this.act];
+      this.tm += dt * (this.hard ? 0.28 : 0.1); // 1000回目からは、攻撃そのものも速い
       at = this.tm;
       if (this.broke) {
         this.st = 'go';
@@ -791,6 +801,17 @@ export class Mob extends Actor {
       if (on && this.g.visible && this.st !== 'wait' && Math.random() < 0.5)
         G?.snd.play('crack', 0.45, { rate: rnd(0.85, 1.25) });
       if (this.odd !== 'snap' && Math.random() < 0.7) this.fit = 1;
+      if (this.hard && this.st !== 'wait' && this.g.visible) {
+        // 処理が追いつかないように、体がずれて裂け、間のコマを飛ばして近づく
+        this.err = 1;
+        if (Math.random() < 0.6) G?.snd.play('glitch', 0.3, { rate: rnd(0.7, 1.4) });
+        const D = -this.g.position.z - (this.ps ?? 0);
+        if (this.st === 'go' && this.kind !== 'rise' && D > 3.1) this.g.position.z += min(0.55, D - 2.8);
+      }
+    }
+    if (this.hard) {
+      this.err = max(0.3, (this.err ?? 0.3) - dt * 2.2);
+      setU(this.root, 'uErr', this.dead ? 1 : this.err + this.pain * 0.4);
     }
     this.fit = max(0, this.fit - dt * (this.odd === 'flail' ? 0.9 : 1.7));
   }

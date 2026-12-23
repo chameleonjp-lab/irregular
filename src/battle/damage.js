@@ -1,10 +1,11 @@
 import { clamp, lerp, rnd } from '../actors/math.js';
-import { wait, anim, go } from '../core/flow.js';
+import { wait, until, anim, go } from '../core/flow.js';
 import { count, record } from '../core/record.js';
 import { save } from '../core/save.js';
 import { $, sin, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { killLine, quip, talking } from '../story/quips.js';
+import { SAVES } from '../config.js';
 import { label } from '../story/start.js';
 import { capOff, hint } from '../ui/caption.js';
 import { noise, noiseAt } from '../ui/crash.js';
@@ -24,7 +25,7 @@ export function killed(m) {
   killLine();
   if (!st.count) return;
   $('#mCount').textContent = `${min(10, st.kills)} / 10`;
-  if (st.kills === 3 || st.kills === 7) {
+  if (SAVES.includes(st.kills)) {
     st.cp = st.kills;
     save('ten');
     const r = st.run;

@@ -31,7 +31,7 @@ export default {
     "Arrête, arrête, j'ai dit ! C'est mon propre corps, pourquoi je ne peux pas le bouger comme je veux... ? Merde !",
   'me.dejavu': "Ça me dit quelque chose... mais impossible de m'en souvenir.",
   'me.dejavu2': 'Ça me dit quelque chose...',
-  'me.game': 'On dirait que je suis tombé dans un jeu vidéo...',
+  'me.game': "Une mission... ? C'est vraiment un jeu, alors... ?",
   'me.coming': "...Hé, quelque chose approche... C'est quoi, ce truc... !",
   'me.body': "Tirer dans le corps ne l'arrête pas... !",
   'me.headache': 'Ngh... ! Ma tête...',

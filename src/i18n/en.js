@@ -30,7 +30,7 @@ export default {
   'me.walk2': "Stop. I said stop! It's my own body, so why can't I move it the way I want... Damn it!",
   'me.dejavu': "This feels familiar somehow... but I can't remember.",
   'me.dejavu2': 'This feels familiar somehow...',
-  'me.game': "It's like I've wandered into a video game...",
+  'me.game': 'A mission...? This is actually a game...?',
   'me.coming': "...Hey, something's coming... What is that thing...!",
   'me.body': "Body shots aren't stopping it...!",
   'me.headache': 'Ngh...! My head...',

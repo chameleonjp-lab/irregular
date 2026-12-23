@@ -30,7 +30,7 @@ export default {
   'me.walk2': 'Fermo, ho detto fermo! È il mio corpo, perché non posso muoverlo come voglio...? Maledizione!',
   'me.dejavu': 'Ha qualcosa di familiare... ma non riesco a ricordare.',
   'me.dejavu2': 'Ha qualcosa di familiare...',
-  'me.game': 'È come se fossi finito in un videogioco...',
+  'me.game': 'Una missione...? È davvero un gioco...?',
   'me.coming': "...Ehi, arriva qualcosa... Che cos'è quella cosa...!",
   'me.body': 'Colpirlo al corpo non lo ferma...!',
   'me.headache': 'Ngh...! La testa...',
