@@ -2283,8 +2283,9 @@ html:not(.mouse) #ammo svg {
   }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  /* 低い横画面では、題目の大きな文字が弾の数に届くので、出ている間だけ隠す */
-  body:has(#toast.on) #ammo {
+  /* 低い横画面では、題目の大きな文字が弾の数に届くので、出ている間だけ隠す。左上の題目も、案内が出ている間は隠す */
+  body:has(#toast.on) #ammo,
+  body:has(#hint.on) #mission {
     visibility: hidden;
   }
   /* 低い横画面では、一時停止を「スキップ」の左に置く */
