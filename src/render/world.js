@@ -50,6 +50,7 @@ export function patch(m, o = {}) {
       uRot: { value: o.rot ?? 0.8 },
       uSeed: { value: o.gore },
       uTone: { value: new THREE.Color(o.tone ?? 0xffffff) },
+      uWet: { value: o.wet ?? 0 }, // 体を流れ落ちる血の量
     });
     m.defines = { ...m.defines, GORE: 1 };
   }
@@ -85,7 +86,7 @@ export function patch(m, o = {}) {
       uniform vec4 uLamp[4];
       #endif
       #ifdef GORE
-      uniform float uRot,uSeed; uniform vec3 uTone; float gW,gN;
+      uniform float uRot,uSeed,uWet; uniform vec3 uTone; float gW,gN,gB;
       ${ROT}
       #endif`,
       )
@@ -111,13 +112,15 @@ export function patch(m, o = {}) {
         diffuseColor.rgb*=uTone; diffuseColor.rgb*=1.-.55*smoothstep(gt-.13,gt+.01,gb);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.012,.022),gv*.62*uRot);
         diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.018,.004,.004),vec3(.105,.015,.011),gN*gN*1.4),gW);
+        gB=0.; if(uWet>0.){ float bw=vn(vec3(gp.x*34.,vRest.y*3.2+uTime*.16,gp.z*34.))*.7+vn(vec3(gp.x*13.,vRest.y*1.3+uTime*.07,gp.z*13.))*.5; gB=smoothstep(.76-.13*uWet,.82-.13*uWet,bw); gB=max(gB,smoothstep(gt-.05,gt,gb)*.8)*min(1.,uWet*1.4);
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.034,.0022,.0035),gB*.94); }
       #endif`,
       )
       .replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
       #ifdef GORE
-        roughnessFactor=mix(roughnessFactor,.17+.25*gN,gW);
+        roughnessFactor=mix(roughnessFactor,.17+.25*gN,gW); roughnessFactor=mix(roughnessFactor,.09,gB);
       #endif`,
       )
       .replace(

@@ -1,8 +1,9 @@
+import { knows } from '../core/save.js';
 import { max, snd, st, game } from '../core/state.js';
 import { tx, size as letters } from '../i18n/text.js';
 import { cap } from '../ui/caption.js';
 
-/** 戦いながらのぼやき。1周目だけ、1つの台詞は1回だけ。ほかの字幕が出ている間は待つ
+/** 戦いながらのぼやき。思い出すまでの間だけ、1つの台詞は1回だけ（1000回目では、999回目に言わなかった分だけを言う）。ほかの字幕が出ている間は待つ
  *  [名前, 出す条件, 台詞]。上にあるものほど先に出る。ev は、できごとが起きた時刻（5秒たつと流す） */
 export const QUIPS = [
   ['blackout', q => q.ev('blackout')],
@@ -42,7 +43,7 @@ export const KILLS = [
 ];
 let next = null; // 長い台詞の途中で次を倒した時は、言い終わるまで待つ
 export function killLine(m) {
-  if (st.loop > 1 || (st.stage === 'ten' && st.kills >= 10)) return; // 思い出した後は、初回と同じことを言わない
+  if (knows() || (st.stage === 'ten' && st.kills >= 10)) return; // 思い出した後は、初回と同じことを言わない
   if (st.out || st.force || !(st.stage === 'first' || st.stage === 'ten')) return;
   const q = KILLS.find(([k, f]) => !st.said['k.' + k] && (!f || f(st.kills, m.kind)));
   if (!q || next) return;
@@ -75,7 +76,7 @@ export function mutter(dt) {
   if (!game.capEnd) quip.kill = false;
   if (next && !game.capEnd) speak();
   if (
-    st.loop > 1 ||
+    knows() ||
     !(st.stage === 'first' || st.stage === 'ten') ||
     !st.canFire ||
     st.spin ||

@@ -4,6 +4,7 @@ import { heal, killed } from './damage.js';
 import { orbHit } from './orbs.js';
 import { $, V, abs, max, MAG, w, snd, fx, st, game } from '../core/state.js';
 import { count } from '../core/record.js';
+import { worse } from '../core/save.js';
 import { L, W, H } from '../render/world.js';
 import { pips, coreUI, hearts } from '../ui/hud.js';
 
@@ -80,6 +81,15 @@ export function decal(h) {
   w.scene.add(m);
   decals.push(m);
 }
+const BLOOD = [0x2c0306, 0x1c0204, 0x3a0509, 0x120103];
+/** 赤黒い血が飛び散る。後ろの壁に当たった分は、そこから垂れ落ちる */
+function bleed(p, n, wl, big) {
+  game.gore.add(p, n, BLOOD, { v: 2.3, s: 0.05, r: 0.05, life: 1.6, dir: ray.d });
+  game.gore.add(p, n >> 1, BLOOD, { v: 1.5, s: 0.034, r: 0.04, life: 1.6 });
+  if (wl && !wl.n.y && wl.t < 14) game.blood.run(wl.n.x, wl.p.y + 0.15, wl.p.z, rnd(0.4, 0.7) * (big ? 1.7 : 1), 3);
+  else if (wl && wl.n.y > 0) game.blood.pool(wl.p.x, wl.p.z, rnd(0.16, 0.3) * (big ? 2 : 1), 1);
+  if (big) for (const x of [-1, 1]) game.blood.run(x, rnd(1.4, 2.3), p.z + rnd(-0.5, 0.3), rnd(0.7, 1.15), 4);
+}
 export function fire() {
   st.ammo--;
   st.fireT = 0.19;
@@ -131,18 +141,25 @@ export function fire() {
       mark('crit');
       snd.play('head', 0.8, { rate: 1.25 + 0.15 * (3 - m.hp) });
       snd.play('scream', 0.45, { rate: 1.3 });
-      game.bits.add(m.head, 26, [0x0a0a0c, 0xff3b2a, 0x1a1012], { v: 2.6, s: 0.035, r: 0.08, hot: 1.6, dir: back });
+      if (worse()) bleed(m.head, 34, wl);
+      else
+        game.bits.add(m.head, 26, [0x0a0a0c, 0xff3b2a, 0x1a1012], { v: 2.6, s: 0.035, r: 0.08, hot: 1.6, dir: back });
       if (!st.calm) st.shake = max(st.shake, 0.2);
     } else if (best.head) {
       mark('kill');
       snd.play('head', 1);
-      game.bits.add(m.head, 60, [0x0a0a0c, 0xff3b2a, 0x36e6ff, 0x1a1012], { v: 3.4, s: 0.05, r: 0.1, hot: 1.6 });
+      if (worse()) {
+        bleed(m.head, 110, wl, true);
+        game.blood.pool(m.g.position.x, m.g.position.z - 0.25, rnd(0.95, 1.25), 5);
+        snd.play('wet', 0.9);
+      } else game.bits.add(m.head, 60, [0x0a0a0c, 0xff3b2a, 0x36e6ff, 0x1a1012], { v: 3.4, s: 0.05, r: 0.1, hot: 1.6 });
       killed(m);
     } else {
       st.body++;
       mark('hit');
       snd.play('hit', 0.8);
-      game.bits.add(p, 9, [0x120a0c, 0x2b1216], { v: 1.6, dir: back });
+      if (worse()) bleed(p, 14, wl);
+      else game.bits.add(p, 9, [0x120a0c, 0x2b1216], { v: 1.6, dir: back });
     }
   } else if (best.orb) {
     count('hits');
@@ -180,6 +197,10 @@ export function coreHit(i, p) {
     X.className = 'kill';
     snd.play('core', 1, { key: 1 });
     snd.play('roar', 0.5);
+    if (worse()) {
+      game.gore.add(c.p, 120, BLOOD, { v: 3.4, s: 0.07, r: 0.1, life: 1.8 });
+      for (const x of [-1, 1]) game.blood.run(x, rnd(1.5, 2.4), c.p.z + rnd(-0.4, 0.6), rnd(0.8, 1.3), 4);
+    }
     game.bits.add(c.p, 120, [0x14121a, 0xff3b2a, 0xffd0a0, 0x0a0a0c], { v: 4.4, s: 0.06, r: 0.1, hot: 2 });
     w.red.intensity = 12;
     if (!st.calm) st.shake = 0.7;

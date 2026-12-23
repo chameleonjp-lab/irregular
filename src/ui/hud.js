@@ -1,3 +1,4 @@
+import { worse } from '../core/save.js';
 import { rnd } from '../actors/math.js';
 import { $, sin, PI, max, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
@@ -65,5 +66,17 @@ export function wound(mark, flip) {
             })
             .join('')}</svg>`
         : '';
-  h.className = `on ${mark}${flip ? ' flip' : ''}`;
+  const wet = worse();
+  // 1000回目から: 赤黒い血が、画面の上から垂れてくる
+  if (wet)
+    h.insertAdjacentHTML(
+      'beforeend',
+      `<svg class="drip" viewBox="0 0 100 100" preserveAspectRatio="none">${Array.from({ length: 13 }, (_, i) => {
+        const x = i * 8 + rnd(-2, 2),
+          r = rnd(1.6, 4.6),
+          l = rnd(12, 66);
+        return `<path style="animation-duration:${rnd(0.5, 1.5).toFixed(2)}s" d="M${x - r * 2.2} -4Q${x - r} 3 ${x - r * 0.6} 8V${l}A${r * 0.8} ${r * 0.55} 0 0 0 ${x + r * 0.6} ${l}V8Q${x + r} 3 ${x + r * 2.2} -4Z"/>`;
+      }).join('')}</svg>`,
+    );
+  h.className = `on ${mark}${flip ? ' flip' : ''}${wet ? ' wet' : ''}`;
 }

@@ -1,6 +1,5 @@
 import { until, wait } from '../core/flow.js';
-import { seen } from '../core/save.js';
-import { $, V, max, min, snd, st, w, game } from '../core/state.js';
+import { $, V, doc, max, min, snd, st, w, game } from '../core/state.js';
 import { lines, phrase, room, split, weight } from '../i18n/phrase.js';
 import { tx, size as letters } from '../i18n/text.js';
 import { decode, clean } from './glitch.js';
@@ -14,6 +13,18 @@ room.line = () => {
     px = parseFloat(c.fontSize);
   return (parseFloat(c.maxWidth) - parseFloat(c.paddingLeft) * 2) / px || 16;
 };
+const TIMES = /(?:999|1[.,\s]?000)(?:\u200b?(?:回目?|次|번째?)|-?[a-zà-ÿа-яº°ª]+)?/g;
+/** ボスの台詞の「999回目」「1000回目」を、大きく赤くする */
+function stress() {
+  const s = capP.textContent;
+  let i = 0;
+  const l = [];
+  for (const m of s.matchAll(TIMES)) {
+    l.push(s.slice(i, m.index), Object.assign(document.createElement('em'), { textContent: m[0] }));
+    i = m.index + m[0].length;
+  }
+  if (l.length) capP.replaceChildren(...l, s.slice(i));
+}
 let queue = []; // これから出す字幕 [出す時刻, 文]
 
 // 案内の文字は化けた字から直って出る。主人公の言葉は、体がエラーになっている間だけ化ける（ボスの言葉は化けない）
@@ -25,6 +36,7 @@ function show(s, who) {
     : who === 'err' || (st.eras && !who)
       ? decode(capP, text, 0.25, 0.07)
       : clean(capP, text);
+  if (who === 'boss') stress();
 }
 /** 字幕を d 秒出す。長い文は短く分けて、声や読む速さに合わせて順に出す。戻り値は、分けた文が出る時刻 */
 export function cap(text, d = 2.6, who = '') {
@@ -47,15 +59,6 @@ function nextCap() {
     show(text, who);
   }
 }
-/** 画面を軽く押した時、次の区切りへ進める。残りがなければ false */
-function skipCap() {
-  if (!queue.length) return false;
-  const gap = queue[0][0] - st.t;
-  for (const q of queue) q[0] -= gap;
-  game.capEnd -= gap;
-  nextCap();
-  return true;
-}
 /** 場面が変わる時に、残りの字幕を消す */
 export function capOff() {
   queue = [];
@@ -72,9 +75,13 @@ export function capStep() {
     queue = [];
   }
   const B = game.boss,
-    talk = !!B && !st.fight && st.scr === 'play' && !st.title,
+    late = st.scr === 'play' && !st.title && (st.stage === 'ten' || st.stage === 'boss'), // 2匹目から先
+    low = late && !capP.classList.contains('boss'),
+    talk = !!B && !st.fight && !low && st.scr === 'play' && !st.title,
     box = $('#cap');
   if (box.classList.contains('waist') !== talk) box.classList.toggle('waist', talk);
+  if (box.classList.contains('low') !== low) box.classList.toggle('low', low);
+  if ('low' in doc.dataset !== late) late ? (doc.dataset.low = '') : delete doc.dataset.low;
   if (talk && B.g.visible) {
     B.worldP('pelvis', _p.set(0, 0.06, 0), _p).project(w.cam);
     const y = min(0.64, max(0.46, 0.5 - _p.y / 2));
@@ -87,43 +94,41 @@ export function capStep() {
 export function clear() {
   const h = $('#hint');
   if (!h.classList.contains('on')) return;
-  const y = capP.classList.contains('on') ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop) : 0;
+  const y =
+    capP.classList.contains('on') && !$('#cap').classList.contains('low')
+      ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop)
+      : 0;
   if (h.lift !== y) h.style.translate = `-50% ${(h.lift = y)}px`;
 }
+/** 主人公の台詞。言い終わるまで待つ。タップで先へは送れない（ボスの台詞も同じ） */
 export async function say(text, d) {
   const need = split(text).reduce((n, p) => n + 0.75 + letters(p) * 0.105, 0.3);
   cap(text, max(d ?? 0, need));
-  let a = st.t;
-  await until(() => {
-    if (seen() && game.tapped > a + 0.35) {
-      a = game.tapped;
-      if (!skipCap()) return true;
-    }
-    return st.t >= game.capEnd - 0.15;
-  });
-  game.tapped = 0;
+  await until(() => st.t >= game.capEnd - 0.15);
 }
 export async function bossSay(id) {
-  const text = tx('boss.' + id),
-    line = tx('boss.quote', { text });
+  const text = tx('boss.' + id);
   const h = snd.play(id, 1, { key: 1 }),
     d = h ? h.dur - 0.72 : 1.4 + letters(text) * 0.13,
     a = st.t;
-  cap(line, d, 'boss');
+  cap(text, d, 'boss');
   game.capEnd += 0.6;
   game.voice = true; // ボスが話している間は、台詞を送れず、撃てない
   if (game.boss) game.boss.talk = 1;
   await until(() => st.t >= a + d + 0.15).finally(() => (game.voice = false));
-  game.tapped = 0;
   if (game.boss) game.boss.talk = 0.15;
   await wait(0.2);
 }
-let hinted = '';
-export const hint = t => {
+let hinted = '',
+  usable = null;
+/** 操作の案内。ok を渡すと、その操作ができる間だけ見せる（押せないボタンを案内しない） */
+export const hint = (t, ok) => {
   hinted = t || '';
+  usable = ok;
   $('#hint').textContent = phrase(hinted);
-  on('#hint', !!t);
+  on('#hint', !!t && (!ok || ok()));
 };
+export const hintStep = () => usable && hinted && on('#hint', !!usable());
 export const hintIs = t => hinted === t;
 export async function mission(text, count) {
   decode($('#toast b'), text, 0.55);

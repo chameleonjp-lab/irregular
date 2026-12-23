@@ -1,3 +1,4 @@
+import { FIRST } from '../config.js';
 import { KEY, st } from './state.js';
 
 export const save = s => {
@@ -19,17 +20,14 @@ export const save = s => {
 export const seen = set => {
   try {
     if (set) localStorage.setItem('irregular.seen', 1);
-    return !!localStorage.getItem('irregular.seen') || met999() > 0;
+    return !!localStorage.getItem('irregular.seen') || +localStorage.getItem('irregular.met') > 0; // met は前の版の記録
   } catch {
     return false;
   }
 };
-export const met999 = add => {
-  try {
-    const n = +localStorage.getItem('irregular.met') || 0;
-    if (add) localStorage.setItem('irregular.met', n + 1);
-    return n;
-  } catch {
-    return 0;
-  }
-}; // ボスに会った回数。最初に遊ぶ回が999回目
+/** いまのゲームが何回目か（999 → 1000 → 1001）。抜け出すと時刻が巻き戻り、999回目からくり返す */
+export const gameNo = () => FIRST + st.loop - 1;
+/** 1000回目から。敵が強くなり、廊下も怪物も、血にまみれて壊れていく */
+export const worse = () => st.loop > 1;
+/** バグが見つかった後で、記憶が戻る回か。999回目と1000回目は、何も覚えていない */
+export const knows = () => st.loop > 2;

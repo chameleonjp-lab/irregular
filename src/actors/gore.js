@@ -18,6 +18,31 @@ export const LOOK = {
   dark: { tone: 0xb8bcc4, rot: 0.8, tall: 1.13, parts: ['maw', 'eyes'], odd: 'shake' },
   over: { tone: 0xb98e86, rot: 1, parts: ['guts', 'spine', 'eyes'], odd: 'snap', belly: true },
 };
+/** 1000回目から加わる、さらにひどい壊れ方 */
+export const WORSE = {
+  far: ['eyes', 'ribs'],
+  burst: ['maw', 'eyes'],
+  corpse: ['arms', 'eyes'],
+  drop: ['guts', 'tongue'],
+  back: ['arms', 'lumps'],
+  rise: ['ribs', 'eyes', 'tongue'],
+  wall: ['eyes', 'guts'],
+  hang: ['arms', 'spur'],
+  through: ['maw', 'arms'],
+  dark: ['arms', 'spine', 'tongue'],
+  over: ['tongue', 'lumps', 'arms'],
+};
+/** 見た目を決める。worse の時は、部品と傷みを増やし、血を流し続ける */
+export const lookOf = (n, worse) =>
+  worse
+    ? {
+        ...LOOK[n],
+        rot: LOOK[n].rot + 0.3,
+        tall: (LOOK[n].tall || 1) * 1.05,
+        wet: 1,
+        parts: [...LOOK[n].parts, ...WORSE[n]],
+      }
+    : LOOK[n];
 const MAT = {
   flesh: { color: 0x3d0d0a, roughness: 0.24 },
   dark: { color: 0x0c0304, roughness: 0.2 },
@@ -241,7 +266,7 @@ function eye(k, bone, p, r, look) {
   k.add(bone, 'eye', ball(p, r));
   k.add(bone, 'pupil', ball(p.clone().addScaledVector(d, r * 0.62), r * 0.52));
 }
-const mats = (mob, tone) => {
+const mats = (mob, tone, wet) => {
   const o = {};
   return n =>
     (o[n] ||= (() => {
@@ -249,6 +274,7 @@ const mats = (mob, tone) => {
         edge: 0xff3b2a,
         gore: n === 'skin' ? 1 : 0,
         rot: 0.9,
+        wet,
       });
       if (n === 'skin') m.color.multiply(new THREE.Color(tone));
       m.name = 'gore_' + n;
@@ -275,7 +301,7 @@ const mesh = (g, m) => {
 };
 /** 怪物に部品を付ける。戻り値は、毎回の更新で動かす関数 */
 export function dress(mob, look) {
-  const M = mats(mob, look.tone),
+  const M = mats(mob, look.tone, look.wet || 0),
     key = mob.kind + look.parts.join();
   let shapes = cache.get(key);
   if (!shapes) {

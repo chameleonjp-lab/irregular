@@ -1,4 +1,4 @@
-// 画面に出る言葉。言葉そのものは lang/<言語>.js にある
+// 画面に出る言葉。言葉そのものは、このフォルダの <言語>.js にある
 import ja from './ja.js';
 import { loadPhrase, phrase } from './phrase.js';
 export const LANGS = [
@@ -32,7 +32,7 @@ function detect() {
   if (ids.includes(s)) return s;
   for (const raw of navigator.languages ?? [navigator.language]) {
     const l = String(raw || '').toLowerCase();
-    if (/^zh/.test(l)) return /hant|tw|hk|mo/.test(l) ? 'zh-Hant' : 'zh-Hans';
+    if (/^zh/.test(l)) return !/hans/.test(l) && /hant|tw|hk|mo/.test(l) ? 'zh-Hant' : 'zh-Hans';
     if (/^pt/.test(l)) return 'pt-BR';
     if (/^in\b/.test(l)) return 'id';
     const hit = ids.find(i => i === l.split('-')[0]);
@@ -40,31 +40,38 @@ function detect() {
   }
   return 'en';
 }
+let busy = null; // 読み込みの途中
+/** 言葉と区切り方の両方がそろってから、同時に切り替える。読めなければ、今の言語のまま */
 async function load(l) {
   const my = ++ticket;
-  let w = ja;
-  if (l !== 'ja')
-    try {
-      w = (await import(`./${l}.js`)).default;
-    } catch (e) {
-      console.error(e);
-      l = 'ja';
-    }
-  await loadPhrase(l);
-  if (my === ticket) {
-    words = w;
-    lang = l;
+  let w, use;
+  try {
+    [w, use] = await Promise.all([l === 'ja' ? ja : import(`./${l}.js`).then(m => m.default), loadPhrase(l)]);
+  } catch (e) {
+    console.error(e);
+    return false;
   }
+  if (my !== ticket) return false;
+  words = w;
+  lang = l;
+  use();
+  return true;
 }
 /** 言語を切り替えて、端末に覚えさせる */
 export async function setLang(l) {
   if (!ids.includes(l)) return;
-  await load(l);
-  try {
-    localStorage.setItem(KEY, lang);
-  } catch {}
+  const p = (busy = load(l));
+  if (await p)
+    try {
+      localStorage.setItem(KEY, lang);
+    } catch {}
+  if (busy === p) busy = null;
 }
-await load(detect());
+/** 選んだ言語の読み込みが終わるまで待つ */
+export const langReady = async () => {
+  while (busy) await busy.then(() => 0);
+};
+if (!(await load(detect()))) await load('ja');
 /** 鍵の言葉を返す。{名前} は v の値に置きかわる */
 export const tx = (k, v) => {
   const s = words[k] ?? ja[k] ?? k;

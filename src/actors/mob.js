@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { V, sin, cos, PI, min, max, abs, exp, sign, clamp, smooth, lerp, rnd, _a, _q, _e, sphereHit } from './math.js';
-import { dress, LOOK } from './gore.js';
+import { dress, LOOK, lookOf } from './gore.js';
 import { Springs, CLIPS, clipAt, biped, step, pose } from './motion.js';
 import { FL, Actor } from './rig.js';
 import { setU, H, W } from '../render/world.js';
@@ -259,12 +259,14 @@ const ENTER = {
 export class Mob extends Actor {
   constructor(w, kind, x, z, o = {}) {
     const how = o.in || { walk: 'far', run: 'burst' }[kind] || kind,
-      look = LOOK[o.look || how];
+      look = lookOf(o.look || how, o.worse);
     super(w, w.gltf[{ walk: 'worker', run: 'worker', drop: 'crawler', rise: 'riser' }[kind]], 0xff3b2a, {
       gore: 1 + Object.keys(LOOK).indexOf(o.look || how),
       rot: look.rot,
       tone: look.tone,
+      wet: look.wet,
     });
+    this.hard = o.worse ? 1 : 0; // 1000回目から。攻撃の間が短く、近づくのも速い
     this.in = how;
     this.see = !!IN[how].see;
     this.look = look;
@@ -282,7 +284,7 @@ export class Mob extends Actor {
     this.st = 'wait';
     this.tm = 0;
     this.sx = o.side || 0;
-    this.cool = rnd(0.05, 0.35);
+    this.cool = rnd(0.05, 0.35) * (1 - this.hard * 0.7);
     this.ph = rnd(0, 1);
     this.stun = 0;
     this.yaw = this.sx ? (-this.sx * PI) / 2 : 0;
@@ -586,7 +588,7 @@ export class Mob extends Actor {
           this.yaw = lerp(this.yaw, clamp(((P.x - x0) / (dt + 1e-6)) * 0.35, -0.5, 0.5), dt * 8);
         }
       } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0))) {
-        if (pl.t) pl.atkAt = pl.t + 0.72;
+        if (pl.t) pl.atkAt = pl.t + (this.hard ? 0.4 : 0.72);
         if (!this.bag.length) this.bag = [...ATK[kind]].sort(() => Math.random() - 0.5);
         this.act = this.bag.pop();
         this.broke = false;
@@ -600,7 +602,7 @@ export class Mob extends Actor {
       }
     }
     if (this.stun > 0) want = 0;
-    else want *= 1 + this.rage * 0.18;
+    else want *= (1 + this.rage * 0.18) * (1 + this.hard * 0.25);
     if (this.back > 0) {
       const q = min(this.back, dt * 1.9);
       this.back -= q;
@@ -611,7 +613,7 @@ export class Mob extends Actor {
       at = this.tm;
       if (this.broke) {
         this.st = 'go';
-        this.cool = rnd(0.25, 0.5);
+        this.cool = rnd(0.25, 0.5) * (1 - this.hard * 0.5);
         this.broke = false;
         C = null;
         if (kind === 'drop' && P.y > 0) {
@@ -654,7 +656,7 @@ export class Mob extends Actor {
         }
         if (at > C.end) {
           this.st = 'go';
-          this.cool = rnd(0.12, 0.45) / (1 + this.rage * 0.4);
+          this.cool = (rnd(0.12, 0.45) / (1 + this.rage * 0.4)) * (1 - this.hard * 0.75);
           P.z = min(P.z, -(pl.s + 1.4));
         }
       }
@@ -783,7 +785,7 @@ export class Mob extends Actor {
   /** 動きのくせ。snap 首が折れるように跳ねる / shake 顔だけが激しくふるえる / flail 腕がでたらめに暴れる */
   quirk(dt, t, G) {
     if ((this.snapT -= dt) < 0 && !this.dead) {
-      this.snapT = this.odd === 'snap' ? rnd(0.35, 1.3) : rnd(0.9, 2.2);
+      this.snapT = (this.odd === 'snap' ? rnd(0.35, 1.3) : rnd(0.9, 2.2)) * (1 - this.hard * 0.45);
       const on = Math.random() < 0.62;
       this.snap = on ? [rnd(-0.5, 0.6), rnd(-0.7, 0.7), rnd(-1.5, 1.5)] : [0, 0, 0];
       if (on && this.g.visible && this.st !== 'wait' && Math.random() < 0.5)

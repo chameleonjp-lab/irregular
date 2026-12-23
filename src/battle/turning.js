@@ -1,7 +1,9 @@
 import { clamp, smooth, lerp } from '../actors/math.js';
 import { look, frameLook, keys } from '../core/input.js';
 import { sin, PI, abs, min, max, sign, FREE, snd, fx, st } from '../core/state.js';
-import { hint } from '../ui/caption.js';
+import { tx } from '../i18n/text.js';
+import { talking } from '../story/quips.js';
+import { cap, hint } from '../ui/caption.js';
 
 export function shove(big) {
   st.force = 1;
@@ -14,7 +16,17 @@ export function shove(big) {
 }
 // 1匹目を倒した後は、力が弱まる。大きく1回動かすたびに、1回ぶん振り返れる
 export const SPIN = 1.12;
+/** 抜け出せる間が過ぎた後に振り返ろうとした時の一言。ほかの台詞は切らず、終わるのを待つ */
+function barred() {
+  if (!st.noTurn || talking()) return;
+  if (st.t - st.noTurn < 3) {
+    cap(tx('me.noturn'), 1.8);
+    st.noAt = st.t;
+  }
+  st.noTurn = 0;
+}
 export function turning(dt) {
+  barred();
   frameLook.copy(look);
   look.set(0, 0);
   let dx = frameLook.x,
@@ -81,6 +93,7 @@ export function turning(dt) {
     if (over > 0.34 || (st.push = (st.push || 0) + dt) > 0.45) {
       st.push = 0;
       shove(false);
+      if ((st.stage === 'ten' || st.downed || st.fight) && st.t > st.noAt + 4) st.noTurn = st.t;
     }
   } else {
     st.push = 0;

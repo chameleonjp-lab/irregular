@@ -7,34 +7,45 @@ import { Boss } from './actors/boss.js';
 import { Mob } from './actors/mob.js';
 import { damage } from './battle/damage.js';
 import { ray } from './battle/gun.js';
-import { go } from './core/flow.js';
+import { go, rescue } from './core/flow.js';
 import { look, keys, cv } from './core/input.js';
 import { tick, frame, size } from './core/loop.js';
+import { Blood } from './render/blood.js';
 import { resetRecord } from './core/record.js';
 import { load } from './core/save.js';
 import { $, w, snd, st, game } from './core/state.js';
-import { tx, applyText, setLang } from './i18n/text.js';
+import { tx, applyText, langReady, setLang } from './i18n/text.js';
 import { wakeSrc, opening, logout } from './story/opening.js';
 import { resumeButton, toTitle, STAGE, startAt } from './story/start.js';
+import { heal } from './ui/glitch.js';
 import { coreUI } from './ui/hud.js';
 import { vid, pause } from './ui/pause.js';
 import { screen } from './ui/screen.js';
 
 applyText();
+rescue.fn = toTitle;
 $('#lang').onchange = async e => {
+  // 選ぶ欄に印が残ると、遊んでいる間のキー操作で言語が変わる。画面の位置も、端末の一覧でずれることがある
+  e.target.blur();
+  scrollTo(0, 0);
   await setLang(e.target.value);
+  heal();
   applyText();
   coreUI();
   if (st.scr === 'title') resumeButton();
 };
-$('#start').onclick = () => {
+$('#start').onclick = async () => {
   snd.unlock();
   vid.src = wakeSrc();
   vid.play().catch(() => {});
+  await langReady(); // 言語を変えた直後でも、前の言語のまま始めない
+  if (st.scr !== 'title') return;
   resetRecord();
-  go(opening);
+  go(() => opening());
 };
-$('#resume').onclick = () => {
+$('#resume').onclick = async () => {
+  snd.unlock();
+  await langReady();
   const q = load();
   if (!q) return;
   st.loop = q.loop;
@@ -46,11 +57,11 @@ $('#resume').onclick = () => {
   startAt(q.stage === 'escape' ? 'ten' : STAGE[q.stage] ? q.stage : 'wake');
 };
 $('#cont').onclick = () => {
-  st.loop = 2;
+  st.loop = 3;
   startAt('wake');
 };
 $('#retry').onclick = () => startAt(STAGE[st.stage] ? st.stage : 'wake');
-$('#toTitle1').onclick = $('#toTitle2').onclick = $('#toTitle3').onclick = toTitle;
+for (const n of [1, 2, 3, 4]) $('#toTitle' + n).onclick = toTitle;
 // 端末の決まりで、画面に触れるまで音は出せない。題名の画面で最初に触れた時に、曲を始める
 const firstTouch = async () => {
   await snd.unlock();
@@ -73,20 +84,30 @@ requestAnimationFrame(frame);
     await Promise.race([sp, new Promise(r => setTimeout(r, 12000))]);
     game.arms = new Arms(w);
     game.bits = new Bits(w);
+    game.gore = new Bits(w, 360, true);
+    game.blood = new Blood(w);
     size();
     for (const n of ['worker', 'crawler', 'riser']) {
       const m = new Mob(w, { worker: 'walk', crawler: 'drop', riser: 'rise' }[n], 0, -9);
       m.g.visible = true;
       game.mobs.push(m);
     }
+    const loop = st.loop;
+    st.loop = 2;
+    const bloody = new Boss(w); // 1000回目の、血にまみれた姿
+    st.loop = loop;
     game.boss = new Boss(w);
     game.boss.g.position.z = -8;
     game.arms.show(true, true);
     game.arms.pick.visible = true;
     w.place(2);
     w.setLights(() => 1);
+    game.blood.hall(8, true, 0); // 初めて出る時に止まらないよう、先に準備しておく
     w.r.compile(w.scene, w.cam);
     w.render();
+    // 材質は捨てずに持っておく。捨てると準備した分も消えて、本番で画面が止まる
+    bloody.aura.remove();
+    w.scene.remove(bloody.g, bloody.blob);
     game.ready = true;
     toTitle();
     p.hidden = true;

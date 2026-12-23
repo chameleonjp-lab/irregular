@@ -146,7 +146,10 @@ export function prep(gltf, edge, look) {
   root.traverse(o => {
     if (o.isMesh) {
       const part = look?.gore && o.material.name === 'teeth' ? { ...look, gore: 0 } : look,
-        cloth = o.material.name === 'cloth' && look?.gore ? { tone: 0xffffff, rot: look.rot * 0.75 } : null;
+        cloth =
+          o.material.name === 'cloth' && look?.gore
+            ? { tone: 0xffffff, rot: look.rot * 0.75, wet: (look.wet || 0) * 0.9 }
+            : null;
       o.material = patch(o.material.clone(), { edge, ...part, ...cloth });
       o.material.envMapIntensity = 0.5;
       o.frustumCulled = false;

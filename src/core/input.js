@@ -13,7 +13,6 @@ export let press = null;
 cv.addEventListener('pointerdown', e => {
   if (st.scr !== 'play') return;
   e.preventDefault();
-  game.tapped = st.t;
   st.touch = e.pointerType !== 'mouse';
   pickup();
   if (e.pointerType === 'mouse') {
@@ -60,6 +59,7 @@ export let goDown = 0;
 goB.addEventListener('pointerdown', e => {
   e.preventDefault();
   e.stopPropagation();
+  if (game.pass) return game.pass();
   try {
     goB.setPointerCapture(e.pointerId);
   } catch {}
@@ -78,6 +78,7 @@ export const goUp = () => {
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) goB.addEventListener(n, goUp);
 goB.addEventListener('click', e => {
   if (e.detail === 0) {
+    if (game.pass) return game.pass();
     st.auto = !st.auto;
     goB.classList.toggle('lock', st.auto);
   }
@@ -89,7 +90,7 @@ addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyE') pickup();
     if (e.code === 'KeyR') reload();
-    if (e.code === 'Enter') game.tapped = st.t;
+    if (game.pass && (e.code === 'KeyW' || e.code === 'ArrowUp')) game.pass();
   }
   if (e.code === 'Escape' || e.code === 'KeyP') st.scr === 'pause' ? unpause() : st.scr === 'play' && pause();
 });

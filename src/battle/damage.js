@@ -1,12 +1,14 @@
 import { clamp, lerp, rnd } from '../actors/math.js';
 import { wait, anim, go } from '../core/flow.js';
-import { count } from '../core/record.js';
+import { count, record } from '../core/record.js';
 import { save } from '../core/save.js';
 import { $, sin, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { killLine } from '../story/quips.js';
 import { label } from '../story/start.js';
-import { hint } from '../ui/caption.js';
+import { capOff, hint } from '../ui/caption.js';
+import { noise, noiseAt } from '../ui/crash.js';
+import { showDead } from '../ui/share.js';
 import { hearts, wound } from '../ui/hud.js';
 import { freeMouse } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
@@ -61,6 +63,9 @@ export function damage(n = 1, px = 0, mark = '', flip = false) {
   wound(mark, flip);
   if (st.hp <= 0) die();
 }
+const still = () => st.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** 倒れた画面の後ろで、エラーがゆっくり増減する */
+export const deadNoise = () => noise(st.t, 0.42 + 0.12 * sin(st.t * 0.9), still());
 export function die() {
   const stage = st.stage;
   count('deaths');
@@ -71,18 +76,32 @@ export function die() {
   go(async () => {
     st.canFire = st.canMove = st.canLook = false;
     snd.play('off', 0.6);
-    const y0 = st.eye;
+    const y0 = st.eye,
+      sink = $('#sink');
     st.gun = false;
-    await anim(1.1, k => {
-      st.eye = lerp(y0, 0.28, k * k);
-      st.roll = k * 1.1;
-      fx.fade = k * 0.75;
-      fx.mono = k;
+    capOff();
+    // ふちからエラーが押し寄せて、のみこまれる
+    noiseAt('#sink', 'ui.dead');
+    sink.style.setProperty('--r', '120%');
+    on('#sink');
+    snd.play('glitch', 0.9, { rate: 0.8 });
+    let beat = 0;
+    await anim(1.9, k => {
+      const f = min(1, k * 1.7);
+      st.eye = lerp(y0, 0.28, f * f);
+      st.roll = f * 1.1;
+      fx.mono = f * 0.6;
+      fx.glitch = still() ? 0.12 : 0.25 + 0.6 * k;
+      fx.fade = max(0, k - 0.6) * 1.9;
+      sink.style.setProperty('--r', `${120 - 155 * k * k}%`);
+      noise(st.t, 0.15 + 0.85 * k, still());
+      if (k > 0.3 + beat * 0.3 && beat < 2) snd.play(beat++ ? 'warp' : 'glitch', 0.7, { rate: 0.7 });
     });
     snd.silence(0.5);
     game.bmusic = false;
     freeMouse();
     $('#retry small').textContent = label(stage, st.cp);
+    showDead(record()).catch(console.error);
     screen('dead');
     st.stage = stage;
   });
