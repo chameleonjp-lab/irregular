@@ -1,0 +1,89 @@
+"""Run from the repository with Python 3.10+ and Playwright. No live site or X calls."""
+from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import unquote, urlsplit
+import mimetypes
+import os
+
+from playwright.sync_api import sync_playwright
+
+TESTS = Path(__file__).resolve().parent
+ROOT = TESTS.parent
+
+
+@contextmanager
+def game(browser, *, mobile=False, ui_only=False, fail='', webgl=True):
+    ctx = browser.new_context(locale='ja-JP', is_mobile=mobile, has_touch=mobile,
+                              viewport={'width': 390, 'height': 700}, service_workers='block')
+
+    def serve(route):
+        url = urlsplit(route.request.url)
+        if url.hostname != 'game.test' or not url.path.startswith('/irregular/'):
+            return route.fulfill(body='', content_type='text/css')
+        name = unquote(url.path[len('/irregular/'):]) or 'index.html'
+        if name == fail:
+            return route.fulfill(status=503, body='Unavailable')
+        if ui_only and name == 'src/boot.js':
+            return route.fulfill(body='', content_type='text/javascript')
+        path = (ROOT / name).resolve()
+        if not path.is_relative_to(ROOT) or not path.is_file():
+            return route.fulfill(status=404)
+        mime = mimetypes.guess_type(name)[0] or 'application/octet-stream'
+        route.fulfill(path=path, content_type=mime)
+
+    ctx.route('**/*', serve)
+    page = ctx.new_page()
+    page.set_default_timeout(120_000)
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    if not webgl:
+        page.add_init_script("""const get = HTMLCanvasElement.prototype.getContext;
+            HTMLCanvasElement.prototype.getContext = function(type, ...args) {
+              return type.startsWith('webgl') ? null : get.call(this, type, ...args);
+            };""")
+    try:
+        page.goto('https://game.test/irregular/', wait_until='domcontentloaded')
+        yield page
+        assert not errors, errors
+    finally:
+        ctx.close()
+
+
+def check(browser):
+    for options in [dict(webgl=False), dict(fail='src/actors/mob.js'), dict(fail='src/boot.js')]:
+        with game(browser, **options) as page:
+            page.locator('#loadProblem a').wait_for(state='visible')
+            assert not page.locator('#load').is_visible()
+            assert page.locator('#noWebGL').is_visible() == ('webgl' in options)
+    print('起動失敗時の案内 OK', flush=True)
+
+    for mobile in [True, False]:
+        with game(browser, mobile=mobile, ui_only=True) as page:
+            print(page.evaluate((TESTS / 'share.js').read_text(), mobile), flush=True)
+
+    with game(browser, mobile=True, ui_only=True) as page:
+        # タイトル文字の装飾だけを止め、位置計測の時刻に依存しないようにする。
+        page.add_style_tag(content='.gl::before, .gl::after { animation: none !important }')
+        for width, height in [(320, 568), (360, 640), (390, 844), (568, 320), (640, 360),
+                              (667, 331), (740, 360), (844, 390), (820, 1180), (1366, 768)]:
+            page.set_viewport_size(dict(width=width, height=height))
+            assert page.evaluate((TESTS / 'layout.js').read_text()) == 75
+    print('画面配置 750条件 OK', flush=True)
+
+    with game(browser) as page:
+        page.wait_for_function('!!window.__irregular')
+        page.evaluate('__irregular.st.manual = true')
+        page.wait_for_function("!document.querySelector('#start').disabled")
+        print(page.evaluate((TESTS / 'play.js').read_text()), flush=True)
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(
+            executable_path=os.getenv('CHROMIUM'),
+            args=['--disable-accelerated-2d-canvas', '--use-angle=swiftshader',
+                  '--enable-unsafe-swiftshader', '--autoplay-policy=user-gesture-required'])
+        try:
+            check(browser)
+        finally:
+            browser.close()
