@@ -1,7 +1,9 @@
 // 作品の外とつながる設定。置き場所や投稿の文を変える時は、ここだけ直す
+import { VER } from './versions.js';
+
 export const PAGE = 'https://chameleonjp.com/irregular/'; // 遊べるページ（index.html の og: の行も同じ場所に合わせる）
 export const FIRST = 999; // 最初に遊ぶ回が、何回目のゲームか
 export const HASHTAG = '#イレギュラー';
 
 /** 素材の場所。このファイルから見た位置で決めるので、作品のフォルダごと別の名前の場所に置いても動く */
-export const asset = p => new URL('../' + p, import.meta.url).href;
+export const asset = p => new URL('../' + p, import.meta.url).href.split('?')[0] + (VER[p] ? '?v=' + VER[p] : '');

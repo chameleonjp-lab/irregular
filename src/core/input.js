@@ -88,9 +88,9 @@ addEventListener('keydown', e => {
   keys.add(e.code);
   if (st.scr === 'play') {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
-    if (e.code === 'KeyE') pickup();
+    if (e.code === 'KeyE' || e.code === 'Space') pickup();
     if (e.code === 'KeyR') reload();
-    if (game.pass && (e.code === 'KeyW' || e.code === 'ArrowUp')) game.pass();
+    if (game.pass && /^(Space|KeyW|ArrowUp)$/.test(e.code)) game.pass();
   }
   if (e.code === 'Escape' || e.code === 'KeyP') st.scr === 'pause' ? unpause() : st.scr === 'play' && pause();
 });
@@ -103,7 +103,3 @@ export const letGo = () => {
   look.set(0, 0);
 };
 addEventListener('blur', letGo);
-addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('gesturestart', e => {
-  if (st.scr === 'play') e.preventDefault();
-});

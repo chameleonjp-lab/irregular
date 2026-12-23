@@ -1,4 +1,6 @@
 :root {
+  /* 1px の大きさ。スマホでは 1px のまま、iPad や PC では、画面の短い辺に合わせて文字とボタンを大きくする */
+  --px: clamp(1px, 0.168vmin, 2.6px);
   color-scheme: dark;
   --ink: #eef2ee;
   --sys: #9ff3ff;
@@ -10,6 +12,11 @@
   box-sizing: border-box;
   min-width: 0;
   -webkit-tap-highlight-color: transparent;
+  /* 端末の長押し（選択、虫めがね、メニュー、引きずり）を出さない。ほかは src/ui/touch.js で止める */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
 }
 html,
 body {
@@ -17,7 +24,7 @@ body {
   margin: 0;
   background: #050706;
   color: var(--ink);
-  font: 500 16px/1.7 var(--sans);
+  font: 500 calc(16 * var(--px))/1.7 var(--sans);
   overflow: hidden;
   overscroll-behavior: none;
   /* 改行は、文節の切れ目（src/i18n/phrase.js が入れる印）だけでする */
@@ -27,9 +34,7 @@ body {
 body {
   position: fixed;
   inset: 0;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
+  touch-action: none; /* 拡大も、画面ごとの移動もさせない */
 }
 #gl,
 #vid {
@@ -50,6 +55,12 @@ body {
 }
 #vid.on {
   opacity: 1;
+}
+/* PC では、動画を切り取らずに 16:9 のまま見せる。余った所は黒 */
+@media (hover: hover) and (pointer: fine) {
+  #vid {
+    object-fit: contain;
+  }
 }
 button {
   font: inherit;
@@ -75,9 +86,11 @@ input:focus-visible {
   flex-direction: column;
   justify-content: flex-end;
   align-items: flex-start;
-  gap: 14px;
-  padding: max(24px, env(safe-area-inset-top)) max(7vw, 24px) max(9vh, 28px, env(safe-area-inset-bottom));
+  gap: calc(14 * var(--px));
+  padding: max(calc(24 * var(--px)), env(safe-area-inset-top)) max(7vw, calc(24 * var(--px)))
+    max(9vh, calc(28 * var(--px)), env(safe-area-inset-bottom));
   overflow-y: auto;
+  touch-action: pan-y;
   z-index: 5;
 }
 [data-screen='title'] #title,
@@ -95,13 +108,13 @@ h2 {
   line-height: 1.05;
 }
 h1 {
-  font-size: clamp(44px, 11vw, 88px);
+  font-size: clamp(calc(44 * var(--px)), 11vw, calc(88 * var(--px)));
   text-shadow:
     0.045em 0 #ff3c2e99,
     -0.045em 0 #35e4ff88;
 }
 h2 {
-  font-size: clamp(36px, 9vw, 72px);
+  font-size: clamp(calc(36 * var(--px)), 9vw, calc(72 * var(--px)));
 }
 #title {
   background: linear-gradient(#0000 35%, #000b);
@@ -109,7 +122,7 @@ h2 {
 #over {
   align-items: center;
   justify-content: center;
-  gap: 30px;
+  gap: calc(30 * var(--px));
   text-align: center;
 }
 #over h2 {
@@ -124,23 +137,23 @@ h2 {
 }
 #pause {
   background: #050706d9;
-  justify-content: center;
+  justify-content: safe center;
 }
 #dead {
   background: radial-gradient(ellipse at 50% 50%, #0a0203f2 40%, #0a020399);
   align-items: center;
   justify-content: safe center;
-  gap: clamp(12px, 2.4vh, 22px);
+  gap: clamp(calc(12 * var(--px)), 2.4vh, calc(22 * var(--px)));
 }
 .btns {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: calc(14 * var(--px));
 }
 .btns button {
-  min-height: 58px;
-  padding: 9px 26px;
-  font-size: 18px;
+  min-height: calc(58 * var(--px));
+  padding: calc(9 * var(--px)) calc(26 * var(--px));
+  font-size: calc(18 * var(--px));
   line-height: 1.3;
   position: relative;
   text-align: left;
@@ -148,7 +161,7 @@ h2 {
 }
 .btns small {
   display: block;
-  font-size: 13px;
+  font-size: calc(13 * var(--px));
   font-weight: 500;
   opacity: 0.78;
 }
@@ -160,22 +173,22 @@ h2 {
 #title .btns button {
   background: #1b140cd9;
   color: #ffd9a0;
-  border-radius: 29px;
+  border-radius: 99em;
 }
 #title .btns .main {
   background: #ffcf8a;
   color: #2a1804;
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: calc(10 * var(--px));
   box-shadow: 0 0 46px #ff9d3a66;
   transition:
     box-shadow 0.5s,
     background 0.5s;
 }
 #title .main svg {
-  width: 22px;
-  height: 22px;
+  width: calc(22 * var(--px));
+  height: calc(22 * var(--px));
   fill: currentColor;
 }
 #title .main:active {
@@ -189,21 +202,21 @@ h2 {
 .sys .btns {
   flex-direction: column;
   align-items: stretch;
-  width: min(360px, 100%);
+  width: min(calc(360 * var(--px)), 100%);
 }
 .sys .btns button {
   font-family: var(--dot);
   font-weight: 400;
-  font-size: 20px;
+  font-size: calc(20 * var(--px));
   color: var(--sys);
   background: #06262be0;
-  padding: 10px 22px 10px 48px;
+  padding: calc(10 * var(--px)) calc(22 * var(--px)) calc(10 * var(--px)) calc(48 * var(--px));
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
 .sys .btns button::before {
   content: '';
   position: absolute;
-  left: 22px;
+  left: calc(22 * var(--px));
   top: 50%;
   translate: 0 -50%;
   border: 7px solid #0000;
@@ -242,7 +255,7 @@ h2 {
 .state {
   margin: 0;
   font-family: var(--dot);
-  font-size: 17px;
+  font-size: calc(17 * var(--px));
   color: var(--sys);
 }
 .state::after {
@@ -258,7 +271,7 @@ h2 {
 }
 #load {
   margin: 0;
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   line-height: 1.6;
   color: #c3cbc5;
   max-width: 34em;
@@ -266,31 +279,41 @@ h2 {
 }
 #load {
   font-family: var(--dot);
-  font-size: 16px;
+  font-size: calc(16 * var(--px));
+}
+#load i {
+  display: block;
+  height: 3px;
+  margin: 0.5em 0;
+  width: min(16em, 70vw);
+  background: linear-gradient(var(--sys), var(--sys)) 0 / var(--k, 0%) 100% no-repeat #9ff3ff2e;
+}
+#load small {
+  font-size: 0.82em;
 }
 .credit {
-  font-size: 12px;
+  font-size: calc(12 * var(--px));
   color: #9aa39d;
 }
 label {
   display: grid;
   gap: 4px;
-  width: min(340px, 100%);
+  width: min(calc(340 * var(--px)), 100%);
 }
 label.row {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 44px;
+  gap: calc(12 * var(--px));
+  min-height: calc(44 * var(--px));
 }
 input[type='range'] {
   width: 100%;
-  height: 44px;
+  height: calc(44 * var(--px));
   accent-color: var(--sys);
 }
 input[type='checkbox'] {
-  width: 24px;
-  height: 24px;
+  width: calc(24 * var(--px));
+  height: calc(24 * var(--px));
   accent-color: var(--sys);
 }
 
@@ -325,10 +348,10 @@ input[type='checkbox'] {
 #cross {
   left: 50%;
   top: 50%;
-  width: 34px;
-  height: 34px;
+  width: calc(34 * var(--px));
+  height: calc(34 * var(--px));
   margin: -17px;
-  --g: 7px;
+  --g: calc(7 * var(--px));
   background:
     linear-gradient(#fff, #fff) 50% 0/2px calc(50% - var(--g)) no-repeat,
     linear-gradient(#fff, #fff) 50% 100%/2px calc(50% - var(--g)) no-repeat,
@@ -370,14 +393,14 @@ input[type='checkbox'] {
   }
 }
 #hearts {
-  left: max(16px, env(safe-area-inset-left));
-  top: max(14px, env(safe-area-inset-top));
+  left: max(calc(16 * var(--px)), env(safe-area-inset-left));
+  top: max(calc(14 * var(--px)), env(safe-area-inset-top));
   display: flex;
   gap: 4px;
 }
 #hearts i {
-  width: 38px;
-  height: 34px;
+  width: calc(38 * var(--px));
+  height: calc(34 * var(--px));
   display: block;
 }
 #hearts svg {
@@ -474,59 +497,59 @@ input[type='checkbox'] {
 #save {
   left: 0;
   right: 0;
-  top: max(21%, 98px); /* 左上のミッションに重ねない */
+  top: max(21%, calc(98 * var(--px))); /* 左上のミッションに重ねない */
   text-align: center;
   font-family: var(--dot);
   color: #d8ffe6;
   text-shadow:
-    0 0 12px #000,
+    0 0 calc(12 * var(--px)) #000,
     0 1px 3px #000;
 }
 #save b {
   font-weight: 400;
-  font-size: 26px;
+  font-size: calc(26 * var(--px));
   display: block;
   line-height: 1.3;
   color: #8dffb8;
 }
 #save small {
-  font-size: 15px;
+  font-size: calc(15 * var(--px));
 }
 #save.on {
   animation: tg 0.5s steps(6);
 }
 #mission {
-  left: max(18px, env(safe-area-inset-left));
-  top: calc(max(14px, env(safe-area-inset-top)) + 52px);
+  left: max(calc(18 * var(--px)), env(safe-area-inset-left));
+  top: calc(max(calc(14 * var(--px)), env(safe-area-inset-top)) + calc(52 * var(--px)));
   font-family: var(--dot);
   color: var(--sys);
   display: grid;
   grid-template-columns: auto auto;
-  column-gap: 14px;
+  column-gap: calc(14 * var(--px));
   align-items: baseline;
   text-shadow:
-    0 0 10px #000,
+    0 0 calc(10 * var(--px)) #000,
     0 1px 3px #000;
 }
 #mission small {
   grid-column: 1/-1;
-  font-size: 13px;
+  font-size: calc(13 * var(--px));
   line-height: 1.2;
   color: #d6f8fd;
 }
 #mission b {
   font-weight: 400;
-  font-size: 18px;
+  font-size: calc(18 * var(--px));
 }
 #mission span {
-  font-size: 24px;
+  font-size: calc(24 * var(--px));
   color: #fff;
 }
 #toast {
   left: 0;
   right: 0;
   top: 27%;
-  padding: 14px 20px 18px;
+  padding: calc(14 * var(--px)) calc(20 * var(--px)) calc(18 * var(--px));
   text-align: center;
   font-family: var(--dot);
   color: #fff;
@@ -534,12 +557,12 @@ input[type='checkbox'] {
 }
 #toast small {
   display: block;
-  font-size: 15px;
+  font-size: calc(15 * var(--px));
   color: var(--sys);
 }
 #toast b {
   font-weight: 400;
-  font-size: clamp(24px, 6.6vw, 40px);
+  font-size: clamp(calc(24 * var(--px)), 6.6vw, calc(40 * var(--px)));
   line-height: 1.25;
   display: block;
 }
@@ -561,21 +584,21 @@ input[type='checkbox'] {
 #cores {
   left: 50%;
   translate: -50%;
-  top: max(66px, calc(env(safe-area-inset-top) + 56px));
+  top: max(calc(66 * var(--px)), calc(env(safe-area-inset-top) + calc(56 * var(--px))));
   display: flex;
-  gap: 6px;
-  width: min(420px, 88vw);
+  gap: calc(6 * var(--px));
+  width: min(calc(420 * var(--px)), 88vw);
 }
 #cores div {
   flex: 1;
   font-family: var(--dot);
-  font-size: 13px;
+  font-size: calc(13 * var(--px));
   text-align: center;
   text-shadow: 0 1px 3px #000;
 }
 #cores i {
   display: block;
-  height: 7px;
+  height: calc(7 * var(--px));
   background: #3a0f0a;
   margin-bottom: 2px;
 }
@@ -591,28 +614,28 @@ input[type='checkbox'] {
   text-decoration: line-through;
 }
 #ammo {
-  right: max(20px, env(safe-area-inset-right));
-  bottom: max(22px, env(safe-area-inset-bottom));
+  right: max(calc(20 * var(--px)), env(safe-area-inset-right));
+  bottom: max(calc(22 * var(--px)), env(safe-area-inset-bottom));
   font-family: var(--dot);
   text-shadow: 0 1px 4px #000;
 }
 #ammo b {
   font-weight: 400;
-  font-size: 38px;
+  font-size: calc(38 * var(--px));
   line-height: 1;
 }
 #ammo small {
-  font-size: 15px;
-  margin-left: 6px;
+  font-size: calc(15 * var(--px));
+  margin-left: calc(6 * var(--px));
   color: #cdd6d0;
 }
 .round {
-  left: max(18px, env(safe-area-inset-left));
-  bottom: max(22px, env(safe-area-inset-bottom));
-  width: 96px;
-  height: 100px;
+  left: max(calc(18 * var(--px)), env(safe-area-inset-left));
+  bottom: max(calc(22 * var(--px)), env(safe-area-inset-bottom));
+  width: calc(96 * var(--px));
+  height: calc(100 * var(--px));
   font-family: var(--dot);
-  font-size: 18px;
+  font-size: calc(18 * var(--px));
   line-height: 1.1;
   color: var(--sys) !important;
   background: #06262bc9 !important;
@@ -623,9 +646,19 @@ input[type='checkbox'] {
   gap: 3px;
   touch-action: none !important;
 }
+/* マウスで遊ぶ時だけ、押すキーを見せる（マウスは画面の中に隠れているので、ボタンは押せない） */
+.round kbd {
+  display: none;
+  font: inherit;
+  font-size: 0.68em;
+  opacity: 0.8;
+}
+.mouse .round kbd {
+  display: block;
+}
 .round svg {
-  width: 30px;
-  height: 28px;
+  width: calc(30 * var(--px));
+  height: calc(28 * var(--px));
   fill: none;
   stroke: currentColor;
   stroke-width: 3;
@@ -679,7 +712,7 @@ input[type='checkbox'] {
   transform: translate(0.13em, 0.05em);
 }
 #go.err.bad svg {
-  transform: translateX(5px) skewX(-18deg);
+  transform: translateX(calc(5 * var(--px))) skewX(-18deg);
 }
 @keyframes goerr {
   0%,
@@ -724,10 +757,10 @@ input[type='checkbox'] {
   }
 }
 .pill {
-  min-height: 50px;
-  padding: 8px 26px;
+  min-height: calc(50 * var(--px));
+  padding: calc(8 * var(--px)) calc(26 * var(--px));
   font-family: var(--dot);
-  font-size: 19px;
+  font-size: calc(19 * var(--px));
   background: #06262be6;
   color: var(--sys);
   clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
@@ -743,10 +776,10 @@ input[type='checkbox'] {
   }
 }
 #skip svg {
-  width: 20px;
-  height: 12px;
+  width: calc(20 * var(--px));
+  height: calc(12 * var(--px));
   fill: currentColor;
-  margin-left: 9px;
+  margin-left: calc(9 * var(--px));
 }
 #pick {
   left: 50%;
@@ -761,9 +794,9 @@ input[type='checkbox'] {
   max-width: 86vw;
   text-align: center;
   font-family: var(--dot);
-  font-size: 17px;
+  font-size: calc(17 * var(--px));
   line-height: 1.45;
-  padding: 5px 14px;
+  padding: calc(5 * var(--px)) calc(14 * var(--px));
   background: #050a0bbf;
   color: var(--sys);
 }
@@ -779,7 +812,7 @@ input[type='checkbox'] {
   padding: 0.2em 0.3em;
   text-align: center;
   font-weight: 700;
-  font-size: clamp(19px, 5.1vw, 25px);
+  font-size: clamp(calc(19 * var(--px)), 5.1vw, calc(25 * var(--px)));
   line-height: 1.5;
   text-wrap: balance;
   white-space: pre-line;
@@ -822,24 +855,31 @@ input[type='checkbox'] {
 #cap.waist p {
   top: var(--waist, 56%);
 }
+/* 999回目は、主人公の言葉をいちばん下から3行ぶん上に出す。敵の体力の印に重ねない */
+#cap.lift p:not(.sys) {
+  top: auto;
+  bottom: calc(max(calc(12 * var(--px)), env(safe-area-inset-bottom)) + 4.5em);
+  max-width: min(34em, 92vw);
+  translate: -50% 0;
+}
 /* 1000回目からは、主人公の言葉をいちばん下に出す。照準と敵に重ねない */
 #cap.low p {
   top: auto;
-  bottom: max(12px, env(safe-area-inset-bottom));
+  bottom: max(calc(12 * var(--px)), env(safe-area-inset-bottom));
   translate: -50% 0;
 }
 @media (max-aspect-ratio: 1/1) {
   [data-low] :is(.round, #ammo) {
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px);
+    bottom: calc(max(calc(12 * var(--px)), env(safe-area-inset-bottom)) + calc(84 * var(--px)));
   }
   [data-low] #hint {
     top: auto;
-    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 196px);
+    bottom: calc(max(calc(12 * var(--px)), env(safe-area-inset-bottom)) + calc(196 * var(--px)));
   }
 }
 @media (min-aspect-ratio: 1/1) {
   #cap.low p {
-    max-width: min(34em, 100vw - 260px);
+    max-width: min(34em, 100vw - calc(260 * var(--px)));
   }
 }
 [data-screen='over'] #cap p {
@@ -848,12 +888,12 @@ input[type='checkbox'] {
 /* 動画の間は、手に重ならないよう下に出す */
 [data-screen='video'] #cap p {
   top: auto;
-  bottom: max(9%, calc(env(safe-area-inset-bottom) + 24px));
+  bottom: max(9%, calc(env(safe-area-inset-bottom) + calc(24 * var(--px))));
   translate: -50% 0;
 }
 #cap p.breath {
   white-space: nowrap;
-  font-size: min(25px, 5.1vw); /* 息は1行で出す。小さい画面でもはみ出さない */
+  font-size: min(calc(25 * var(--px)), 5.1vw); /* 息は1行で出す。小さい画面でもはみ出さない */
 }
 #cap p.boss {
   --edge: #1c0304;
@@ -896,7 +936,7 @@ input[type='checkbox'] {
   color: var(--sys);
   font-family: var(--dot);
   font-weight: 400;
-  font-size: clamp(22px, 6vw, 32px);
+  font-size: clamp(calc(22 * var(--px)), 6vw, calc(32 * var(--px)));
   top: 50%;
 }
 #skip,
@@ -904,13 +944,13 @@ input[type='checkbox'] {
   position: absolute;
   z-index: 4;
   display: none;
-  top: max(14px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
+  top: max(calc(14 * var(--px)), env(safe-area-inset-top));
+  right: max(calc(14 * var(--px)), env(safe-area-inset-right));
 }
 #skip {
-  font-size: 16px;
-  min-height: 46px;
-  padding: 8px 18px;
+  font-size: calc(16 * var(--px));
+  min-height: calc(46 * var(--px));
+  padding: calc(8 * var(--px)) calc(18 * var(--px));
 }
 [data-screen='video']:not(.first) #skip,
 [data-skip] #skip {
@@ -920,12 +960,12 @@ input[type='checkbox'] {
 #mute {
   position: absolute;
   z-index: 6;
-  top: calc(max(14px, env(safe-area-inset-top)) + 56px);
-  right: max(14px, env(safe-area-inset-right));
+  top: calc(max(calc(14 * var(--px)), env(safe-area-inset-top)) + calc(56 * var(--px)));
+  right: max(calc(14 * var(--px)), env(safe-area-inset-right));
   max-width: min(17em, 52vw);
-  padding: 8px 12px;
+  padding: calc(8 * var(--px)) calc(12 * var(--px));
   font-family: var(--dot);
-  font-size: 14px;
+  font-size: calc(14 * var(--px));
   line-height: 1.45;
   color: #ffd9d4;
   background: #2a0a10e6;
@@ -937,37 +977,40 @@ input[type='checkbox'] {
   display: block;
 }
 #menu {
-  width: 48px;
-  height: 48px;
-  gap: 6px;
+  width: calc(48 * var(--px));
+  height: calc(48 * var(--px));
+  gap: calc(6 * var(--px));
   justify-content: center;
   align-items: center;
 }
 #menu i {
-  width: 5px;
-  height: 20px;
+  width: calc(5 * var(--px));
+  height: calc(20 * var(--px));
   background: #fff;
   box-shadow: 0 0 5px #000;
 }
 [data-screen='play']:not([data-skip]) #menu {
   display: flex;
 }
-@media (max-height: 480px) {
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #pips {
+    top: calc(50% - 46px); /* 低い画面では、印を照準の上に出して、字幕と重ねない */
+  }
   #cap p {
-    max-width: min(34em, 100vw - 236px);
-    font-size: 20px;
+    max-width: min(34em, 100vw - calc(236 * var(--px)));
+    font-size: calc(20 * var(--px));
   }
   #toast {
     top: 18%;
   }
   .round {
-    width: 80px;
-    height: 84px;
-    font-size: 15px;
+    width: calc(80 * var(--px));
+    height: calc(84 * var(--px));
+    font-size: calc(15 * var(--px));
   }
   .round svg {
-    width: 24px;
-    height: 20px;
+    width: calc(24 * var(--px));
+    height: calc(20 * var(--px));
   }
   .sys .btns {
     flex-direction: row;
@@ -978,10 +1021,10 @@ input[type='checkbox'] {
     top: 64%;
   }
   .screen {
-    gap: 8px;
+    gap: calc(8 * var(--px));
   }
   h1 {
-    font-size: 44px;
+    font-size: calc(44 * var(--px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -994,17 +1037,17 @@ input[type='checkbox'] {
 }
 @media (max-height: 620px) and (max-aspect-ratio: 1/1) {
   .round {
-    width: 76px;
-    height: 80px;
-    font-size: 15px;
+    width: calc(76 * var(--px));
+    height: calc(80 * var(--px));
+    font-size: calc(15 * var(--px));
   }
   #save {
-    top: 134px;
+    top: calc(134 * var(--px));
   }
 }
 @media (max-width: 420px) {
   #cores {
-    top: max(84px, calc(env(safe-area-inset-top) + 74px));
+    top: max(calc(84 * var(--px)), calc(env(safe-area-inset-top) + calc(74 * var(--px))));
   }
 }
 [data-screen='video'] #gl,
@@ -1015,15 +1058,15 @@ input[type='checkbox'] {
 /* 頭に何発当てたか */
 #pips {
   left: 50%;
-  top: calc(50% + 30px);
+  top: calc(50% + calc(30 * var(--px)));
   translate: -50% 0;
   display: flex;
-  gap: 5px;
+  gap: calc(5 * var(--px));
   transform: none;
 }
 #pips i {
-  width: 11px;
-  height: 11px;
+  width: calc(11 * var(--px));
+  height: calc(11 * var(--px));
   border: 2px solid #fff;
   box-shadow: 0 0 4px #000;
   rotate: 45deg;
@@ -1250,8 +1293,8 @@ input[type='checkbox'] {
   display: none;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(12px, 3vh, 26px);
-  padding: max(18px, env(safe-area-inset-top)) max(6vw, 20px);
+  gap: clamp(calc(12 * var(--px)), 3vh, calc(26 * var(--px)));
+  padding: max(calc(18 * var(--px)), env(safe-area-inset-top)) max(6vw, calc(20 * var(--px)));
   overflow: hidden;
   background: #070102;
   font-family: var(--dot);
@@ -1265,13 +1308,13 @@ input[type='checkbox'] {
   margin: 0;
   white-space: pre-line;
   line-height: 1.3;
-  font-size: clamp(22px, 6.1vw, 44px);
+  font-size: clamp(calc(22 * var(--px)), 6.1vw, calc(44 * var(--px)));
 }
 #crash p:empty {
   display: none;
 }
 #crash p:nth-of-type(1) {
-  font-size: clamp(44px, 14.2vw, 132px);
+  font-size: clamp(calc(44 * var(--px)), 14.2vw, calc(132 * var(--px)));
   line-height: 1.02;
   text-shadow:
     0.045em 0 #ff3c2e99,
@@ -1305,7 +1348,7 @@ input[type='checkbox'] {
   inset: 0;
   overflow: hidden;
   white-space: pre;
-  font-size: 13px;
+  font-size: calc(13 * var(--px));
   line-height: 1.42;
   color: #ff3a4566;
 }
@@ -1334,10 +1377,10 @@ input[type='checkbox'] {
   column-gap: 1.3em;
   white-space: nowrap;
   position: absolute;
-  left: max(6vw, 20px);
-  bottom: max(18px, env(safe-area-inset-bottom));
+  left: max(6vw, calc(20 * var(--px)));
+  bottom: max(calc(18 * var(--px)), env(safe-area-inset-bottom));
   margin: 0;
-  font: 400 clamp(13px, 3.5vw, 17px)/1.6 var(--dot);
+  font: 400 clamp(calc(13 * var(--px)), 3.5vw, calc(17 * var(--px)))/1.6 var(--dot);
   color: #ff8f88;
 }
 #crash::before,
@@ -1398,18 +1441,18 @@ input[type='checkbox'] {
 @media (max-height: 480px) {
   #crash {
     justify-content: flex-start;
-    gap: 8px;
+    gap: calc(8 * var(--px));
   }
   #crash p {
-    font-size: 24px;
+    font-size: calc(24 * var(--px));
   }
   #crash p:nth-of-type(1) {
-    font-size: 58px;
+    font-size: calc(58 * var(--px));
   }
   #crash pre {
     left: auto;
-    right: max(18px, env(safe-area-inset-right));
-    font-size: 13px;
+    right: max(calc(18 * var(--px)), env(safe-area-inset-right));
+    font-size: calc(13 * var(--px));
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1431,17 +1474,17 @@ input[type='checkbox'] {
 /* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
-  src: url(../assets/fonts/dot-zh-Hans.woff2) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hans.woff2?v=e3646154) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot TC';
-  src: url(../assets/fonts/dot-zh-Hant.woff2) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hant.woff2?v=879d8619) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot KR';
-  src: url(../assets/fonts/dot-ko.woff2) format('woff2');
+  src: url(../assets/fonts/dot-ko.woff2?v=c1f840a4) format('woff2');
   font-display: swap;
 }
 :root:lang(zh-Hans) {
@@ -1459,7 +1502,7 @@ input[type='checkbox'] {
 }
 @font-face {
   font-family: 'Irregular Dot RU';
-  src: url(../assets/fonts/dot-ru.woff2) format('woff2');
+  src: url(../assets/fonts/dot-ru.woff2?v=63bc26c0) format('woff2');
   font-display: swap;
 }
 :root:lang(ru) {
@@ -1467,24 +1510,24 @@ input[type='checkbox'] {
 }
 @media (min-height: 481px) {
   :root:lang(ru) #crash p:nth-of-type(1) {
-    font-size: clamp(38px, 12vw, 120px);
+    font-size: clamp(calc(38 * var(--px)), 12vw, calc(120 * var(--px)));
   }
 }
 @font-face {
   font-family: 'VT323 a';
-  src: url(../assets/fonts/vt323-vietnamese.woff2) format('woff2');
+  src: url(../assets/fonts/vt323-vietnamese.woff2?v=84b335a5) format('woff2');
   size-adjust: 128%;
   font-display: swap;
 }
 @font-face {
   font-family: 'VT323 b';
-  src: url(../assets/fonts/vt323-latin-ext.woff2) format('woff2');
+  src: url(../assets/fonts/vt323-latin-ext.woff2?v=4435f062) format('woff2');
   size-adjust: 128%;
   font-display: swap;
 }
 @font-face {
   font-family: 'VT323 c';
-  src: url(../assets/fonts/vt323-latin.woff2) format('woff2');
+  src: url(../assets/fonts/vt323-latin.woff2?v=8ddbebcc) format('woff2');
   size-adjust: 128%;
   font-display: swap;
 }
@@ -1503,7 +1546,7 @@ input[type='checkbox'] {
   line-height: 1.12 !important;
 }
 :root:lang(vi) h2 {
-  font-size: 34px;
+  font-size: calc(34 * var(--px));
 }
 /* 字の細い言語は、同じ幅に長い言葉が入る */
 :root:not(:lang(ja)):not(:lang(zh-Hans)):not(:lang(zh-Hant)):not(:lang(ko))
@@ -1514,7 +1557,7 @@ input[type='checkbox'] {
 /* 左上の Language。見えない選択欄を上に重ね、押すと端末の一覧が開く */
 #title {
   justify-content: flex-start;
-  padding-top: calc(max(14px, env(safe-area-inset-top)) + 58px);
+  padding-top: calc(max(calc(14 * var(--px)), env(safe-area-inset-top)) + calc(58 * var(--px)));
 }
 #title h1 {
   margin-top: auto;
@@ -1522,23 +1565,23 @@ input[type='checkbox'] {
 #title .lang {
   width: max-content;
   position: absolute;
-  top: max(14px, env(safe-area-inset-top));
-  left: max(7vw, 24px, env(safe-area-inset-left));
+  top: max(calc(14 * var(--px)), env(safe-area-inset-top));
+  left: max(7vw, calc(24 * var(--px)), env(safe-area-inset-left));
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 18px 0 13px;
+  gap: calc(8 * var(--px));
+  min-height: calc(44 * var(--px));
+  padding: 0 calc(18 * var(--px)) 0 calc(13 * var(--px));
   border-radius: 22px;
   background: #1b140cd9;
   color: #ffd9a0;
   font:
-    500 16px/1 system-ui,
+    500 calc(16 * var(--px))/1 system-ui,
     sans-serif;
 }
 .lang svg {
-  width: 22px;
-  height: 22px;
+  width: calc(22 * var(--px));
+  height: calc(22 * var(--px));
   fill: none;
   stroke: currentColor;
   stroke-width: 1.6;
@@ -1550,7 +1593,7 @@ input[type='checkbox'] {
   height: 100%;
   opacity: 0;
   cursor: pointer;
-  font-size: 16px;
+  font-size: calc(16 * var(--px));
 }
 .lang option {
   color: #111;
@@ -1593,17 +1636,17 @@ input[type='checkbox'] {
   background: repeating-linear-gradient(#0000 0 3px, #0005 3px 4px), #0b0203;
   align-items: center;
   justify-content: safe center;
-  gap: clamp(12px, 2.4vh, 22px);
+  gap: clamp(calc(12 * var(--px)), 2.4vh, calc(22 * var(--px)));
 }
 #dead h2,
 #end h2 {
   color: var(--red);
-  font-size: clamp(32px, 8.6vw, 60px);
+  font-size: clamp(calc(32 * var(--px)), 8.6vw, calc(60 * var(--px)));
   text-align: center;
 }
 #deadCard,
 #card {
-  width: min(100%, 760px, 96vh);
+  width: min(100%, calc(760 * var(--px)), 84vh);
   height: auto;
   aspect-ratio: 1200/630;
   flex: none;
@@ -1623,13 +1666,13 @@ input[type='checkbox'] {
   position: relative;
   display: flex;
   align-items: center;
-  min-height: 58px;
+  min-height: calc(58 * var(--px));
   text-decoration: none;
   line-height: 1.3;
 }
 .sys .btns a {
-  font: 400 20px/1.3 var(--dot);
-  padding: 10px 22px 10px 48px;
+  font: 400 calc(20 * var(--px))/1.3 var(--dot);
+  padding: calc(10 * var(--px)) calc(22 * var(--px)) calc(10 * var(--px)) calc(48 * var(--px));
   background: var(--sys);
   color: #03181b;
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
@@ -1637,7 +1680,7 @@ input[type='checkbox'] {
 .sys .btns a::before {
   content: '';
   position: absolute;
-  left: 22px;
+  left: calc(22 * var(--px));
   top: 50%;
   translate: 0 -50%;
   border: 7px solid #0000;
@@ -1645,7 +1688,7 @@ input[type='checkbox'] {
   animation: cur 1s steps(2) infinite;
 }
 #deadCard {
-  width: min(100%, 620px, 78vh);
+  width: min(100%, calc(620 * var(--px)), 62vh);
 }
 #dead .btns {
   justify-content: center;
@@ -1662,42 +1705,110 @@ input[type='checkbox'] {
 #end .note {
   margin: 0;
   text-align: center;
-  font-size: 15px;
+  font-size: calc(15 * var(--px));
 }
 #dead .note a,
 #end .note a {
   color: var(--sys);
 }
-@media (max-height: 480px) {
+/* 横長の画面（横にしたスマホと iPad、PC）は、左右に並べて、送らなくても全部見えるようにする */
+@media (min-aspect-ratio: 6/5) {
   #dead,
   #end {
     display: none;
-    grid-template: auto auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
-    align-content: center;
-    gap: 8px 22px;
+    grid-template: minmax(min-content, 1fr) auto auto minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr);
+    padding-block: max(calc(10 * var(--px)), env(safe-area-inset-bottom));
+    gap: calc(8 * var(--px)) calc(22 * var(--px));
+  }
+  #pause {
+    display: none;
+    grid-template: auto auto auto auto / minmax(0, 1fr) minmax(0, 1fr);
+    align-content: safe center;
+    gap: calc(6 * var(--px)) calc(40 * var(--px));
+    padding-block: max(calc(12 * var(--px)), env(safe-area-inset-bottom));
   }
   [data-screen='dead'] #dead,
-  [data-screen='end'] #end {
+  [data-screen='end'] #end,
+  [data-screen='pause'] #pause {
     display: grid;
   }
   #dead h2,
+  #end h2,
+  #pause h2 {
+    font-size: calc(30 * var(--px));
+  }
+  #dead h2,
   #end h2 {
-    font-size: 30px;
+    align-self: end;
+  }
+  #pause h2 {
+    grid-column: 1 / 3;
+  }
+  #pause .btns {
+    grid-area: 2 / 2 / 5 / 3;
+    align-self: center;
   }
   #deadCard,
   #card {
-    grid-row: 1 / 4;
+    width: min(100%, calc(760 * var(--px)));
+    grid-row: 1 / 5;
     align-self: center;
+    justify-self: end;
   }
   #dead .btns,
-  #end .btns {
+  #end .btns,
+  #pause .btns {
     flex-direction: column;
     flex-wrap: nowrap;
-    gap: 8px;
+    gap: calc(8 * var(--px));
+    width: min(100%, calc(380 * var(--px)));
+    justify-self: start;
   }
   #dead .btns > *,
-  #end .btns > * {
-    min-height: 46px;
+  #end .btns > *,
+  #pause .btns > * {
+    min-height: calc(46 * var(--px));
+  }
+  #dead h2,
+  #end h2,
+  #dead .note,
+  #end .note {
+    justify-self: start;
+    text-align: left;
+  }
+}
+/* Xのブラウザなど、上下のバーで低くなった縦の画面 */
+@media (max-height: 600px) and (max-aspect-ratio: 1/1) {
+  .sys.screen {
+    gap: 6px;
+    padding-block: max(8px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-bottom));
+  }
+  .sys.screen h2 {
+    font-size: 24px;
+  }
+  .sys .btns button,
+  .sys .btns a {
+    font-size: 17px;
+  }
+  #deadCard,
+  #card {
+    width: min(100%, 40vh * 1.9);
+  }
+  .sys .btns {
+    gap: 8px;
+  }
+  .sys .btns > * {
+    min-height: 44px;
+    padding-block: 4px;
+  }
+  #pause label:not(.row) {
+    gap: 0;
+  }
+  #pause input[type='range'] {
+    height: 34px;
+  }
+  #title {
+    padding-bottom: 12px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

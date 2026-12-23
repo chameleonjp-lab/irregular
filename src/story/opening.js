@@ -14,7 +14,9 @@ import { decode, clean } from '../ui/glitch.js';
 import { vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
 
-export const tall = () => (innerWidth < innerHeight ? '_tall.mp4' : '.mp4'),
+/** PC（マウス）は、いつも 16:9 の動画。スマホと iPad は、縦に持っている時だけ縦長の動画 */
+export const pc = () => matchMedia('(hover: hover) and (pointer: fine)').matches,
+  tall = () => (innerWidth < innerHeight && !pc() ? '_tall.mp4' : '.mp4'),
   wakeSrc = () => asset('assets/video/wake' + tall());
 export const sysSay = async () => {
   const h = snd.play('sys1', 1, { key: 1 });

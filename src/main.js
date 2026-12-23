@@ -1,6 +1,7 @@
 // 起動。ここから各ファイルを読み込む
 import './core/input.js';
 import './ui/pause.js';
+import './ui/touch.js';
 import { Arms } from './actors/arms.js';
 import { Bits } from './actors/bits.js';
 import { Boss } from './actors/boss.js';
@@ -48,7 +49,7 @@ $('#resume').onclick = async () => {
   await langReady();
   const q = load();
   if (!q) return;
-  st.loop = q.loop;
+  st.loop = q.loop || 1;
   st.cp = q.cp || 0;
   st.met = q.met;
   st.lost = q.lost || 0;
@@ -62,12 +63,6 @@ $('#cont').onclick = () => {
 };
 $('#retry').onclick = () => startAt(STAGE[st.stage] ? st.stage : 'wake');
 for (const n of [1, 2, 3, 4]) $('#toTitle' + n).onclick = toTitle;
-// 端末の決まりで、画面に触れるまで音は出せない。題名の画面で最初に触れた時に、曲を始める
-const firstTouch = async () => {
-  await snd.unlock();
-  if (st.scr === 'title') snd.music('title', 0.45, 2);
-};
-for (const e of ['pointerup', 'keydown']) addEventListener(e, firstTouch, { once: true });
 cv.addEventListener('webglcontextlost', e => {
   e.preventDefault();
   pause();
@@ -77,11 +72,11 @@ size();
 requestAnimationFrame(frame);
 (async () => {
   const p = $('#load'),
-    s = p.querySelector('span'),
-    sp = snd.prefetch();
+    wait = s => new Promise(r => setTimeout(r, s * 1000));
   try {
-    await w.load(k => (s.textContent = Math.round(k * 95)));
-    await Promise.race([sp, new Promise(r => setTimeout(r, 12000))]);
+    await Promise.race([snd.title, wait(3)]); // 絵より先に、題名の曲を届ける
+    await w.load();
+    await Promise.race([snd.early, wait(12)]);
     game.arms = new Arms(w);
     game.bits = new Bits(w);
     game.gore = new Bits(w, 360, true);
@@ -110,6 +105,7 @@ requestAnimationFrame(frame);
     w.scene.remove(bloody.g, bloody.blob);
     game.ready = true;
     toTitle();
+    window.loading?.end();
     p.hidden = true;
     $('#start').disabled = false;
   } catch (e) {
