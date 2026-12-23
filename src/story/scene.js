@@ -25,9 +25,16 @@ export function reset(s, keep) {
     game.boss.remove();
     game.boss = null;
   }
-  for (const o of game.orbs) w.scene.remove(o.m);
+  for (const o of game.orbs) {
+    w.scene.remove(o.m);
+    o.m.material.dispose(); // 弾の形状は全弾で共用
+  }
   game.orbs = [];
-  for (const d of decals) w.scene.remove(d);
+  for (const d of decals) {
+    w.scene.remove(d);
+    d.geometry.dispose();
+    d.material.dispose(); // 共用の弾痕テクスチャは再利用
+  }
   decals.length = 0;
   for (const k in fx) fx[k] = 0;
   snd.silence(0.1, keep);

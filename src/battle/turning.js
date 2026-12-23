@@ -75,6 +75,9 @@ export function turning(dt) {
     const a = abs(st.yaw);
     fx.glitch = max(fx.glitch * 0.86, 0.5 * smooth(0.75, SPIN, a));
     if (a > SPIN && !st.out) {
+      // キーリピートは入力側で無視する。次に振り返るには改めて押す。
+      keys.delete('ArrowLeft');
+      keys.delete('ArrowRight');
       st.turns++;
       hint('');
       st.spin = { t: 0, y: st.yaw, d: sign(st.yaw) };

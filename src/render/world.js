@@ -169,12 +169,17 @@ export const setU = (root, k, v) =>
 
 export class World {
   constructor(canvas) {
-    const r = (this.r = new THREE.WebGLRenderer({
-      canvas,
-      antialias: false,
-      powerPreference: 'high-performance',
-      alpha: false,
-    }));
+    try {
+      this.r = new THREE.WebGLRenderer({
+        canvas,
+        antialias: false,
+        powerPreference: 'high-performance',
+        alpha: false,
+      });
+    } catch (cause) {
+      throw new DOMException(String(cause), 'WebGLUnavailable');
+    }
+    const r = this.r;
     r.outputColorSpace = THREE.LinearSRGBColorSpace;
     r.toneMapping = THREE.NoToneMapping;
     r.setPixelRatio(1);

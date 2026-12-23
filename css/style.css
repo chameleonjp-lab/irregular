@@ -1065,6 +1065,11 @@ input[type='checkbox'] {
   background: #fff;
   box-shadow: 0 0 5px #000;
 }
+[data-screen='video'] #menu {
+  display: flex;
+  left: max(14px, env(safe-area-inset-left));
+  right: auto;
+}
 [data-screen='play']:not([data-skip]) #menu {
   display: flex;
 }
@@ -1935,7 +1940,23 @@ input[type='checkbox'] {
 /* 横向きのスマホのホーム。下のリンクは右下に置き、1画面に収める */
 @media (max-height: 420px) and (orientation: landscape) {
   #title {
-    gap: 10px;
+    gap: 6px;
+    padding-block: max(60px, calc(env(safe-area-inset-top) + 48px)) max(10px, env(safe-area-inset-bottom));
+  }
+  #title h1 {
+    font-size: clamp(38px, 14vh, 58px);
+  }
+  #title .btns button {
+    min-height: 46px;
+    padding: 4px 18px;
+  }
+  #title .credit {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+  .title-links a {
+    padding-inline: 0.6em;
+    font-size: 14px;
   }
   .title-links:not([hidden]) {
     position: absolute;
@@ -1944,6 +1965,54 @@ input[type='checkbox'] {
     width: auto;
   }
   #title:has(.title-links:not([hidden])) .credit {
-    max-width: calc(100% - 330px);
+    max-width: calc(100% - 290px);
+    min-height: 44px;
+  }
+}
+@media (max-height: 420px) and (min-aspect-ratio: 6/5) {
+  #dead,
+  #end,
+  #pause {
+    padding: max(8px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+      max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    gap: 6px 16px;
+  }
+  #dead,
+  #end {
+    grid-template: auto auto auto / minmax(0, 1fr) minmax(0, 1.1fr);
+    align-content: safe center;
+  }
+  #dead h2,
+  #end h2,
+  #pause h2 {
+    font-size: 22px;
+  }
+  #deadCard,
+  #card {
+    grid-area: 2 / 1;
+    width: min(100%, 93vh);
+    justify-self: start;
+  }
+  #dead .note,
+  #end .note {
+    grid-area: 3 / 1;
+    font-size: 14px;
+    line-height: 1.3;
+  }
+  #dead .btns,
+  #end .btns {
+    grid-area: 1 / 2 / 4 / 3;
+    align-self: center;
+  }
+  :is(#dead, #end, #pause) .btns > * {
+    min-height: 44px;
+    padding-block: 6px;
+    font-size: 17px;
+  }
+  #pause label:not(.row) {
+    gap: 0;
+  }
+  #pause input[type='range'] {
+    height: 34px;
   }
 }

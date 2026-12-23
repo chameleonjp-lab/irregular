@@ -1288,6 +1288,12 @@ export class Mob extends Actor {
     super.remove();
     if (this.hole) {
       this.w.scene.remove(this.hole);
+      const materials = new Set();
+      for (const part of this.hole.children) {
+        part.geometry.dispose();
+        materials.add(part.material);
+      }
+      for (const material of materials) material.dispose();
     }
   }
 }

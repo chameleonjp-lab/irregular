@@ -68,8 +68,14 @@ export function damageScreen(c, n = 16, keep = []) {
 const picture = src =>
   new Promise(ok => {
     const i = new Image();
-    i.onload = () => ok(i);
-    i.onerror = () => ok(null);
+    const finish = value => {
+      clearTimeout(timer);
+      i.onload = i.onerror = null;
+      ok(value);
+    };
+    const timer = setTimeout(() => finish(null), 3500);
+    i.onload = () => finish(i);
+    i.onerror = () => finish(null);
     i.src = src;
   });
 /** 背景と書体をそろえる。書体が届かない時は、待ち続けずに端末の書体で描く */

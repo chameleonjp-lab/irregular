@@ -11,7 +11,7 @@ export const ptr = new Map(),
   cv = $('#gl');
 export let press = null;
 cv.addEventListener('pointerdown', e => {
-  if (st.scr !== 'play') return;
+  if (st.scr !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
   e.preventDefault();
   st.touch = e.pointerType !== 'mouse';
   pickup();
@@ -55,11 +55,14 @@ export const release = e => {
 };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, release);
 export const goB = $('#go');
-export let goDown = 0;
+let goDown = 0,
+  goPointer = null;
 goB.addEventListener('pointerdown', e => {
   e.preventDefault();
   e.stopPropagation();
+  if (goPointer !== null || e.button !== 0 || st.scr !== 'play') return;
   if (game.pass) return game.pass();
+  goPointer = e.pointerId;
   try {
     goB.setPointerCapture(e.pointerId);
   } catch {}
@@ -68,12 +71,13 @@ goB.addEventListener('pointerdown', e => {
   goB.classList.add('held');
   keys.add('go');
 });
-export const goUp = () => {
-  if (!keys.delete('go')) return;
+const goUp = e => {
+  if (goPointer !== e.pointerId) return;
+  goPointer = null;
+  keys.delete('go');
   goB.classList.remove('held');
-  if (performance.now() - goDown < 230 && st.auto !== null) st.auto = true;
-  else st.auto = false;
-  goB.classList.toggle('lock', !!st.auto);
+  st.auto = e.type === 'pointerup' && performance.now() - goDown < 230 && st.auto !== null;
+  goB.classList.toggle('lock', st.auto);
 };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) goB.addEventListener(n, goUp);
 goB.addEventListener('click', e => {
@@ -92,12 +96,16 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyR') reload();
     if (game.pass && /^(Space|KeyW|ArrowUp)$/.test(e.code)) game.pass();
   }
-  if (e.code === 'Escape' || e.code === 'KeyP') st.scr === 'pause' ? unpause() : st.scr === 'play' && pause();
+  if (e.code === 'Escape' || e.code === 'KeyP') {
+    if (st.scr === 'pause') unpause();
+    else pause(); // play / video のみ
+  }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 export const letGo = () => {
   press = null;
   keys.clear();
+  goPointer = null;
   goB.classList.remove('held', 'lock');
   st.auto = false;
   look.set(0, 0);

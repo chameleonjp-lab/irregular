@@ -12,9 +12,8 @@ import { go, rescue } from './core/flow.js';
 import { look, keys, cv } from './core/input.js';
 import { tick, frame, size } from './core/loop.js';
 import { Blood } from './render/blood.js';
-import { resetRecord } from './core/record.js';
-import { load } from './core/save.js';
-import { $, w, snd, st, game } from './core/state.js';
+import { readRecord, resetRecord } from './core/record.js';
+import { $, KEY, w, snd, st, game } from './core/state.js';
 import { tx, applyText, langReady, setLang } from './i18n/text.js';
 import { wakeSrc, opening, logout } from './story/opening.js';
 import { resumeButton, toTitle, STAGE, startAt } from './story/start.js';
@@ -41,7 +40,12 @@ $('#start').onclick = async () => {
   vid.play().catch(() => {});
   await langReady(); // 言語を変えた直後でも、前の言語のまま始めない
   if (st.scr !== 'title') return;
+  // 動画の途中で中断しても、以前の進行と新しい成績が混ざらないようにする。
+  try {
+    localStorage.removeItem(KEY);
+  } catch {}
   resetRecord();
+  $('#resume').hidden = $('#resumeLost').hidden = true;
   go(() => {
     $('.title-links').hidden = false; // 次にホームへ戻った時から出す
     return opening();
@@ -50,16 +54,18 @@ $('#start').onclick = async () => {
 $('#resume').onclick = async () => {
   snd.unlock();
   await langReady();
-  const q = load();
+  if (st.scr !== 'title') return;
+  const q = resumeButton();
   if (!q) return;
-  st.loop = q.loop || 1;
-  st.cp = q.cp || 0;
+  readRecord();
+  st.loop = q.loop;
+  st.cp = q.cp;
   st.met = q.met;
-  st.lost = q.lost || 0;
+  st.lost = q.lost;
   st.mem = q.mem;
   st.torn = q.torn;
-  st.said = q.said || {};
-  startAt(q.stage === 'escape' ? 'ten' : STAGE[q.stage] ? q.stage : 'wake');
+  st.said = q.said;
+  startAt(q.stage);
 };
 $('#cont').onclick = () => {
   st.loop = 3;
@@ -125,8 +131,7 @@ requestAnimationFrame(frame);
     p.hidden = true;
     $('#start').disabled = $('#resume').disabled = false;
   } catch (e) {
-    console.error(e);
-    p.textContent = tx('ui.failed');
+    window.loading.fail(e);
   }
 })();
 window.__irregular = {

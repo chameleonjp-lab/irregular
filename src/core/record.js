@@ -1,10 +1,16 @@
 // 成績。やられた回数、攻撃を受けた回数、撃った数と当たった数。「開始」から脱出までを通して数える
 const KEY = 'irregular.rec',
   ZERO = { deaths: 0, hurt: 0, shots: 0, hits: 0 };
-let rec = { ...ZERO };
-try {
-  rec = { ...ZERO, ...JSON.parse(localStorage.getItem(KEY)) };
-} catch {}
+let rec;
+export function readRecord() {
+  rec = { ...ZERO };
+  try {
+    const saved = JSON.parse(localStorage.getItem(KEY));
+    for (const k in rec) if (Number.isSafeInteger(saved?.[k]) && saved[k] >= 0) rec[k] = saved[k];
+    rec.hits = Math.min(rec.hits, rec.shots);
+  } catch {}
+}
+readRecord();
 const keep = () => {
   try {
     localStorage.setItem(KEY, JSON.stringify(rec));
