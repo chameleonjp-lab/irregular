@@ -141,6 +141,11 @@ export class Audio {
       addEventListener(e, () => this.touch(), { capture: true, passive: true });
     for (const e of ['focus', 'pageshow']) addEventListener(e, () => this.check());
   }
+  /** その曲が、いま本当に鳴っているか（出口が動いていて、曲の時計も進んでいる） */
+  heard(n) {
+    const h = this.loops[n];
+    return !!h && h.c === this.c && this.c.state === 'running' && this.pos(h) > 0.15;
+  }
   setVol(v) {
     this.vol = v;
     if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.03);

@@ -125,6 +125,7 @@ export default {
   'ui.title': 'ANOMALIA',
   'ui.loading': 'Caricamento',
   'ui.tap': 'Tocca lo schermo per avviare la musica',
+  'ui.tap.pc': 'Fai clic per avviare la musica',
   'ui.failed': 'Caricamento non riuscito. Controlla la connessione e riapri la pagina.',
   'ui.start': 'Inizia',
   'ui.resume': 'Torna al sogno',

@@ -123,6 +123,7 @@ export default {
   'ui.title': 'ANOMALİ',
   'ui.loading': 'Yükleniyor',
   'ui.tap': 'Müziği başlatmak için ekrana dokun',
+  'ui.tap.pc': 'Müziği başlatmak için tıkla',
   'ui.failed': 'Yüklenemedi. Bağlantını kontrol edip sayfayı yeniden aç.',
   'ui.start': 'Başla',
   'ui.resume': 'Rüyaya dön',
