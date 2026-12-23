@@ -56,6 +56,12 @@ body {
 #vid.on {
   opacity: 1;
 }
+/* PC では、動画を切り取らずに 16:9 のまま見せる。余った所は黒 */
+@media (hover: hover) and (pointer: fine) {
+  #vid {
+    object-fit: contain;
+  }
+}
 button {
   font: inherit;
   color: inherit;
@@ -987,6 +993,9 @@ input[type='checkbox'] {
   display: flex;
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  #pips {
+    top: calc(50% - 46px); /* 低い画面では、印を照準の上に出して、字幕と重ねない */
+  }
   #cap p {
     max-width: min(34em, 100vw - calc(236 * var(--px)));
     font-size: calc(20 * var(--px));

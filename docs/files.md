@@ -21,6 +21,7 @@
 | 廊下、光、画面の仕上げ | `src/render/world.js` |
 | 曲と効果音を鳴らす、止まった音を戻す、音を読む順番 | `src/core/audio.js` |
 | 読み込みの順番と % | `index.html` の `loading`、`src/boot.js`（題名の曲）、`src/core/net.js`、`src/main.js` |
+| 始まりの動画。PCはいつも16:9、スマホとiPadは持っている向きに合わせる | `assets/video/`、`src/story/opening.js` の `tall` |
 | 長押しや拡大など、端末の操作を止める | `src/ui/touch.js` |
 | 画面の大きさに合わせた文字とボタン | `css/style.css` の `--px`（1px の大きさ）と `@media` |
 
