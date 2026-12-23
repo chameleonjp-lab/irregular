@@ -40,11 +40,14 @@ export function tickWaits() {
     }
   }
 }
+/** 思わぬエラーで話が止まった時に呼ぶ。main.js が、題名の画面へ戻る処理を入れる（進み具合は残る） */
+export const rescue = { fn: null };
 export const go = fn => {
   st.run++;
   fn().catch(e => {
     if (!(e instanceof Stop)) {
       console.error(e);
+      rescue.fn?.();
     }
   });
 };

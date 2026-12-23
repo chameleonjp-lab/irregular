@@ -5,7 +5,7 @@ import { $, min, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { capP, cap, say, bossSay } from '../ui/caption.js';
 
-/** 2周目。ミッションの文字を見た瞬間に、ボスとの会話がよみがえる */
+/** バグが見つかった後のゲーム。ミッションの文字を見た瞬間に、ボスとの会話がよみがえる */
 export async function flashback() {
   const pos = { s: st.s, dark: st.dark },
     keep = st.safe,

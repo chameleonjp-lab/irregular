@@ -72,32 +72,35 @@ const picture = src =>
     i.onerror = () => ok(null);
     i.src = src;
   });
-/** d: { deaths, hurt, accuracy, no } */
-export async function drawCard(d) {
+/** 背景と書体をそろえる。書体が届かない時は、待ち続けずに端末の書体で描く */
+async function base(text, tone, alpha) {
   const cv = document.createElement('canvas');
   cv.width = W;
   cv.height = H;
   const c = cv.getContext('2d'),
-    title = tx('ui.title'),
-    labels = [tx('end.deaths'), tx('end.hurt'), tx('end.accuracy')],
-    values = [d.deaths, d.hurt, d.accuracy === null ? '--' : d.accuracy];
-  const [bg] = await Promise.all([
-    picture('assets/images/card-bg.jpg'),
-    document.fonts?.load(`40px ${family('--dot')}`, title + labels.join('') + tx('end.real')).catch(() => {}),
-  ]);
+    [bg] = await Promise.all([
+      picture('assets/images/card-bg.jpg'),
+      Promise.race([
+        document.fonts?.load(`40px ${family('--dot')}`, text).catch(() => {}),
+        new Promise(ok => setTimeout(ok, 4000)),
+      ]),
+    ]);
   c.fillStyle = '#0a0203';
   c.fillRect(0, 0, W, H);
   if (bg) {
-    c.globalAlpha = 0.6;
+    c.globalAlpha = alpha;
     c.drawImage(bg, 0, 0, W, H);
     c.globalAlpha = 1;
     c.globalCompositeOperation = 'multiply';
-    c.fillStyle = '#d8323a';
+    c.fillStyle = tone;
     c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'source-over';
   }
-  // 後ろに重なる、開きすぎたエラーの窓
-  for (let i = 0; i < 9; i++) {
+  return [cv, c];
+}
+/** 開きすぎたエラーの窓 */
+function windows(c, n, text, k) {
+  for (let i = 0; i < n; i++) {
     const x = rnd(-90, 1050),
       y = rnd(-30, 560);
     c.fillStyle = '#120405e8';
@@ -106,8 +109,55 @@ export async function drawCard(d) {
     c.fillRect(x, y, 270, 24);
     c.strokeStyle = '#ff3b4577';
     c.strokeRect(x + 0.5, y + 0.5, 270, 92);
-    write(c, mangle(title, 0.5), x + 14, y + 66, 240, 26, '#ff6a6a');
+    write(c, mangle(text, k), x + 14, y + 66, 240, 26, '#ff6a6a');
   }
+}
+/** 倒れた時の画像。エラーに埋もれて、死亡回数しか読めない。d: { deaths } */
+export async function drawDead(d) {
+  const title = tx('ui.title'),
+    last = tx('dead.card'),
+    label = tx('end.deaths'),
+    other = [tx('end.hurt'), tx('end.accuracy')],
+    [cv, c] = await base(title + last + label + other.join(''), '#b01f28', 0.5);
+  windows(c, 26, title, 0.75);
+  // 読めなくなった、ほかの成績
+  other.forEach((l, i) => {
+    const y = 170 + i * 150;
+    c.fillStyle = '#0b0204ee';
+    c.fillRect(760, y, 386, 130);
+    c.fillStyle = '#8c1820';
+    c.fillRect(760, y, 386, 38);
+    write(c, mangle(l, 0.85), 776, y + 29, 350, 26, '#190305');
+    brokenText(c, mangle('0000', 1), 780, y + 112, 340, 70, { color: '#a5383d', tear: 0.7, jump: 0.7, shift: 0.09 });
+  });
+  damageScreen(c, 60);
+  c.fillStyle = '#0b0204f2';
+  c.fillRect(54, 150, 640, 320);
+  c.fillStyle = RED;
+  c.fillRect(54, 150, 640, 62);
+  write(c, label, 76, 194, 590, 40, '#190305');
+  brokenText(c, String(d.deaths), 84, 436, 580, 230, { color: INK, tear: 0.14, shift: 0.03, jump: 0.07 });
+  brokenText(c, title, 54, 116, 700, 84, { tear: 0.5, jump: 0.4 });
+  // 数字と最後の言葉だけを残して、もう1度くずす
+  damageScreen(c, 34, [
+    [150, 474],
+    [500, 610],
+  ]);
+  // いちばん下の左に、最後の言葉
+  c.fillStyle = '#0b0204d9';
+  c.fillRect(0, 506, W, 124);
+  brokenText(c, last, 54, 590, 800, 66, { color: CYAN, tear: 0.14, shift: 0.035, jump: 0.14 });
+  write(c, PAGE.replace(/^https:\/\/|\/$/g, ''), W - 36, 612, 280, 22, '#ffc9c4', '--dot', 'right');
+  return cv;
+}
+/** クリアした時の成績。d: { deaths, hurt, accuracy, no } */
+export async function drawCard(d) {
+  const title = tx('ui.title'),
+    labels = [tx('end.deaths'), tx('end.hurt'), tx('end.accuracy')],
+    values = [d.deaths, d.hurt, d.accuracy === null ? '--' : d.accuracy],
+    [cv, c] = await base(title + labels.join('') + tx('end.real'), '#d8323a', 0.6);
+  // 後ろに重なる、開きすぎたエラーの窓
+  windows(c, 9, title, 0.5);
   brokenText(c, title, 54, 138, 800, wide() ? 104 : 112, { tear: 0.24, jump: 0.2 });
   write(c, `${tx('log.subject')} ${String(d.no).padStart(6, '0')}`, W - 54, 82, 260, 30, '#ff9b95', '--dot', 'right');
   write(c, tx('end.title'), W - 54, 126, 380, 30, RED, '--dot', 'right');

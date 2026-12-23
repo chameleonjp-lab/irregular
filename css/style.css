@@ -122,10 +122,15 @@ h2 {
 #over.ready .btns {
   visibility: visible;
 }
-#dead,
 #pause {
   background: #050706d9;
   justify-content: center;
+}
+#dead {
+  background: radial-gradient(ellipse at 50% 50%, #0a0203f2 40%, #0a020399);
+  align-items: center;
+  justify-content: safe center;
+  gap: clamp(12px, 2.4vh, 22px);
 }
 .btns {
   display: flex;
@@ -469,7 +474,7 @@ input[type='checkbox'] {
 #save {
   left: 0;
   right: 0;
-  top: 21%;
+  top: max(21%, 98px); /* 左上のミッションに重ねない */
   text-align: center;
   font-family: var(--dot);
   color: #d8ffe6;
@@ -492,7 +497,7 @@ input[type='checkbox'] {
 }
 #mission {
   left: max(18px, env(safe-area-inset-left));
-  top: calc(max(14px, env(safe-area-inset-top)) + 44px);
+  top: calc(max(14px, env(safe-area-inset-top)) + 52px);
   font-family: var(--dot);
   color: var(--sys);
   display: grid;
@@ -625,8 +630,13 @@ input[type='checkbox'] {
   stroke: currentColor;
   stroke-width: 3;
 }
-.round.held,
-.round.lock {
+/* いつも出しておく間（1000回目）に、いまは進めないことを示す */
+.round.off {
+  color: #7fa6ac !important;
+  background: #06161999 !important;
+}
+.round.held:not(.off),
+.round.lock:not(.off) {
   background: var(--sys) !important;
   color: #03181b !important;
 }
@@ -690,7 +700,7 @@ input[type='checkbox'] {
   position: absolute;
   left: 50%;
   translate: -50% -50%;
-  top: 56%; /* 画面の真ん中。照準と敵の頭には重ならない高さ */
+  top: calc(56% + 1.5em); /* 画面の真ん中から1行ぶん下。照準と敵の頭には重ならない高さ */
   width: max-content;
   max-width: min(34em, 92vw);
   margin: 0;
@@ -740,6 +750,26 @@ input[type='checkbox'] {
 #cap.waist p {
   top: var(--waist, 56%);
 }
+/* 2匹目からは、主人公の言葉をいちばん下に出す。照準と敵に重ねない */
+#cap.low p {
+  top: auto;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  translate: -50% 0;
+}
+@media (max-aspect-ratio: 1/1) {
+  [data-low] :is(.round, #ammo) {
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px);
+  }
+  [data-low] #hint {
+    top: auto;
+    bottom: calc(max(12px, env(safe-area-inset-bottom)) + 196px);
+  }
+}
+@media (min-aspect-ratio: 1/1) {
+  #cap.low p {
+    max-width: min(34em, 100vw - 260px);
+  }
+}
 [data-screen='over'] #cap p {
   top: 50%;
 }
@@ -751,10 +781,44 @@ input[type='checkbox'] {
 }
 #cap p.breath {
   white-space: nowrap;
+  font-size: min(25px, 5.1vw); /* 息は1行で出す。小さい画面でもはみ出さない */
 }
 #cap p.boss {
   --edge: #1c0304;
   color: #ffc4b8;
+}
+/* 999回目、1000回目。話の鍵なので、大きく赤く出す */
+#cap p em {
+  display: inline-block;
+  margin: 0 0.08em;
+  font-style: normal;
+  font-size: 1.24em;
+  line-height: 1;
+  white-space: nowrap;
+  color: #ff5a5f;
+  animation:
+    stamp 0.32s ease-out both,
+    pulse 1.5s 0.32s ease-in-out infinite;
+}
+/* 字幕の行からはみ出さない強さにとどめる */
+@keyframes stamp {
+  0% {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+@keyframes pulse {
+  0%,
+  100% {
+    filter: drop-shadow(0 0 0.1em #ff1f2e66);
+  }
+  50% {
+    filter: drop-shadow(0 0 0.24em #ff1f2ecc);
+  }
 }
 #cap p.sys {
   color: var(--sys);
@@ -836,6 +900,16 @@ input[type='checkbox'] {
     animation: none !important;
   }
 }
+@media (max-height: 620px) and (max-aspect-ratio: 1/1) {
+  .round {
+    width: 76px;
+    height: 80px;
+    font-size: 15px;
+  }
+  #save {
+    top: 134px;
+  }
+}
 @media (max-width: 420px) {
   #cores {
     top: max(84px, calc(env(safe-area-inset-top) + 74px));
@@ -891,6 +965,28 @@ input[type='checkbox'] {
   transform-box: fill-box;
   transform-origin: 50% 0;
   animation: claw 0.16s ease-out;
+}
+/* 1000回目から: 傷は赤黒く、血が垂れて、ゆっくり消える */
+#wound.wet {
+  animation-duration: 1.7s;
+}
+#wound.wet svg {
+  fill: #45060b;
+  filter: drop-shadow(0 0 4px #1a0204);
+}
+#wound.wet .drip {
+  fill: #2c0307;
+  filter: none;
+  transform: none;
+}
+#wound.wet .drip path {
+  transform-origin: 50% 0;
+  animation: drip 1s cubic-bezier(0.2, 0.7, 0.4, 1) both;
+}
+@keyframes drip {
+  0% {
+    transform: scaleY(0.04);
+  }
 }
 @keyframes claw {
   0% {
@@ -1037,6 +1133,23 @@ input[type='checkbox'] {
     0 50%
   );
 }
+/* 倒れた時: ふちからエラーが押し寄せて、画面をのみこむ */
+#sink {
+  --r: 120%;
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0a0203e0;
+  font-family: var(--dot);
+  color: #ff4a45;
+  mask-image: radial-gradient(ellipse at 50% 46%, #0000 var(--r), #000 calc(var(--r) + 26%));
+}
+#sink.on {
+  display: block;
+}
 /* 警報: 落ちかけた機械の画面 */
 #crash {
   position: absolute;
@@ -1094,7 +1207,7 @@ input[type='checkbox'] {
   position: absolute;
   inset: 0;
 }
-#crash .dump {
+:is(#crash, #sink) .dump {
   position: absolute;
   z-index: -2;
   inset: 0;
@@ -1104,17 +1217,17 @@ input[type='checkbox'] {
   line-height: 1.42;
   color: #ff3a4566;
 }
-#crash .dump .hot {
+:is(#crash, #sink) .dump .hot {
   color: #1a0205;
   background: #ff3a4588;
 }
-#crash .blk {
+:is(#crash, #sink) .blk {
   position: absolute;
   z-index: 2;
   background: var(--c);
   mix-blend-mode: difference;
 }
-#crash .blk.bars {
+:is(#crash, #sink) .blk.bars {
   background: repeating-linear-gradient(90deg, var(--c) 0 6px, #0000 6px 15px, #fff 15px 17px, #0000 17px 41px);
 }
 #crash .gl::before {
@@ -1357,24 +1470,24 @@ input[type='checkbox'] {
 }
 
 /* 警報の写し */
-#crash .ghost,
-#crash .win {
+:is(#crash, #sink) .ghost,
+:is(#crash, #sink) .win {
   position: absolute;
   white-space: nowrap;
   line-height: 1.2;
   pointer-events: none;
 }
-#crash .ghost {
+:is(#crash, #sink) .ghost {
   z-index: -1;
 }
-#crash .win {
+:is(#crash, #sink) .win {
   z-index: 1;
   padding: 0 0.8em 0.5em;
   color: #ff8f88;
   background: #1a0406;
   border: 1px solid #ff3b45;
 }
-#crash .win b {
+:is(#crash, #sink) .win b {
   display: block;
   margin: 0 -0.8em 0.35em;
   padding: 0.1em 0.6em;
@@ -1390,11 +1503,13 @@ input[type='checkbox'] {
   justify-content: safe center;
   gap: clamp(12px, 2.4vh, 22px);
 }
+#dead h2,
 #end h2 {
   color: var(--red);
   font-size: clamp(32px, 8.6vw, 60px);
   text-align: center;
 }
+#deadCard,
 #card {
   width: min(100%, 760px, 96vh);
   height: auto;
@@ -1437,36 +1552,58 @@ input[type='checkbox'] {
   border-left: 11px solid;
   animation: cur 1s steps(2) infinite;
 }
+#deadCard {
+  width: min(100%, 620px, 78vh);
+}
+#dead .btns {
+  justify-content: center;
+}
+#dead .btns a.wait {
+  opacity: 0.35;
+  pointer-events: none;
+}
+.sys .btns a:not(.main) {
+  background: #06262b;
+  color: var(--sys);
+}
+#dead .note,
 #end .note {
   margin: 0;
   text-align: center;
   font-size: 15px;
 }
+#dead .note a,
 #end .note a {
   color: var(--sys);
 }
 @media (max-height: 480px) {
+  #dead,
   #end {
     display: none;
     grid-template: auto auto 1fr / minmax(0, 1.15fr) minmax(0, 1fr);
     align-content: center;
     gap: 8px 22px;
   }
+  [data-screen='dead'] #dead,
   [data-screen='end'] #end {
     display: grid;
   }
+  #dead h2,
   #end h2 {
     font-size: 30px;
   }
+  #deadCard,
   #card {
     grid-row: 1 / 4;
     align-self: center;
   }
+  #dead .btns,
   #end .btns {
     flex-direction: column;
     flex-wrap: nowrap;
     gap: 8px;
   }
+  #dead .btns > *,
   #end .btns > * {
     min-height: 46px;
   }

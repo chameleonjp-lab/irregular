@@ -93,7 +93,7 @@ export function turning(dt) {
     if (over > 0.34 || (st.push = (st.push || 0) + dt) > 0.45) {
       st.push = 0;
       shove(false);
-      if ((st.stage === 'ten' || st.fight) && st.t > st.noAt + 4) st.noTurn = st.t;
+      if ((st.stage === 'ten' || st.downed || st.fight) && st.t > st.noAt + 4) st.noTurn = st.t;
     }
   } else {
     st.push = 0;

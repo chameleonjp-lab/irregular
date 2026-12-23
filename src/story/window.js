@@ -1,5 +1,6 @@
 import { T } from '../ui/screen.js';
 import { go, until } from '../core/flow.js';
+import { knows } from '../core/save.js';
 import { fx, st } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { cap, hint } from '../ui/caption.js';
@@ -7,11 +8,9 @@ import { logout } from './opening.js';
 import { hush } from './quips.js';
 
 /** 抜け出せる間。1匹目を倒した時に始まり、2匹目（10体のうちの最初）を倒した時に終わる。
- *  この間に三回振り返れば、何周目でも抜け出せる */
+ *  バグは1000回目の戦いで初めて見つかるので、その後のゲームでだけ開く。999回目と1000回目は、何回振り返っても抜けられない */
 export function openBug() {
-  if (st.bug) return;
-  const again = st.loop > 1,
-    lines = again ? ['me.once', 'me.twice'] : ['me.saw', 'me.weaker'];
+  if (st.bug || !knows()) return;
   let n = 0;
   st.bug = true;
   st.turns = 0;
@@ -20,8 +19,8 @@ export function openBug() {
       n = st.turns;
       hush(); // 倒した時の台詞が、振り返りの途中に割り込まないようにする
       if (n < 3) {
-        cap(tx(lines[n - 1]), 2.2);
-        if (again) howTo();
+        cap(tx(n === 1 ? 'me.once' : 'me.twice'), 2.2);
+        howTo();
       }
     }
     return st.out || (st.stage === 'ten' && st.kills > 0 && !st.spin);

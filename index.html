@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="ja" data-screen="title">
+<html lang="ja" data-screen="title" translate="no">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <title>イレギュラー</title>
 <link rel="artifact-thumbnail" href="assets/images/share.jpg">
 <meta name="claude:search" content="一人称の3Dホラーシューティングゲーム。夜中に跳ね起きた主人公が、廊下だけの施設で目を覚ます。前にしか進めない廊下で銃を拾い、頭を狙って怪物を倒し、仮面のボスと戦う。最後に、死亡回数・被弾回数・命中率の結果を画像で共有できる。スマホでもパソコンでも遊べる短編。15言語に対応。FPS、脱出もの。">
@@ -41,6 +42,7 @@
   <div id="hint" role="status"></div>
 </div>
 <div id="cap" role="status" aria-live="polite"><p></p></div>
+<div id="sink" aria-hidden="true"></div>
 <div id="crash" role="alert"><pre aria-hidden="true"></pre><p class="gl"></p><p class="gl"></p><p class="gl"></p></div>
 <button id="skip" class="pill" type="button"><span data-tx="ui.skip">早送り</span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 1l9 6-9 6zM11 1l9 6-9 6z"/></svg></button>
 <button id="menu" type="button" aria-label="一時停止" data-al="ui.menu"><i></i><i></i></button>
@@ -53,7 +55,7 @@
   <p class="note" data-tx="ui.warning">音が出ます。怖い表現、画面のゆれ、点滅があります。</p>
   <p class="note credit" data-tx="ui.credit">ボスの声と案内音声：HTS Voice "Mei"（© 2009-2013 名古屋工業大学、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）を加工。人体と服：MakeHuman（CC0）。描画：three.js（MIT）。</p>
 </section>
-<section id="over" class="screen sys"><h2 class="gl" data-tx="ui.over" data-t="GAME OVER">GAME OVER</h2><div class="btns"><button id="cont" class="main" type="button" data-tx="ui.restart">始めからコンテニュー</button></div></section>
+<section id="over" class="screen sys"><h2 class="gl" data-tx="ui.over" data-t="GAME OVER">GAME OVER</h2><div class="btns"><button id="cont" class="main" type="button" data-tx="ui.restart">始めからコンテニュー</button><button id="toTitle4" type="button"><span data-tx="ui.home">ホームに戻る</span></button></div></section>
 <section id="end" class="screen sys">
   <h2 class="gl" data-tx="end.title" data-t="俺は人間か？　データか？">俺は人間か？　データか？</h2>
   <img id="card" width="1200" height="630" alt="">
@@ -64,7 +66,16 @@
   </div>
   <p class="note"><span id="shareNote" role="status"></span> <a id="saveCard" download="irregular.png" data-tx="end.save">画像を保存</a></p>
 </section>
-<section id="dead" class="screen sys"><h2 class="gl cut" data-tx="ui.dead" data-t="存在が途切れた">存在が途切れた</h2><div class="btns"><button id="retry" class="main" type="button"><span data-tx="ui.continue">コンテニュー</span><small></small></button><button id="toTitle1" type="button"><span data-tx="ui.close">まぶたを閉じる</span><small data-tx="ui.close2">タイトルへ</small></button></div></section>
+<section id="dead" class="screen sys">
+  <h2 class="gl cut" data-tx="ui.dead" data-t="存在が途切れた">存在が途切れた</h2>
+  <img id="deadCard" width="1200" height="630" alt="">
+  <div class="btns">
+    <button id="retry" class="main" type="button"><span data-tx="ui.continue">コンテニュー</span><small></small></button>
+    <a id="shareDead" rel="noopener" href="https://x.com/"><span data-tx="ui.shareX">Xにシェア</span></a>
+    <button id="toTitle1" type="button"><span data-tx="ui.home">ホームに戻る</span></button>
+  </div>
+  <p class="note"><span id="deadNote" role="status"></span> <a id="saveDead" download="irregular.png" data-tx="end.save">画像を保存</a></p>
+</section>
 <section id="pause" class="screen sys">
   <h2 data-tx="ui.paused">時間停止中</h2>
   <label for="vol"><span data-tx="ui.volume">音の大きさ</span><input id="vol" type="range" min="0" max="100" value="80"></label>

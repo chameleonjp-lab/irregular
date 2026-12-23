@@ -1,19 +1,21 @@
 import { clamp, smooth, lerp } from '../actors/math.js';
 import { giveGun } from '../battle/gun.js';
 import { shove } from '../battle/turning.js';
-import { Stop, chk, until, wait, anim } from '../core/flow.js';
+import { until, wait, anim } from '../core/flow.js';
 import { save } from '../core/save.js';
 import { $, sin, PI, min, max, EYE, REST, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
-import { reset, skipF, skippable } from './scene.js';
+import { reset, passable } from './scene.js';
 import { first } from './ten.js';
-import { capP, cap, say, hint } from '../ui/caption.js';
+import { cap, say, hint } from '../ui/caption.js';
 import { screen, T } from '../ui/screen.js';
 
 export async function wake() {
   st.cp = 0;
   st.mem = 0;
+  // 台詞は1度きりだが、廊下の怪しい出来事は、次のゲームでもまた起きる
+  for (const k of ['figure', 'dead', 'breath']) delete st.said[k];
   st.stage = 'wake';
   save('wake');
   reset(2);
@@ -26,8 +28,6 @@ export async function wake() {
   st.eye = 0.2;
   st.pitch = 1.25;
   st.roll = 0.12;
-  skippable(true);
-  let quit = false;
   const body = async () => {
     await wait(0.9);
     // 暗い所から、一度でゆっくり開く。途中で閉じ直すと、ゲームの画面が一瞬だけ見えたように感じる
@@ -45,28 +45,14 @@ export async function wake() {
     await say(tx('me.where'), 2.2);
     await hands();
   };
-  let done = false;
-  body().then(
-    () => (done = true),
-    e => {
-      if (!(e instanceof Stop)) console.error(e);
-    },
-  );
-  await until(() => done || skipF);
-  if (!done) {
-    st.run++;
-    const id = st.run;
-    await Promise.resolve();
-    chk(id);
-    capP.classList.remove('on');
+  await passable(body, () => {
     game.arms.show(false, false);
     setU(game.arms.root, 'uGame', REST);
     setU(game.arms.root, 'uScan', -9);
     fx.lid = fx.blur = fx.gamey = fx.glitch = 0;
     st.eye = EYE;
     st.pitch = st.roll = 0;
-  }
-  skippable(false);
+  });
   await lookBack();
 }
 export async function hands() {
@@ -108,6 +94,29 @@ export async function hands() {
   fx.gamey = fx.glitch = 0;
 }
 export async function lookBack() {
+  await passable(
+    async () => {
+      await tryBack();
+      await gunFalls();
+    },
+    () => {
+      hint('');
+      st.canLook = true;
+      st.force = st.yaw = st.pitch = 0;
+      fx.glitch = 0;
+      const g = game.arms.pick;
+      g.visible = true;
+      g.position.set(0.06, 0.025, -(st.s + 2.7));
+      g.rotation.set(0, PI * 0.75 + 1.4, PI / 2);
+      setU(g, 'uGame', 0.4);
+      setU(g, 'uDis', 0);
+    },
+  );
+  await takeGun();
+  await first();
+}
+/** 後ろを見ようとして、前へ戻される */
+async function tryBack() {
   st.canLook = true;
   hint(T(tx('hint.look'), tx('hint.look.pc')));
   await wait(2.6);
@@ -122,9 +131,6 @@ export async function lookBack() {
   hint('');
   await wait(0.8);
   await say(tx('me.forced'), 3);
-  await gunFalls();
-  await takeGun();
-  await first();
 }
 export async function gunFalls() {
   // 何もない空間に銃が現れて、落ちる

@@ -1,4 +1,4 @@
-// 警報の画面の乱れ。文字が帯にちぎれてずれ、記憶の中身が漏れ出し、同じ警報の写しが積み重なって埋まっていく。
+// 警報の画面と、倒れた時の画面の乱れ。文字が帯にちぎれてずれ、記憶の中身が漏れ出し、同じ警報の写しが積み重なって埋まっていく。
 // 端末の「動きを減らす」や、ゲームの「ゆれと点滅を弱くする」が入っている時は、点滅させずに、壊れた所をゆっくり増やす
 import { phrase } from '../i18n/phrase.js';
 import { tx } from '../i18n/text.js';
@@ -16,16 +16,24 @@ const R = (a, b) => a + Math.random() * (b - a),
 const RED = '#ff3040',
   CYAN = '#35e4ff',
   BANDS = 9;
-let bits = [], // 画面に足した物 [要素, 消える時刻]
+let host = '#crash', // 乱れを出す場所
+  word0 = 'alarm.1', // くり返し写る言葉
+  bits = [], // 画面に足した物 [要素, 消える時刻]
   tears = [], // ちぎれた文字
   dump = null,
   next = 0,
   beat = 0;
 const add = (e, end) => {
-  $('#crash').append(e);
+  $(host).append(e);
   bits.push([e, end]);
   return e;
 };
+/** 乱れを出す場所と、くり返し写る言葉を決める。前の場所の分は片付ける */
+export function noiseAt(where, key) {
+  clearNoise();
+  host = where;
+  word0 = key;
+}
 export function clearNoise() {
   for (const [e] of bits) e.remove();
   for (const q of tears) q.box.remove();
@@ -34,7 +42,7 @@ export function clearNoise() {
   bits = [];
   tears = [];
   next = beat = 0;
-  for (const p of $('#crash').querySelectorAll('p')) p.classList.remove('torn');
+  for (const p of $(host).querySelectorAll('p')) p.classList.remove('torn');
 }
 const rotted = new Map();
 /** 下の記録の文字を、強さ k で化けさせる。化け方は noise() の刻みごとにだけ変わる */
@@ -60,7 +68,7 @@ function tear(p, k, calm) {
       q.rows.push(b);
       q.box.append(b);
     }
-    $('#crash').append(q.box);
+    $(host).append(q.box);
     p.classList.add('torn');
     tears.push(q);
   }
@@ -86,11 +94,11 @@ function tear(p, k, calm) {
 function leak(k) {
   if (!dump) {
     dump = el('div', 'dump');
-    $('#crash').prepend(dump);
+    $(host).prepend(dump);
   }
   const want = Math.floor(k * 46);
   for (let n = 0; dump.childElementCount < want && n < 5; n++) {
-    const words = [tx('alarm.1'), tx('alarm.2'), tx('ui.title'), 'LOGOUT', 'NULL', 'MOBIUS'],
+    const words = [tx(word0), tx('alarm.2'), tx('ui.title'), 'LOGOUT', 'NULL', 'MOBIUS'],
       w = words[(Math.random() * words.length) | 0].replace(/\s+/g, ' ');
     dump.append(
       el(
@@ -108,7 +116,7 @@ function leak(k) {
 }
 /** t: 警報が始まってからの秒数  k: 乱れの強さ 0〜1  calm: 点滅とゆれを抑える */
 export function noise(t, k, calm) {
-  const box = $('#crash');
+  const box = $(host);
   bits = bits.filter(([e, end]) => t < end || (e.remove(), false));
   if (t < next) return;
   next = t + (calm ? 0.4 : 0.07);
@@ -116,7 +124,7 @@ export function noise(t, k, calm) {
   leak(k);
   for (const p of box.querySelectorAll('p')) if (p.textContent) tear(p, k, calm);
   const stay = s => (calm ? 1e9 : t + s),
-    word = tx('alarm.1').replace('\n', ' '),
+    word = tx(word0).replace('\n', ' '),
     count = c => bits.filter(([e]) => e.classList.contains(c)).length,
     more = calm ? 0.95 : 0.6;
   // 四角く欠けた所

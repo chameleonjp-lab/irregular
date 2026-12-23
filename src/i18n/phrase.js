@@ -5,17 +5,20 @@ const FILES = { ja: 'ja', 'zh-Hans': 'zh-hans', 'zh-Hant': 'zh-hant', th: 'th' }
 let parser = null,
   wide = true,
   dense = false;
-/** 言語を変えた時に呼ぶ。日本語・中国語・タイ語だけ、文節の学習データを読む */
+/** 言語ごとの区切り方を読む。戻り値を呼ぶと切り替わる（読み終わる前に別の言語が選ばれたら、呼ばずに捨てる） */
 export async function loadPhrase(lang) {
-  parser = null;
-  wide = /^(ja|zh)/.test(lang);
-  dense = lang === 'ko';
+  let p = null;
   if (FILES[lang])
     try {
-      parser = new Parser((await import(`../../vendor/budoux/${FILES[lang]}.js`)).model);
+      p = new Parser((await import(`../../vendor/budoux/${FILES[lang]}.js`)).model);
     } catch (e) {
       console.error(e);
     }
+  return () => {
+    parser = p;
+    wide = /^(ja|zh)/.test(lang);
+    dense = lang === 'ko';
+  };
 }
 /** 文節の並びにする。区切り文字のない言語は、単語の並び */
 function pieces(s) {
@@ -94,8 +97,11 @@ export function split(s) {
     if (cur.trim()) out.push(cur.trim());
     cur = '';
   };
+  // フランス語の「 ?」は、前の語から離さない
   const parts = s
-    .match(/[^、。！？…，,.;:!?]*(?:[、。！？…，;:!?]+|[,.]+(?=\s|$|[”"'’»）)])|[,.]|$)[”"'’»）)」]*\s*/g)
+    .replace(/ (?=[?!:;»])/g, '\u00a0')
+    // 「...?」はひとかたまり。1.000 のような数の中の点では切らない
+    .match(/(?:[^、。！？…，,.;:!?]|(?<=\d)[,.](?=\d))*(?:[、。！？…，,.;:!?]+(?:\s[?!;:]+)*|$)[”"'’»）)」]*\s*/g)
     .filter(Boolean);
   for (const p of parts) {
     if (cur && (cur + p).trim().length > max && cur.length >= least) push();

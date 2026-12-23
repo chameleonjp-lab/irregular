@@ -1,5 +1,5 @@
 import { until, wait } from '../core/flow.js';
-import { $, V, max, min, snd, st, w, game } from '../core/state.js';
+import { $, V, doc, max, min, snd, st, w, game } from '../core/state.js';
 import { lines, phrase, room, split, weight } from '../i18n/phrase.js';
 import { tx, size as letters } from '../i18n/text.js';
 import { decode, clean } from './glitch.js';
@@ -13,6 +13,18 @@ room.line = () => {
     px = parseFloat(c.fontSize);
   return (parseFloat(c.maxWidth) - parseFloat(c.paddingLeft) * 2) / px || 16;
 };
+const TIMES = /(?:999|1[.,\s]?000)(?:\u200b?(?:回目?|次|번째?)|-?[a-zà-ÿа-яº°ª]+)?/g;
+/** ボスの台詞の「999回目」「1000回目」を、大きく赤くする */
+function stress() {
+  const s = capP.textContent;
+  let i = 0;
+  const l = [];
+  for (const m of s.matchAll(TIMES)) {
+    l.push(s.slice(i, m.index), Object.assign(document.createElement('em'), { textContent: m[0] }));
+    i = m.index + m[0].length;
+  }
+  if (l.length) capP.replaceChildren(...l, s.slice(i));
+}
 let queue = []; // これから出す字幕 [出す時刻, 文]
 
 // 案内の文字は化けた字から直って出る。主人公の言葉は、体がエラーになっている間だけ化ける（ボスの言葉は化けない）
@@ -24,6 +36,7 @@ function show(s, who) {
     : who === 'err' || (st.eras && !who)
       ? decode(capP, text, 0.25, 0.07)
       : clean(capP, text);
+  if (who === 'boss') stress();
 }
 /** 字幕を d 秒出す。長い文は短く分けて、声や読む速さに合わせて順に出す。戻り値は、分けた文が出る時刻 */
 export function cap(text, d = 2.6, who = '') {
@@ -62,9 +75,13 @@ export function capStep() {
     queue = [];
   }
   const B = game.boss,
-    talk = !!B && !st.fight && st.scr === 'play' && !st.title,
+    late = st.scr === 'play' && !st.title && (st.stage === 'ten' || st.stage === 'boss'), // 2匹目から先
+    low = late && !capP.classList.contains('boss'),
+    talk = !!B && !st.fight && !low && st.scr === 'play' && !st.title,
     box = $('#cap');
   if (box.classList.contains('waist') !== talk) box.classList.toggle('waist', talk);
+  if (box.classList.contains('low') !== low) box.classList.toggle('low', low);
+  if ('low' in doc.dataset !== late) late ? (doc.dataset.low = '') : delete doc.dataset.low;
   if (talk && B.g.visible) {
     B.worldP('pelvis', _p.set(0, 0.06, 0), _p).project(w.cam);
     const y = min(0.64, max(0.46, 0.5 - _p.y / 2));
@@ -77,7 +94,10 @@ export function capStep() {
 export function clear() {
   const h = $('#hint');
   if (!h.classList.contains('on')) return;
-  const y = capP.classList.contains('on') ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop) : 0;
+  const y =
+    capP.classList.contains('on') && !$('#cap').classList.contains('low')
+      ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop)
+      : 0;
   if (h.lift !== y) h.style.translate = `-50% ${(h.lift = y)}px`;
 }
 /** 主人公の台詞。言い終わるまで待つ。タップで先へは送れない（ボスの台詞も同じ） */
@@ -87,12 +107,11 @@ export async function say(text, d) {
   await until(() => st.t >= game.capEnd - 0.15);
 }
 export async function bossSay(id) {
-  const text = tx('boss.' + id),
-    line = tx('boss.quote', { text });
+  const text = tx('boss.' + id);
   const h = snd.play(id, 1, { key: 1 }),
     d = h ? h.dur - 0.72 : 1.4 + letters(text) * 0.13,
     a = st.t;
-  cap(line, d, 'boss');
+  cap(text, d, 'boss');
   game.capEnd += 0.6;
   game.voice = true; // ボスが話している間は、台詞を送れず、撃てない
   if (game.boss) game.boss.talk = 1;

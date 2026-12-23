@@ -1,7 +1,6 @@
-import { FIRST } from '../config.js';
 import { smooth, lerp } from '../actors/math.js';
 import { until, wait, anim } from '../core/flow.js';
-import { met999, seen } from '../core/save.js';
+import { gameNo, seen } from '../core/save.js';
 import { $, PI, min, max, sign, KEY, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
@@ -9,7 +8,7 @@ import { reset, film } from './scene.js';
 import { ending } from './ending.js';
 import { wake } from './wake.js';
 import { cap, hint } from '../ui/caption.js';
-import { noise, clearNoise, rot } from '../ui/crash.js';
+import { noise, noiseAt, clearNoise, rot } from '../ui/crash.js';
 import { decode, clean } from '../ui/glitch.js';
 import { vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
@@ -29,7 +28,7 @@ export async function recover() {
     box = $('#crash'),
     [l1, l2, l3] = box.querySelectorAll('p'),
     log = box.querySelector('pre'),
-    no = String(FIRST + met999()).padStart(6, '0');
+    no = String(gameNo()).padStart(6, '0');
   let i = 0;
   const L = [
     [
@@ -60,7 +59,7 @@ export async function recover() {
     ],
   ];
   for (const p of [l1, l2, l3]) clean(p, '');
-  clearNoise();
+  noiseAt('#crash', 'alarm.1');
   box.dataset.n = 1;
   box.classList.remove('off');
   on('#crash');
@@ -97,8 +96,8 @@ export async function recover() {
   });
   h?.stop(0.02);
 }
-/** 夜中に跳ね起きる。ゲームの始まりで、強制ログアウトの行き先でもある（話はここへ戻って、くり返す） */
-export async function opening(escaped = false) {
+/** 夜中に跳ね起きる。ゲームの始まりで、強制ログアウトの行き先でもある（話はここへ戻って、999回目からくり返す）。escaped: 抜け出したゲームが何回目か */
+export async function opening(escaped = 0) {
   Object.assign(st, { loop: 1, cp: 0, met: 0, lost: 0, mem: 0, said: {} });
   await film(wakeSrc(), 'wake', 19.4, [
     // 時刻は tools/flow_wake.py の延ばし方に合わせてある。6.1〜10.3秒は、手をかざした所で映像が止まっている
@@ -114,7 +113,7 @@ export async function opening(escaped = false) {
   await wait(0.5);
   await sysSay();
   // 抜け出せたと思った先で、またログインしてしまう。ここで一区切りの結果を出す
-  if (escaped) await ending();
+  if (escaped) await ending(escaped);
   await wake();
 }
 export async function logout() {
@@ -151,5 +150,5 @@ export async function logout() {
   try {
     localStorage.removeItem(KEY);
   } catch {}
-  await opening(true);
+  await opening(gameNo());
 }

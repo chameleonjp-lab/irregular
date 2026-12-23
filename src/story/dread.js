@@ -1,8 +1,9 @@
 // 廊下のこわさ。照明の乱れ、後ろの足音、壁の向こうの音、奥に立つ人影
 import { rnd } from '../actors/math.js';
 import { Mob } from '../actors/mob.js';
-import { max, min, sin, w, snd, st, game } from '../core/state.js';
-import { L } from '../render/world.js';
+import { worse } from '../core/save.js';
+import { V, max, min, sin, w, snd, st, game } from '../core/state.js';
+import { H, L } from '../render/world.js';
 import { nearTally } from '../render/marks.js';
 import { talking } from './quips.js';
 import { on } from '../ui/screen.js';
@@ -11,20 +12,24 @@ let next = 0,
   walked = 0,
   still = 0,
   follow = [],
+  drops = [],
   tense = 0,
   beat = 0,
   buzz = 0,
   shade = null,
-  dead = 0; // 停電が終わる時刻
+  dead = 0, // 停電が終わる時刻
+  seenAt = 0, // 1000回目から: 次に人影や停電が起きてよい、倒した数
+  drop = 0;
 /** 場面が変わった時に、残りを片付ける */
 export function calmDown() {
   shade?.m.remove();
   shade = null;
   follow = [];
+  drops = [];
   next = st.t + 6;
   walked = still = tense = 0;
   game.flick = null;
-  dead = 0;
+  dead = seenAt = drop = 0;
   game.lamp = game.glow = null;
   st.black = 0;
 }
@@ -34,10 +39,9 @@ const dim = () => {
 };
 const quiet = () => !game.mobs.some(m => m.active);
 /** 奥に、誰かが立っている。明かりが消えて、次についた時には、もういない */
-function figure() {
-  const D = 12.5,
-    m = new Mob(w, 'walk', rnd(-0.3, 0.3), -(st.s + D), { in: 'figure', look: 'dark' });
-  shade = { m, a: st.t, k: Math.floor((st.s + D) / L), s: st.s };
+function figure(D = 12.5, hold = 2.3) {
+  const m = new Mob(w, 'walk', rnd(-0.3, 0.3), -(st.s + D), { in: 'figure', look: 'dark', worse: worse() });
+  shade = { m, hold, a: st.t, k: Math.floor((st.s + D) / L), s: st.s };
   game.glow = { k: shade.k, v: 1.5 };
   st.said.figure = 1;
   snd.play('sting', 0.22, { rate: 0.6 });
@@ -92,6 +96,7 @@ export function dread(dt) {
     next = st.t + rnd(7, 13);
     const side = Math.random() < 0.5 ? -1 : 1,
       r = Math.random();
+    if (worse()) next = st.t + rnd(3, 6.5);
     if (r < 0.34) snd.play('whisper', 0.5, { pan: side * 0.95, rate: rnd(0.88, 1.06) });
     else if (r < 0.6) {
       snd.play('bang', 0.6, { pan: side * 0.8, rate: rnd(0.85, 1.05) });
@@ -101,9 +106,28 @@ export function dread(dt) {
   }
   if (!shade && !st.said.figure && st.stage === 'ten' && st.kills >= 1 && quiet() && !game.capEnd && st.move > 0.5)
     figure();
+  // 1000回目から: 人影と停電が、何度もくり返す。天井からは血が滴る
+  if (worse() && st.stage === 'ten') {
+    if (st.kills >= seenAt + 2 && quiet() && !shade && !dead) {
+      seenAt = st.kills;
+      delete st.said[st.kills % 4 < 2 ? 'figure' : 'dead'];
+      delete st.said.breath;
+    }
+    if (st.t > drop) {
+      drop = st.t + rnd(0.5, 1.6);
+      const p = new V(rnd(-1, 1), H - 0.05, -(st.s + rnd(1.5, 7)));
+      game.gore.add(p, 5, [0x2c0306, 0x1c0204], { v: 0.1, s: 0.05, r: 0.02, g: 7, life: 2.4 });
+      drops.push([st.t + 0.85, p.x, p.z]);
+    }
+    while (drops.length && st.t >= drops[0][0]) {
+      const [, x, z] = drops.shift();
+      game.blood.pool(x, z, rnd(0.08, 0.2), 0.5);
+      snd.play('wet', 0.12, { rate: rnd(1.3, 1.7), pan: x * 0.7 });
+    }
+  }
   if (shade) {
     const t = st.t - shade.a,
-      out = t > 2.3 || st.s - shade.s > 4.5;
+      out = t > shade.hold || st.s - shade.s > 4.5;
     shade.m.update(dt, st, null);
     if (out && !shade.off) shade.off = st.t;
     if (shade.off) {
@@ -143,8 +167,9 @@ export function dread(dt) {
     }
     if (k <= 0) {
       dead = 0;
-      snd.play('sting', 0.35, { rate: 0.7 });
+      snd.play('sting', worse() ? 1 : 0.35, { rate: worse() ? 1 : 0.7 });
       snd.play('buzz', 0.6);
+      if (worse()) figure(2.7, 0.55); // 明かりが戻った瞬間、目の前に立っている
       snd.lift('hall', 0.42, 3);
       snd.lift('hum', 0.3, 1);
     }

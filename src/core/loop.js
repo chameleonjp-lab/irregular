@@ -1,5 +1,6 @@
+import { worse } from './save.js';
 import { clamp, smooth, lerp, rnd } from '../actors/math.js';
-import { G } from '../battle/damage.js';
+import { G, deadNoise } from '../battle/damage.js';
 import { reload, fire } from '../battle/gun.js';
 import { orbStep } from '../battle/orbs.js';
 import { SPIN, turning } from '../battle/turning.js';
@@ -23,11 +24,12 @@ export function lights(k) {
     out = 1 - st.black;
   if (game.lamp) return game.lamp(k - c, k) * red * out;
   const h = (abs(sin(k * 127.1 + 3.7)) * 43758.5) % 1,
-    hunt = st.stage === 'ten' ? min(1, 0.45 + st.kills * 0.055) : st.stage === 'first' ? 0.35 : 0;
+    bad = worse(),
+    hunt = min(1, (st.stage === 'ten' ? 0.45 + st.kills * 0.055 : st.stage === 'first' ? 0.35 : 0) + (bad ? 0.25 : 0));
   let v = 0.92;
-  if (h > 0.6)
+  if (h > (bad ? 0.42 : 0.6))
     v = flutter(st.t, k); // 切れかけの明かり
-  else if (h < 0.2) v = 0.1; // 切れた明かり
+  else if (h < (bad ? 0.27 : 0.2)) v = 0.1; // 切れた明かり
   if (k < 1) v = 0.9;
   else v *= 1 - hunt * (0.25 + 0.4 * ((h * 7.3) % 1)); // 奥へ進むほど暗い
   if (game.flick?.k === k) v = min(v, game.flick.v * flutter(st.t * 1.3, k));
@@ -35,14 +37,16 @@ export function lights(k) {
   if (st.dark) v *= 1 - st.dark * smooth(-1, 5, k - c) * 0.96;
   return v * red * out;
 }
-/** 進むボタンと引き金の決まり。台詞の間と、怪物がいる間は進めない。撃てるのは、敵が出ている間だけ */
+/** 進むボタンと引き金の決まり。台詞の間と、怪物がいる間は進めない（1度見た1000回目だけは、いつでも進める）。1匹目とボスは、敵が出ている間だけ撃てる */
 function rules() {
   const story = st.stage === 'first' || st.stage === 'ten',
+    walk = st.stage === 'ten' || st.bug, // 10体のミッションの間は、敵がいない時も、台詞の間も撃てる
     foe = st.fight ? !!game.boss : game.mobs.some(m => m.target(st.s));
   if (story && (talking() || game.mobs.some(m => m.active) || st.black > 0.3)) st.goAt = st.t + 0.45;
-  st.canGo = st.canMove && !(story && st.t < (st.goAt || 0));
+  // 1000回目は、いつでも進める（怪物は、すり抜けられない）
+  st.canGo = st.canMove && (st.loop === 2 || !(story && st.t < (st.goAt || 0)));
   if (foe) st.foeAt = st.t;
-  const ok = st.gun && st.canFire && !game.voice && st.t - (st.foeAt ?? -9) < 0.3;
+  const ok = st.gun && st.canFire && !game.voice && (walk || st.t - (st.foeAt ?? -9) < 0.3);
   // 構える前から押していた指では撃たない。敵が出てから、押し直してもらう
   if (!ok) {
     if (press) press.stale = true;
@@ -143,7 +147,8 @@ export function step(dt) {
   w.behind = !(st.bug && abs(st.yaw) > SPIN);
   w.place(st.s);
   w.setLights(lights);
-  U.tint.value.setRGB(1, 1 - 0.62 * st.red, 1 - 0.7 * st.red);
+  const red = max(st.red, worse() && !st.title ? 0.3 : 0); // 1000回目からは、明かりがうっすら赤い
+  U.tint.value.setRGB(1, 1 - 0.62 * red, 1 - 0.7 * red);
   w.muzzle.position.copy(game.arms.muz);
   w.muzzle.intensity *= exp(-dt * 26);
   w.red.intensity = lerp(w.red.intensity, game.boss ? st.red * 2.4 : 0, dt * 3);
@@ -156,6 +161,8 @@ export function step(dt) {
   dread(dt);
   orbStep(dt);
   game.bits.update(dt);
+  game.gore.update(dt);
+  game.blood.hall(st.s, worse() && !st.title, st.t);
   if (game.pipEnd && st.t > game.pipEnd) {
     game.pipEnd = 0;
     on('#pips', false);
@@ -164,7 +171,9 @@ export function step(dt) {
   on('#cross', st.ready);
   on('#hearts', st.gun && !st.safe);
   on('#ammo', st.ready || (st.gun && st.reload > 0 && st.canFire));
-  on('#go', st.canGo);
+  const always = st.loop === 2 && !st.title && st.hp > 0; // 1000回目は、進むボタンをいつも出しておく
+  on('#go', st.canGo || always);
+  $('#go').classList.toggle('off', always && !st.canGo && !game.pass);
   hintStep();
   on('#pick', game.near && !!st.pickOk);
   capStep();
@@ -173,7 +182,11 @@ export function step(dt) {
 export function tick(dt) {
   // 映像や文字だけの画面では、廊下を動かさない
   if (st.scr === 'play' || st.scr === 'title') return step(dt);
-  if (st.scr === 'pause' || st.scr === 'dead') return;
+  if (st.scr === 'pause') return;
+  if (st.scr === 'dead') {
+    st.t += dt;
+    return deadNoise();
+  }
   st.t += dt;
   tickText(st.t, st.calm);
   capStep();
@@ -185,7 +198,7 @@ export function frame(now) {
   game.last = now;
   if (!game.ready || dt <= 0) return;
   flickerTitles(dt);
-  if (st.scr === 'pause' || st.scr === 'dead' || document.hidden) return;
+  if (st.scr === 'pause' || document.hidden) return;
   if (st.manual) return;
   tick(dt);
   if (st.scr === 'play' || st.scr === 'title') w.render();

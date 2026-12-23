@@ -5,11 +5,13 @@ import { damage } from '../battle/damage.js';
 import { giveGun } from '../battle/gun.js';
 import { orb } from '../battle/orbs.js';
 import { until, wait, anim } from '../core/flow.js';
-import { save, met999, seen } from '../core/save.js';
+import { save, seen, worse } from '../core/save.js';
 import { $, V, sin, PI, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { L, setU } from '../render/world.js';
 import { flutter } from './dread.js';
+import { passable } from './scene.js';
+import { startAt } from './start.js';
 import { cap, say, bossSay, mission } from '../ui/caption.js';
 import { decode } from '../ui/glitch.js';
 import { coreUI, hearts } from '../ui/hud.js';
@@ -173,12 +175,29 @@ async function arrive() {
   st.red = 0.12;
   snd.play('buzz', 0.6);
   await anim(1.2, k => (A.all = 0.5 * smooth(0, 1, k)));
-  const base = game.lamp;
-  game.lamp = n => base(n) * (n > 1 ? 0.35 : 1) * flutter(st.t * 0.6, n);
+  game.lamp = dim;
   fear = 0.45;
   await wait(0.7);
   run = false;
   st.canLook = true;
+}
+/** ボスが立った後の、弱い明かり */
+const dim = n => 0.5 * (n > 1 ? 0.35 : 1) * flutter(st.t * 0.6, n);
+/** 登場を「進む」で飛ばした時。目の前に立った所へそろえる */
+function arrived() {
+  const B = game.boss;
+  B.g.position.z = -(st.s + 3.9);
+  B.z0 = null;
+  B.walk = 0;
+  B.act = null;
+  B.g.visible = true;
+  game.lamp = dim;
+  st.red = 0.12;
+  st.dark = st.yaw = 0;
+  st.pitch = 0.04;
+  fx.glitch = 0;
+  st.canLook = true;
+  snd.lift('hum', 0.0001, 0.3);
 }
 export async function bossIn() {
   const redo = st.redo;
@@ -191,9 +210,9 @@ export async function bossIn() {
   st.canFire = false;
   snd.music('', 0, 4);
   if (redo) return bossAgain();
-  await arrive();
+  await passable(arrive, arrived);
   await bossSay('b1');
-  await say(tx('me.answer'), 4.6);
+  await passable(() => say(tx('me.answer'), 4.6));
   await bossSay('b2');
   await bossLast();
 }
@@ -411,7 +430,7 @@ export async function fight() {
     ['blink', 'fan', 'rush', 'storm', 'toss', 'blink'],
   ];
   while (B.left > 0) {
-    const hard = full - B.left;
+    const hard = min(3, full - B.left + worse()); // 1000回目は、始めから激しい
     if (B.left < left) {
       // 弱点を壊されると、のけぞった後にほえる。残り2つからは、曲に合唱が重なる
       left = B.left;
@@ -423,7 +442,8 @@ export async function fight() {
       if (!st.calm) st.shake = 0.5;
       await wait(0.6);
     }
-    await roam(A, rnd(4.9, 6.2), rnd(-0.65, 0.65), 1.15 - hard * 0.13);
+    await roam(A, rnd(4.9, 6.2), rnd(-0.65, 0.65), (1.15 - hard * 0.13) * (worse() ? 0.7 : 1));
+    if (worse()) game.blood.pool(B.x, -(st.s + A.D), rnd(0.35, 0.7), 2);
     if (B.left <= 0) break;
     B.side = -B.side;
     const l = menu[hard];
@@ -431,7 +451,9 @@ export async function fight() {
   }
   await defeat(A.D);
 }
+/** 弱点をすべて壊した後。バグの話をするのは、バグが見つかった1000回目だけ */
 export async function defeat(D) {
+  const bug = st.loop > 1;
   st.canFire = false;
   st.safe = true;
   st.fight = null;
@@ -486,11 +508,13 @@ export async function defeat(D) {
   er(0.42, 5);
   await bossSay('c3');
   await wait(0.5);
-  await bossSay('c4');
+  await bossSay(bug ? 'c4' : 'c4a');
   await bossSay('c5');
   er(0.48, 5);
-  await bossSay('c6');
-  await bossSay('c7');
+  if (bug) {
+    await bossSay('c6');
+    await bossSay('c7');
+  }
   const c8 = bossSay('c8');
   game.boss.cast = 0.0;
   anim(1.1, k => (game.boss.cast = sin(k * PI) * 0.8)).catch(() => {});
@@ -509,15 +533,17 @@ export async function defeat(D) {
   });
   fx.glitch = 0;
   st.stage = 'over';
-  st.loop = 2;
-  st.lost = 0;
+  st.loop = min(3, st.loop + 1);
+  st.lost = st.met = 0;
   save('wake');
   snd.silence(0.3);
   await gameOver();
 }
+/** 暗い画面でのひとりごと。999回目の後は、ボタンを待たずに1000回目が始まる */
 export async function gameOver() {
+  const auto = st.loop === 2; // 倒した時に、次のゲームの数へ進めてある
   seen(true);
-  freeMouse();
+  if (!auto) freeMouse();
   await wait(0.8);
   screen('over');
   decode($('#over h2'), tx('ui.over'), 0.8, 0.02);
@@ -526,12 +552,13 @@ export async function gameOver() {
   $('#over h2').style.opacity = 0;
   await wait(0.9);
   $('#cap').style.display = 'block';
-  const n = min(2, met999());
-  await bossSay(['d1', 'd1b', 'd1c'][n]);
-  met999(1);
-  await bossSay('d2');
-  await wait(0.8);
+  for (const id of auto ? ['d1', 'd2', 'd3', 'd4', 'd5'] : ['d1', 'f2', 'f3', 'f4']) {
+    await bossSay(id);
+    await wait(0.4);
+  }
+  await wait(0.6);
   $('#cap').style.display = '';
+  if (auto) return startAt('wake');
   $('#over').classList.add('ready');
   $('#cont').focus({ preventScroll: true });
 }

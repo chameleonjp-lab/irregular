@@ -10,10 +10,13 @@
 | 停電、余分な足音、奥の人影、心臓の音 | `src/story/dread.js` |
 | 怪物の傷や体の形 | `src/actors/gore.js`（形）、`src/render/world.js` の `GORE`（皮や血の見え方） |
 | 壁や床の印、血の跡 | `src/render/marks.js` |
+| 1000回目からの血 | `src/render/blood.js`（床と壁）、`src/battle/gun.js` の `bleed`（返り血） |
+| 何回目かで変わる所 | `src/core/save.js` の `gameNo` `knows` `worse` |
 | 怪物とボスの動き | `src/actors/motion.js`（攻撃の型）、`mob.js`、`boss.js`、`aura.js`（ボスの火の粉と霧） |
 | ボスの攻撃の順番と強さ | `src/story/boss.js` の `ATTACK` と `menu` |
 | 字幕、ミッション、ハート、画面の切り替え | `src/ui/`（見た目は `css/style.css`） |
-| 成績の画像、Xへの投稿 | `src/ui/card.js`、`src/ui/share.js` |
+| 成績と、倒れた時の画像、Xへの投稿 | `src/ui/card.js`、`src/ui/share.js` |
+| 警報と、倒れた時のエラーの乱れ | `src/ui/crash.js`（倒れる流れは `src/battle/damage.js` の `die`） |
 | 公開する場所、ハッシュタグ | `src/config.js`。`index.html` の `og:` の行も同じ場所に合わせる |
 | 廊下、光、画面の仕上げ | `src/render/world.js` |
 | 曲と効果音を鳴らす | `src/core/audio.js` |
@@ -42,7 +45,8 @@ Blender の Python 版 `bpy` 5.3.1、numpy、scipy、Pillow、soundfile、fontTo
 
 ## 文字の見せ方
 
-- 字幕は画面の真ん中。ボスと話している間は、ボスの腰の高さ
+- 字幕は画面の真ん中より1行ぶん下。2匹目からは、主人公の言葉を画面のいちばん下に出す。ボスの言葉は、ボスの腰の高さ。台詞を「」で囲まない
+- ボスの台詞の「999回目」「1000回目」は、大きく赤く出す（`src/ui/caption.js` の `stress`）
 - 機械の案内とミッションは、化けた字から正しい字へ直って出る。主人公の言葉は、体がエラーになっている間だけ化ける。ボスの言葉は化けない
 - 警報の「イレギュラー発生！」は、読めるように出てから、写しが増え、途切れながら崩れていく（`src/ui/crash.js`）
 - 「ゆれと点滅を弱くする」を選んだ時は、化けた字、ずれ、写しを出さない

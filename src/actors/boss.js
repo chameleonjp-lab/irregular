@@ -1,3 +1,4 @@
+import { worse } from '../core/save.js';
 import * as THREE from 'three';
 import { Aura } from './aura.js';
 import { V, sin, cos, PI, min, max, abs, sign, clamp, smooth, lerp, rnd, _a, _b, sphereHit } from './math.js';
@@ -22,7 +23,11 @@ const LOOK = { rim: new THREE.Color(0.15, 0.2, 0.23), own: 0.65 },
 export class Boss extends Actor {
   constructor(w) {
     const lamps = { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) };
-    super(w, w.gltf.boss, 0xff3a20, { ...LOOK, lamps });
+    super(w, w.gltf.boss, 0xff3a20, {
+      ...LOOK,
+      lamps,
+      ...(worse() && { gore: 21, rot: 0.55, tone: 0xd8c4c0, wet: 1 }),
+    }); // 1000回目からは血にまみれる
     this.lamps = lamps.value;
     this.long = true; // 指を1本ずつ遅らせて動かす
     this.shown = true;

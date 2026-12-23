@@ -2,38 +2,48 @@ import { rnd } from '../actors/math.js';
 import { IN, Mob } from '../actors/mob.js';
 import { giveGun } from '../battle/gun.js';
 import { until, wait, anim } from '../core/flow.js';
-import { save } from '../core/save.js';
+import { save, knows, worse } from '../core/save.js';
 import { abs, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { L } from '../render/world.js';
 import { bossIn } from './boss.js';
 import { flashback } from './memory.js';
 import { quip, talking } from './quips.js';
+import { passable } from './scene.js';
 import { howTo, openBug } from './window.js';
 import { cap, say, bossSay, hint, mission } from '../ui/caption.js';
 import { on, T } from '../ui/screen.js';
 
 export async function first() {
-  const again = st.loop > 1,
+  const again = knows(),
     redo = st.redo;
   st.redo = false;
   st.stage = 'first';
   save('first');
   st.canLook = st.canMove = true;
-  await mission(tx('mission.first'));
-  await wait(1.6);
-  if (again && !redo) {
-    await say(tx('me.dejavu2'), 2.0);
-    await flashback();
-    st.mem = 1;
-    save('first');
-  } else if (!redo) {
-    await say(tx('me.dejavu'), 3.6);
-    await say(tx('me.game'), 3.2);
-    st.mem = 1;
-    save('first');
-  }
-  const m = new Mob(w, 'walk', 0, -(st.s + 16), { spd: 1 });
+  if (again || redo) {
+    await mission(tx('mission.first'));
+    await wait(1.6);
+    if (!redo) {
+      await say(tx('me.dejavu2'), 2.0);
+      await flashback();
+    }
+  } else
+    await passable(
+      async () => {
+        await mission(tx('mission.first'));
+        await wait(1.6);
+        await say(tx('me.dejavu'), 3.6);
+        await say(tx('me.game'), 3.2);
+      },
+      () => {
+        on('#toast', false);
+        on('#mission');
+      },
+    );
+  st.mem = 1;
+  save('first');
+  const m = new Mob(w, 'walk', 0, -(st.s + 16), { worse: worse() });
   game.mobs.push(m);
   m.trigger(snd);
   st.wall = 0;
@@ -51,6 +61,7 @@ export async function first() {
     return m.dead;
   });
   hint('');
+  st.downed = true;
   openBug();
   snd.play('clear', 0.6);
   on('#mission', false);
@@ -90,15 +101,15 @@ export function runTen(list) {
     const d = q.s - st.s;
     if (!q.m && d < 30) {
       const side = abs(q.x) === 1 ? q.x : 0;
-      q.m = new Mob(w, IN[q.k].kind, side ? 0 : q.x, -q.s, { in: q.k, side });
+      q.m = new Mob(w, IN[q.k].kind, side ? 0 : q.x, -q.s, { in: q.k, side, worse: worse() });
       game.mobs.push(q.m);
     }
     if (
       q.m &&
       q.m.st === 'wait' &&
       d < IN[q.k].at &&
-      !talking() &&
-      busy < (ALONE.includes(q.k) ? 1 : 2) &&
+      (st.loop === 2 || !talking()) &&
+      busy < (ALONE.includes(q.k) ? 1 : 2) + worse() &&
       (!i || (list[i - 1].m && list[i - 1].m.st !== 'wait'))
     ) {
       q.m.trigger(snd);
@@ -110,7 +121,7 @@ export function runTen(list) {
   return st.kills >= 10;
 }
 export async function ten() {
-  const again = st.loop > 1;
+  const again = knows();
   st.stage = 'ten';
   save('ten');
   quip.ten = 0;
@@ -158,5 +169,5 @@ export async function ten() {
   st.cp = 0;
   await anim(1, k => (fx.fade = 1 - k));
   st.canFire = true;
-  return ten(); // 2周目に振り返らず倒しきった時
+  return ten(); // 思い出した後に、振り返らず倒しきった時
 }

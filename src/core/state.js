@@ -64,6 +64,9 @@ export const st = {
 export const game = {
   arms: null,
   bits: null,
+  gore: null, // 血のしずく
+  blood: null, // 床と壁の血
+  pass: null, // 見たことのある場面を、先へ送る
   mobs: [],
   boss: null,
   orbs: [],

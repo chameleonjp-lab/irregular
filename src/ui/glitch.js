@@ -62,6 +62,14 @@ export function tickText(t, still) {
   next = t + (still ? 0.4 : 0.055); // 点滅を抑える時は、化ける速さだけを落とす
   for (const [el, q] of run) draw(el, q);
 }
+/** 化けている途中の文字をすべて元へ戻す。言語を変える前に呼ぶ（古い言語の題名が戻ってこないようにする） */
+export function heal() {
+  run.clear();
+  for (const el of document.querySelectorAll('.broken')) {
+    el.classList.remove('broken');
+    el.style.transform = '';
+  }
+}
 /** 題名などの大きな文字が、時々まとめて化けて戻る。画面の時計で動かす */
 export function flickerTitles(sec) {
   if ((burst -= sec) > 0) return;

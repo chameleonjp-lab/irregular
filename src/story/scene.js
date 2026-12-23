@@ -1,18 +1,21 @@
 import { calmDown } from './dread.js';
 import { hush } from './quips.js';
 import { decals } from '../battle/gun.js';
-import { until } from '../core/flow.js';
+import { Stop, chk, until } from '../core/flow.js';
 import { letGo } from '../core/input.js';
 import { seen } from '../core/save.js';
+import { tx } from '../i18n/text.js';
 import { $, doc, EYE, MAG, REST, w, snd, fx, st, game } from '../core/state.js';
 import { setU } from '../render/world.js';
 import { capP, cap, hint, capOff } from '../ui/caption.js';
+import { clearNoise } from '../ui/crash.js';
 import { freeMouse, vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
 
 export function reset(s) {
   calmDown();
   game.voice = false;
+  game.pass = null;
   st.goAt = 0;
   st.title = false;
   for (const m of game.mobs) if (!m.gone) m.remove();
@@ -27,6 +30,8 @@ export function reset(s) {
   decals.length = 0;
   for (const k in fx) fx[k] = 0;
   snd.silence(0.1);
+  on('#sink', false);
+  clearNoise();
   capOff();
   hush();
   game.bmusic = false;
@@ -62,6 +67,7 @@ export function reset(s) {
     force: 0,
     forced: 0,
     bug: false,
+    downed: false,
     turns: 0,
     noTurn: 0,
     noAt: -9,
@@ -91,6 +97,7 @@ export function reset(s) {
   hint('');
   capP.classList.remove('on');
   $('#over').classList.remove('ready');
+  $('#cap').style.display = '';
   delete doc.dataset.skip;
   w.muzzle.intensity = 0;
 }
@@ -103,9 +110,42 @@ export const skippable = v => {
 $('#skip').onclick = () => {
   skipF = seen();
 };
+const label = k => ($('#skip span').textContent = tx(k));
+/** 1度見た場面。「進む」を押すと、終わりまで飛ばして先へ行ける（初めて見る間は出ない）。
+ *  end: 飛ばした時に、見終えた時と同じ状態へそろえる */
+export async function passable(body, end) {
+  if (!seen()) return body();
+  let done = false,
+    err = null;
+  // 1000回目は、いつも出ている左下の「進む」で送る。ほかの回は、右上に同じ名前のボタンを出す
+  if (st.loop === 2) {
+    skipF = false;
+    game.pass = () => (skipF = true);
+  } else {
+    label('ui.go');
+    skippable(true);
+  }
+  body().then(
+    () => (done = true),
+    e => {
+      if (!(e instanceof Stop)) err = e;
+    },
+  );
+  await until(() => done || skipF || err);
+  skippable(false);
+  game.pass = null;
+  if (err) throw err;
+  if (done) return;
+  const id = ++st.run; // 場面の続きを止める
+  await until(() => true); // 止めた場面の後始末が済むのを待つ
+  chk(id);
+  capOff();
+  end?.();
+}
 export async function film(src, sound, len, caps) {
   // 寝室の映像。再生できない端末でも、時間が来れば先へ進む
   screen('video');
+  label('ui.skip');
   doc.classList.toggle('first', !seen()); // 初めて見る間は、早送りを出さない
   freeMouse();
   skipF = false;
