@@ -1,5 +1,5 @@
 // 廊下のこわさ。照明の乱れ、後ろの足音、壁の向こうの音、奥に立つ人影
-import { rnd } from '../actors/math.js';
+import { lerp, rnd, smooth } from '../actors/math.js';
 import { Mob } from '../actors/mob.js';
 import { dragged, worse } from '../core/save.js';
 import { V, max, min, sin, w, snd, fx, st, game } from '../core/state.js';
@@ -21,7 +21,10 @@ let next = 0,
   drop = 0,
   hush = false, // 現れる直前の静けさ
   err = 0,
-  tear = 0; // 次に、壁の表示が大きく壊れる時刻
+  tear = 0, // 次に、壁の表示が大きく壊れる時刻
+  cut = null, // 1000回目から: いま起きている、蛍光灯の消え方
+  cutAt = 0,
+  cutKind = -1;
 /** 場面が変わった時に、残りを片付ける */
 export function calmDown() {
   shade?.m.remove();
@@ -36,7 +39,8 @@ export function calmDown() {
   hush = false;
   tear = 0;
   if (st.tear) st.tear = fx.glitch = 0;
-  dead = seenAt = drop = 0;
+  dead = seenAt = drop = cutAt = 0;
+  cut = game.cut = null;
   game.lamp = game.glow = game.face = null;
   st.black = 0;
 }
@@ -72,8 +76,61 @@ function broken(dt) {
   err = max(base, err - dt * 0.9);
   U.err.value = min(1, err) * (st.calm ? 0.7 : 1);
 }
+/** 蛍光灯の消え方。[長さ, 明るさ(前へ何区画目か, 秒, ふだんの明るさ)]。消えてつくまでを1回として、続けて点滅はさせない */
+const CUTS = [
+  // 一斉に落ちる
+  [1.15, (d, t, v) => v * (1 - smooth(0, 0.05, t) * (1 - smooth(0.85, 1.1, t)))],
+  // 奥から順に消えて、迫ってくる。つく時は、手前から
+  [
+    2.6,
+    (d, t, v) => {
+      const n = min(4, max(0, d));
+      return v * (1 - smooth(0, 0.08, t - (4 - n) * 0.3) * (1 - smooth(0, 0.2, t - 1.95 - n * 0.1)));
+    },
+  ],
+  // 奥の1本だけが残る
+  [2.1, (d, t, v) => lerp(v, d === 2 ? 1.3 : 0, smooth(0, 0.08, t) * (1 - smooth(1.8, 2.05, t)))],
+];
+/** 1000回目から: 蛍光灯が、何度も消える。怪物やボスと戦っている間は、一斉に短く落ちるだけ */
+function cuts() {
+  const on =
+    worse() &&
+    st.gun &&
+    st.hp > 0 &&
+    !st.out &&
+    !shade &&
+    !dead &&
+    !game.lamp &&
+    (st.stage === 'first' || st.stage === 'ten' || st.fight);
+  if (!on) {
+    cut = game.cut = null;
+    cutAt = max(cutAt, st.t + 1.5);
+    return;
+  }
+  if (cut) {
+    const t = st.t - cut.a,
+      c = Math.floor(st.s / L);
+    if (cut.k === 1 && cut.n < 5 && t > cut.n * 0.3) snd.play('off', 0.3 + cut.n++ * 0.1, { rate: 0.8 });
+    if (t < CUTS[cut.k][0])
+      game.cut = (k, v) => {
+        const q = CUTS[cut.k][1](k - c, t, v);
+        return st.calm ? lerp(v, q, 0.55) : q;
+      };
+    else {
+      snd.play('buzz', 0.35, { rate: rnd(0.85, 1.1) });
+      cut = game.cut = null;
+      cutAt = st.t + (st.fight ? rnd(7, 12) : quiet() ? rnd(3.2, 6) : rnd(4.5, 8));
+    }
+  } else if (st.t > cutAt) {
+    const calm = quiet() && !st.fight;
+    cutKind = calm ? (cutKind + 1 + Math.floor(rnd(0, 2))) % 3 : 0; // 同じ消え方を続けない
+    cut = { k: cutKind, a: st.t, n: 0 };
+    if (cutKind !== 1) snd.play('off', 0.7, { rate: rnd(0.8, 1) });
+  }
+}
 export function dread(dt) {
   broken(dt);
+  cuts();
   const go = st.stage === 'first' || st.stage === 'ten';
   if (st.t - (st.blackAt || 0) > 0.06) st.black = max(0, st.black - dt * 7); // 暗くする側が毎回上げ直すので、途中で止まっても明かりは戻る
   if (!go || !st.gun || st.out || st.hp <= 0) {

@@ -39,6 +39,7 @@ export function lights(k) {
   if (game.glow?.k === k) v = game.glow.v;
   if (game.face && (k === game.face.k || k === c)) v = max(v, game.face.v); // 近い怪物の姿がわかる明るさ
   if (st.dark) v *= 1 - st.dark * smooth(-1, 5, k - c) * 0.96;
+  if (game.cut) v = game.cut(k, v);
   return v * red * out;
 }
 /** 怪物が画面いっぱいに迫っている間。手、銃、照準を隠して、近さを出す */
