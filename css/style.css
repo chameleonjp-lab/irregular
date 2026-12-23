@@ -2251,6 +2251,31 @@ html:not(.mouse) #ammo svg {
 #title .starts #resume[hidden] {
   display: none;
 }
+/* 押したボタンだけを光らせる。ほかは、ノーマルも暗い色にする */
+#title .starts.picked button {
+  background: #1b140cd9;
+  color: #ffd9a0;
+  box-shadow: none;
+  transition: none;
+}
+#title .starts.picked .pick {
+  background: #ffcf8a;
+  color: #2a1804;
+  box-shadow: 0 0 46px #ff9d3a99;
+  animation: pick 0.4s step-end 2.5;
+}
+@keyframes pick {
+  50% {
+    background: #1b140cd9;
+    color: #ffd9a0;
+    box-shadow: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #title .starts.picked .pick {
+    animation: none;
+  }
+}
 /* 横向きのスマホは低いので、1段に収める */
 @media (max-height: 420px) and (orientation: landscape) {
   .lead,

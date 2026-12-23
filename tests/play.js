@@ -23,12 +23,17 @@ async () => {
     $(selector).dispatchEvent(new PointerEvent(type, {
       pointerType: selector === '#gl' ? 'mouse' : 'touch', pointerId: 1, button, bubbles: true, cancelable: true,
     }));
+  // 選んだボタンが光り終わるまで。待ち時間は飛ばす
+  const lit = async () => {
+    for (const a of document.getAnimations()) if (a.animationName === 'pick') a.finish();
+    await wait(20);
+  };
   const resume = async (loop, cp, stage = 'ten') => {
     toTitle();
     localStorage.setItem(KEY, JSON.stringify({ stage, loop, cp, said: { figure: 1 }, met: 1, mem: 1 }));
     resumeButton();
     $('#resume').click();
-    await wait(20);
+    await lit();
     await advance(4);
   };
   const count = n => {
@@ -58,8 +63,10 @@ async () => {
   let finish;
   snd.rest = new Promise(resolve => (finish = resolve));
   await resume(2, 9, 'boss');
-  $('#start').click();
-  await wait(20);
+  $('#startHard').click();
+  check($('.starts').classList.contains('picked') && $('.pick').id === 'startHard' && st.scr === 'title', '選んだボタンの点滅');
+  $('#start').click(); // 光っている間は、選び直さない
+  await lit();
   finish();
   await wait(20);
   await advance(5);
@@ -180,7 +187,7 @@ async () => {
     localStorage.setItem(KEY, JSON.stringify({ stage: 'boss', loop, cp: 9, met: 1, mem: 1, lost, cores, said: {} }));
     resumeButton();
     $('#resume').click();
-    await wait(20);
+    await lit();
     await advance(600, () => st.fight);
     check(st.fight, 'ボス戦の始まり');
     if (hit !== null) {
@@ -215,7 +222,7 @@ async () => {
     localStorage.setItem(KEY, stored(more));
     resumeButton();
     $('#resume').click();
-    await wait(20);
+    await lit();
   };
   await from({ mode: 'hard' });
   await advance(600, () => st.fight);
@@ -299,7 +306,7 @@ async () => {
   localStorage.setItem(KEY, JSON.stringify({ stage: 'boss', loop: 1, cp: 9, met: 0, mem: 1, lost: 0, cores: [], said: {} }));
   resumeButton();
   $('#resume').click();
-  await wait(20);
+  await lit();
   await advance(100, scene);
   check(scene(), '初めてのボスの会話で、スキップが出ない');
   $('#skip').click();
@@ -313,7 +320,7 @@ async () => {
     localStorage.setItem(KEY, JSON.stringify({ stage: 'first', loop: 1, cp: 0, met: 0, mem: 1, lost: 0, cores: [], said: {} }));
     resumeButton();
     $('#resume').click();
-    await wait(20);
+    await lit();
     await advance(400, () => game.mobs[0]?.halt && scene());
     await advance(200);
     const m = game.mobs[0];

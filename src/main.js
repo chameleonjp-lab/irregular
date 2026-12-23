@@ -16,7 +16,7 @@ import { readRecord, resetRecord } from './core/record.js';
 import { $, KEY, w, snd, st, game } from './core/state.js';
 import { tx, applyText, langReady, setLang } from './i18n/text.js';
 import { wakeSrc, opening, logout } from './story/opening.js';
-import { countStart, resumeButton, toTitle, STAGE, startAt } from './story/start.js';
+import { countStart, pick, picking, resumeButton, toTitle, STAGE, startAt } from './story/start.js';
 import { heal } from './ui/glitch.js';
 import { coreUI } from './ui/hud.js';
 import { vid, pause } from './ui/pause.js';
@@ -36,18 +36,19 @@ $('#lang').onchange = async e => {
   if (st.scr === 'title') resumeButton();
 };
 /** 選んだ難易度で、初めから始める */
-const begin = async mode => {
+const begin = async b => {
+  if (picking()) return;
   snd.unlock();
   vid.src = wakeSrc();
   vid.play().catch(() => {});
-  await langReady(); // 言語を変えた直後でも、前の言語のまま始めない
+  await Promise.all([langReady(), pick(b)]); // 言語を変えた直後でも、前の言語のまま始めない
   if (st.scr !== 'title') return;
   // 動画の途中で中断しても、以前の進行と新しい成績が混ざらないようにする。
   try {
     localStorage.removeItem(KEY);
   } catch {}
   resetRecord();
-  st.mode = mode;
+  st.mode = b.dataset.mode;
   $('#resume').hidden = $('#resumeLost').hidden = true;
   go(() => {
     $('.title-links').hidden = false; // 次にホームへ戻った時から出す
@@ -55,10 +56,11 @@ const begin = async mode => {
     return opening();
   });
 };
-for (const b of STARTS()) b.onclick = () => begin(b.dataset.mode);
+for (const b of STARTS()) b.onclick = () => begin(b);
 $('#resume').onclick = async () => {
+  if (picking() || !resumeButton()) return;
   snd.unlock();
-  await langReady();
+  await Promise.all([langReady(), pick($('#resume'))]);
   if (st.scr !== 'title') return;
   const q = resumeButton();
   if (!q) return;
