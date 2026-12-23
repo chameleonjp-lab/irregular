@@ -46,7 +46,6 @@ export default {
   'quip.old': 'Creo que hace años jugué a algo así.',
   'quip.old2': 'Estos gráficos tienen más de veinte años.',
   'quip.legs': 'Otra vez las piernas solas... Es mi cuerpo, ya basta de bromas.',
-  'quip.hp': '¿Dónde está la vida del enemigo?',
   'quip.side': '¿Solo puedo ir hacia delante? ¿Ni un paso al lado? Venga ya.',
   'quip.ai': 'Hoy hasta los juegos hechos con IA se ven mejor que esto.',
   'quip.aim': 'Oye, qué buena puntería tengo. ¿Será ayuda del juego?',

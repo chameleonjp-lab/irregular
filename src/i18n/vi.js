@@ -46,7 +46,6 @@ export default {
   'quip.old': 'Hình như ngày xưa mình từng chơi game kiểu này.',
   'quip.old2': 'Chất lượng này phải từ hơn hai mươi năm trước.',
   'quip.legs': 'Chân lại tự bước nữa rồi... Đây là cơ thể tôi, đừng có đùa.',
-  'quip.hp': 'Thanh máu của địch đâu?',
   'quip.side': 'Không đi ngang được, chỉ tiến thẳng? Đùa à?',
   'quip.ai': 'Giờ game làm bằng AI còn đẹp hơn thế này.',
   'quip.aim': 'Mà mình bắn giỏi phết. Game hỗ trợ à?',

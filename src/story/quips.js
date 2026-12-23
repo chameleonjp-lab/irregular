@@ -16,7 +16,6 @@ export const QUIPS = [
   ['legs', q => brave() && q.did('world') && st.move > 0.4], // 体が勝手に動くことへの文句は、999回目だけ
   ['old', q => brave() && q.did('world')],
   ['old2', q => brave() && q.did('old')],
-  ['hp', q => brave() && q.did('old2')],
   ['side', q => brave() && q.did('legs') && st.kills >= 2 && st.move > 0.4],
   ['ai', q => brave() && q.did('old2') && st.kills >= 2],
   ['aim', q => brave() && q.did('ai') && st.kills >= 3],

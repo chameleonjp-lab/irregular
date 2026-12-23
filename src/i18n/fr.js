@@ -47,7 +47,6 @@ export default {
   'quip.old': "J'ai l'impression d'avoir joué à un truc comme ça, il y a longtemps.",
   'quip.old2': 'Ces graphismes ont plus de vingt ans.',
   'quip.legs': "Mes jambes repartent toutes seules... C'est mon corps, ça suffit, ces conneries.",
-  'quip.hp': "Elle est où, la barre de vie de l'ennemi ?",
   'quip.side': "On ne peut qu'avancer ? Même pas un pas de côté ? Sérieux ?",
   'quip.ai': "Même les jeux faits avec l'IA sont plus beaux que ça, maintenant.",
   'quip.aim': "Dis donc, je tire bien. C'est le jeu qui m'aide ?",

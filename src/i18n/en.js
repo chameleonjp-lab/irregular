@@ -46,7 +46,6 @@ export default {
   'quip.old': 'I feel like I played a game like this ages ago.',
   'quip.old2': 'These graphics are twenty years out of date.',
   'quip.legs': 'My legs are going on their own again... This is my body, cut it out.',
-  'quip.hp': "Where's the enemy health bar?",
   'quip.side': 'I can only walk forward? No strafing? Seriously?',
   'quip.ai': 'Even games made with AI look better than this nowadays.',
   'quip.aim': "Wait, I'm a pretty good shot. Is that aim assist?",

@@ -46,7 +46,6 @@ export default {
   'quip.old': 'Eskiden böyle bir oyun oynamıştım galiba.',
   'quip.old2': 'Bu grafikler yirmi yıldan eski.',
   'quip.legs': 'Bacaklarım yine kendi kendine gidiyor... Bu benim bedenim, dalga geçme.',
-  'quip.hp': 'Düşmanın can göstergesi nerede?',
   'quip.side': 'Sadece ileri mi? Yana bir adım bile yok mu? Ciddi misin?',
   'quip.ai': 'Artık yapay zekâyla yapılan oyunlar bile bundan güzel.',
   'quip.aim': 'Bu arada iyi nişancıymışım. Oyun mu yardım ediyor?',

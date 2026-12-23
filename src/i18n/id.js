@@ -46,7 +46,6 @@ export default {
   'quip.old': 'Rasanya dulu aku pernah main game kayak begini.',
   'quip.old2': 'Kualitasnya kayak dua puluh tahun lalu.',
   'quip.legs': 'Kakiku bergerak sendiri lagi... Ini tubuhku, jangan main-main.',
-  'quip.hp': 'Mana HP musuhnya?',
   'quip.side': 'Cuma bisa maju? Geser ke samping saja tidak bisa? Yang benar saja.',
   'quip.ai': 'Game buatan AI zaman sekarang saja lebih bagus dari ini.',
   'quip.aim': 'Eh, tembakanku jago juga. Apa dibantu game-nya?',

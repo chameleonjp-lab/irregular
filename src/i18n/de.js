@@ -46,7 +46,6 @@ export default {
   'quip.old': 'So was habe ich früher mal gespielt, glaube ich.',
   'quip.old2': 'Die Grafik ist über zwanzig Jahre alt.',
   'quip.legs': 'Schon wieder laufen die Beine von selbst ... Das ist mein Körper, lass den Mist.',
-  'quip.hp': 'Wo ist die Lebensanzeige vom Gegner?',
   'quip.side': 'Nur geradeaus? Kein Schritt zur Seite? Im Ernst?',
   'quip.ai': 'Selbst mit KI gemachte Spiele sehen heute besser aus.',
   'quip.aim': 'Moment, ich schieße echt gut. Zielhilfe?',
