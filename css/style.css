@@ -1397,6 +1397,40 @@ input[type='checkbox'] {
   display: block;
 }
 /* 警報: 落ちかけた機械の画面 */
+/* 抜け出した直後の暗闇。主人公の言葉を、真ん中に大きく出す（src/story/doubt.js） */
+#doubt {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: none;
+  place-content: center;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-weight: 700;
+}
+#doubt.on {
+  display: grid;
+}
+#doubt i {
+  position: absolute;
+  width: calc(100 * var(--px)); /* 画面の大きさに合わせた字の倍率を量る物差し */
+}
+#doubt p {
+  margin: 0;
+  line-height: 1.32;
+  transform-origin: left center;
+  white-space: pre;
+  text-shadow:
+    0.04em 0 #ff3c2e99,
+    -0.04em 0 #35e4ff88;
+}
+#doubt .gl::before {
+  animation-duration: 1.1s;
+}
+#doubt .gl::after {
+  animation-duration: 0.9s;
+}
 #crash {
   position: absolute;
   inset: 0;
