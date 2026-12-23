@@ -344,22 +344,9 @@ h2 {
 #load em {
   font-style: normal;
 }
-#load small {
-  font-size: 0.82em;
-}
-/* 読み終えて、曲が鳴るのを待っている間。触れてもらう案内だけを大きく出す */
+/* 読み終えて、曲が鳴り始めるのを待っている間 */
 #load.wait em {
   display: none;
-}
-#load.wait small {
-  font-size: 1.15em;
-  color: #ffd9a0;
-  animation: tap 1.8s ease-in-out infinite;
-}
-@keyframes tap {
-  50% {
-    opacity: 0.45;
-  }
 }
 .credit {
   font-size: calc(12 * var(--px));
@@ -1677,6 +1664,10 @@ input[type='checkbox'] {
 #title {
   justify-content: flex-start;
   padding-top: calc(max(calc(14 * var(--px)), env(safe-area-inset-top)) + calc(58 * var(--px)));
+  padding-bottom: max(calc(16 * var(--px)), env(safe-area-inset-bottom)); /* 要素は画面の下に寄せる */
+}
+#title .note {
+  margin: 0;
 }
 #title h1 {
   margin-top: auto;
@@ -1939,5 +1930,20 @@ input[type='checkbox'] {
 @media (prefers-reduced-motion: reduce) {
   .sys .btns a::before {
     animation: none;
+  }
+}
+/* 横向きのスマホのホーム。下のリンクは右下に置き、1画面に収める */
+@media (max-height: 420px) and (orientation: landscape) {
+  #title {
+    gap: 10px;
+  }
+  .title-links:not([hidden]) {
+    position: absolute;
+    right: max(7vw, 24px, env(safe-area-inset-right));
+    bottom: max(12px, env(safe-area-inset-bottom));
+    width: auto;
+  }
+  #title:has(.title-links:not([hidden])) .credit {
+    max-width: calc(100% - 330px);
   }
 }

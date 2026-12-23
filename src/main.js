@@ -42,7 +42,10 @@ $('#start').onclick = async () => {
   await langReady(); // 言語を変えた直後でも、前の言語のまま始めない
   if (st.scr !== 'title') return;
   resetRecord();
-  go(() => opening());
+  go(() => {
+    $('.title-links').hidden = false; // 次にホームへ戻った時から出す
+    return opening();
+  });
 };
 $('#resume').onclick = async () => {
   snd.unlock();
@@ -69,12 +72,14 @@ cv.addEventListener('webglcontextlost', e => {
   pause();
 });
 cv.addEventListener('webglcontextrestored', () => location.reload()); // 描画が止まったら読み直す（進み具合は残る）
-/** 題名の曲が鳴り始めるまで待つ。音を出せない端末で閉じ込めないよう、触れてから5秒たっても鳴らなければ通す */
+/** 題名の曲が鳴り始めるまで待つ。触れるまで音を止める端末では、待たずに通す（「開始」も含めて、最初に触れた時に鳴る）。
+ *  音を許されているのに鳴らない時も、閉じ込めないよう5秒で通す */
 async function sounding() {
   const ready = performance.now();
   while (!snd.heard('title') && snd.vol > 0 && snd.buf.title) {
-    const t = window.loading.touched;
-    if (t && performance.now() - Math.max(t, ready) > 5000) break;
+    const t = window.loading.touched || (snd.c?.state === 'running' && ready);
+    if (!t) break;
+    if (performance.now() - Math.max(t, ready) > 5000) break;
     await new Promise(r => setTimeout(r, 60));
   }
 }

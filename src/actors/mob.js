@@ -9,7 +9,7 @@ const _c = new THREE.Quaternion();
 
 /** 現れ方。同じ現れ方は、1周の間に2度使わない（並びは src/story/ten.js の PLAN）
  *  kind 体と攻撃の種類 / at 近づくと動き出す距離 / near 999回目に動き出す距離。姿がよく見える近さ
- *  see 動き出す前から見えている */
+ *  see 動き出す前から見えている / fast 現れる動きと、近づく動きの速さの倍率 */
 export const IN = {
   far: { kind: 'walk', at: 15, near: 15, see: 1 }, // 奥の暗がりから歩いてくる
   burst: { kind: 'run', at: 4.6, near: 3.1 }, // 横の扉から飛び出して、向かいの壁にぶつかる
@@ -21,7 +21,7 @@ export const IN = {
   hang: { kind: 'walk', at: 5.6, near: 3.1, see: 1 }, // 天井から逆さにぶら下がっている
   through: { kind: 'run', at: 6.2, near: 3.5 }, // 壁が黒くにじみ、そこからゆっくり抜け出る
   dark: { kind: 'walk', at: 12, near: 5.5 }, // 明かりが消えるたびに、近くに立っている
-  over: { kind: 'drop', at: 7, near: 4.5 }, // 後ろから天井を這って頭の上を越え、前に落ちる
+  over: { kind: 'drop', at: 7, near: 4.5, fast: 1.5 }, // 後ろから天井を這って頭の上を越え、前に落ちる
   figure: { kind: 'walk', at: 0, see: 1 }, // 奥に立っているだけ。戦わない
 };
 /** 怪物。kind: walk 歩く / run 走る / drop 四つんばい / rise 床から。同じ種類でも、歩き方のくせを変える */
@@ -314,6 +314,8 @@ export class Mob extends Actor {
     this.push = new V(); // 迫るために、体をずらしている量
     this.limpT = 0;
     this.aimX = x;
+    this.blows = 0; // 襲った回数
+    this.fast = IN[how]?.fast || 1;
     this.how = pick(['back', 'crumple', 'front']);
     this.hp = 3;
     this.rage = 0;
@@ -499,6 +501,8 @@ export class Mob extends Actor {
       P = this.g.position;
     P.sub(this.push);
     this.push.set(0, 0, 0);
+    const real = dt;
+    if (this.st === 'enter' || this.st === 'land' || this.st === 'go') dt *= this.fast;
     this.t += dt;
     this.tm += dt;
     this.snd = G?.snd || this.snd;
@@ -506,8 +510,8 @@ export class Mob extends Actor {
       D = abs(P.z + pl.s),
       kind = this.kind;
     this.ps = pl.s;
-    this.cool -= dt;
-    this.stun -= dt;
+    this.cool -= real;
+    this.stun -= real;
     if (this.veil && this.st === 'go' && !this.eyed) {
       this.eyed = 1;
       this.cool = max(this.cool, this.hard ? 0.12 : 0.32); // 目の前で、ひと呼吸にらんでから襲う
@@ -592,14 +596,14 @@ export class Mob extends Actor {
           if (this.mood === 'dash') want = g.v * 1.9;
           if (D > 12 && kind === 'walk') want = max(want, 1.3);
           if (this.limpT > 0) want *= 0.55;
-          P.x = lerp(P.x, sin(t * 0.7 + this.tilt * 9) * 0.3, dt * 1.2);
+          P.x = this.blows ? lerp(P.x, 0, min(1, dt * 5)) : lerp(P.x, sin(t * 0.7 + this.tilt * 9) * 0.3, dt * 1.2);
         } else if (kind === 'drop') {
           // 止まる → 一気に走る、をくり返す
           if (this.mt < 0) {
             this.mood = this.mood === 'go' ? 'stop' : 'go';
             this.mt = this.mood === 'go' ? rnd(0.45, 1.0) : rnd(0.12, 0.34);
             if (this.mood === 'go') {
-              this.aimX = rnd(-0.55, 0.55);
+              this.aimX = this.blows ? 0 : rnd(-0.55, 0.55);
               G?.snd.play('skit' + ((Math.random() * 2) | 0), 0.8, { pan: P.x });
             } else this.twitch = 1;
           }
@@ -608,10 +612,17 @@ export class Mob extends Actor {
           P.x = lerp(P.x, this.aimX, dt * (this.mood === 'go' ? 3 : 0.3));
           this.yaw = lerp(this.yaw, clamp(((P.x - x0) / (dt + 1e-6)) * 0.35, -0.5, 0.5), dt * 8);
         }
+      } else if (this.blows && kind !== 'rise' && abs(P.x) > 0.1) {
+        // 1撃目は横からでも襲う。その後は、正面へ回り込んでから襲う
+        if (this.stun <= 0) {
+          P.x -= sign(P.x) * min(abs(P.x), dt * 2.4);
+          want = 1.4;
+        }
       } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0)) && !((pl.inv || 0) > 0.5)) {
         if (pl.t) pl.atkAt = pl.t + (this.hard ? 0.28 : 0.55);
         if (!this.bag.length) this.bag = [...ATK[kind]].sort(() => Math.random() - 0.5);
         this.act = this.bag.pop();
+        this.blows++;
         this.broke = false;
         this.st = 'atk';
         this.tm = 0;
@@ -677,6 +688,7 @@ export class Mob extends Actor {
             if (D < 3.1) G?.damage(1, P.x, C.mark, !this.flip);
           }
         }
+        if (this.done && kind !== 'rise') P.x = lerp(P.x, 0, min(1, dt * 7)); // 1撃目が当たったら、真ん中へ
         this.rush(C, at, pl, D);
         if (at > C.end) {
           this.st = 'go';
