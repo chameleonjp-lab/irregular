@@ -37,7 +37,7 @@ export function lights(k) {
   if (st.dark) v *= 1 - st.dark * smooth(-1, 5, k - c) * 0.96;
   return v * red * out;
 }
-/** 進むボタンと引き金の決まり。台詞の間と、怪物がいる間は進めない（1度見た1000回目だけは、いつでも進める）。1匹目とボスは、敵が出ている間だけ撃てる */
+/** 進むボタンと引き金の決まり。台詞の間と、怪物がいる間は進めない（1度見た1000回目だけは、いつでも進める）。1体目とボスは、敵が出ている間だけ撃てる */
 function rules() {
   const story = st.stage === 'first' || st.stage === 'ten',
     walk = st.stage === 'ten' || st.bug, // 10体のミッションの間は、敵がいない時も、台詞の間も撃てる
