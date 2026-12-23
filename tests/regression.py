@@ -79,6 +79,19 @@ def check(browser):
             assert page.evaluate((TESTS / 'layout.js').read_text()) == 75
     print('画面配置 750条件 OK', flush=True)
 
+    # 操作の案内は、マウスで使う端末にだけ出す
+    with game(browser, ui_only=True) as page:
+        page.add_style_tag(content='.gl::before, .gl::after { animation: none !important }')
+        page.evaluate("import('./src/ui/pause.js').then(() => 0)")  # 一時停止の画面に案内を写す
+        for width, height in [(800, 600), (1024, 768), (1120, 760), (1366, 650), (1920, 950)]:
+            page.set_viewport_size(dict(width=width, height=height))
+            assert page.evaluate((TESTS / 'layout.js').read_text()) == 75
+        assert page.evaluate("[...document.querySelectorAll('.keys')].map(e => getComputedStyle(e).display !== 'none')") == [True, True]
+    with game(browser, mobile=True, ui_only=True) as page:
+        page.evaluate("import('./src/ui/pause.js').then(() => 0)")
+        assert page.evaluate("[...document.querySelectorAll('.keys')].map(e => getComputedStyle(e).display)") == ['none', 'none']
+    print('PCの画面配置 375条件、操作の案内 OK', flush=True)
+
     with game(browser, ui_only=True) as page:
         print(page.evaluate((TESTS / 'starts.js').read_text()), flush=True)
         page.goto('https://game.test/irregular/?lang=fr')

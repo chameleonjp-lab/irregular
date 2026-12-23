@@ -145,6 +145,13 @@ export default {
   'from.ten': 'Dal nemico {n}',
   'from.boss': 'Dal boss',
   'from.start': "Dall'inizio",
+  'how.title': 'Comandi',
+  'how.look': 'Guardarsi intorno',
+  'how.shoot': 'Sparare',
+  'how.reload': 'Ricaricare',
+  'key.mouse': 'Mouse',
+  'key.hold': 'Tieni premuto il tasto sinistro',
+  'key.space': 'Spazio',
   'ui.warning': 'Contiene audio, scene spaventose, sangue, tremolii dello schermo e lampi.',
   'ui.credit':
     'Voce del gioco: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), modificata. Voci in giapponese.',

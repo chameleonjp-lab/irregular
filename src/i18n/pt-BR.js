@@ -143,6 +143,13 @@ export default {
   'from.ten': 'Desde o inimigo {n}',
   'from.boss': 'Desde o chefe',
   'from.start': 'Desde o começo',
+  'how.title': 'Controles',
+  'how.look': 'Olhar em volta',
+  'how.shoot': 'Atirar',
+  'how.reload': 'Recarregar',
+  'key.mouse': 'Mouse',
+  'key.hold': 'Segure o botão esquerdo',
+  'key.space': 'Espaço',
   'ui.warning': 'Contém som, cenas assustadoras, sangue, tremores de tela e luzes piscando.',
   'ui.credit':
     'Voz do jogo: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), modificada. Vozes em japonês.',

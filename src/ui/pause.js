@@ -1,6 +1,12 @@
 import { letGo } from '../core/input.js';
+import { dragged } from '../core/save.js';
 import { $, KEY, snd, st, game } from '../core/state.js';
 import { on, screen } from './screen.js';
+
+// PC の操作の案内。ホームにある物を、一時停止の画面にも写す
+$('#pause').append($('#title .keys').cloneNode(true));
+/** 「進む」の案内は、自分で歩ける時だけ見せる（999回目は、足が勝手に進む） */
+export const walkKey = v => document.querySelectorAll('.keys .go').forEach(e => (e.hidden = !v));
 
 export let locked = false;
 export const freeMouse = () => {
@@ -23,6 +29,7 @@ export function pause() {
   vid.pause();
   snd.pause(true);
   freeMouse();
+  walkKey(!dragged());
   screen('pause');
 }
 export function unpause() {

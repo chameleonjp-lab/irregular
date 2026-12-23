@@ -145,6 +145,13 @@ export default {
   'from.ten': 'Dari musuh ke-{n}',
   'from.boss': 'Dari bos',
   'from.start': 'Dari awal',
+  'how.title': 'Kontrol',
+  'how.look': 'Melihat sekeliling',
+  'how.shoot': 'Menembak',
+  'how.reload': 'Isi ulang',
+  'key.mouse': 'Mouse',
+  'key.hold': 'Tahan tombol kiri',
+  'key.space': 'Spasi',
   'ui.warning': 'Ada suara, adegan menakutkan, darah, layar bergetar, dan kilatan cahaya.',
   'ui.credit':
     'Suara dalam game: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), diolah. Suara dalam bahasa Jepang.',

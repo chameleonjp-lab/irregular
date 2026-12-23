@@ -146,6 +146,13 @@ export default {
   'from.ten': 'From enemy {n}',
   'from.boss': 'From the boss',
   'from.start': 'From the beginning',
+  'how.title': 'Controls',
+  'how.look': 'Look around',
+  'how.shoot': 'Shoot',
+  'how.reload': 'Reload',
+  'key.mouse': 'Mouse',
+  'key.hold': 'Hold left button',
+  'key.space': 'Space',
   'ui.warning': 'Contains sound, scary scenes, blood, screen shake and flashing.',
   'ui.credit':
     'In-game voice: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), modified. Voices are in Japanese.',

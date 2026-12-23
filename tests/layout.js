@@ -7,11 +7,11 @@ async () => {
   $('#start').disabled = $('#resume').disabled = false;
   for (const selector of ['#end', '#over']) $(selector).classList.add('ready');
   const targets = {
-    title: '#start,#resume,#moreGames,#shareTitle,.credit,.note:not(.credit),.lang,h1',
+    title: '#start,#resume,#moreGames,#shareTitle,.credit,.note:not(.credit),.lang,h1,.keys',
     over: '#cont,#shareOver,#toTitle4',
     dead: '#retry,#shareDead,#toTitle1,#saveDead,#sendDead',
     end: '#shareX,#again,#toTitle3,#saveCard,#sendCard',
-    pause: '#back,#sens,#vol,#calm,#fix,#toTitle2',
+    pause: '#back,#sens,#vol,#calm,#fix,#toTitle2,.keys',
   };
   let total = 0;
   for (const [lang] of LANGS) {

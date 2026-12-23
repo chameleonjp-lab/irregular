@@ -141,6 +141,13 @@ export default {
   'from.ten': 'จากศัตรูตัวที่ {n}',
   'from.boss': 'จากหน้าบอส',
   'from.start': 'จากต้น',
+  'how.title': 'การควบคุม',
+  'how.look': 'มองรอบ ๆ',
+  'how.shoot': 'ยิง',
+  'how.reload': 'บรรจุกระสุน',
+  'key.mouse': 'เมาส์',
+  'key.hold': 'กดปุ่มซ้ายค้างไว้',
+  'key.space': 'สเปซบาร์',
   'ui.warning': 'มีเสียง ภาพน่ากลัว เลือด จอสั่น และแสงกะพริบ',
   'ui.credit':
     'เสียงพูดในเกม: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}) ดัดแปลงแล้ว เสียงพากย์เป็นภาษาญี่ปุ่น',

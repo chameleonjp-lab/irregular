@@ -142,6 +142,13 @@ export default {
   'from.ten': '{n}. düşmandan',
   'from.boss': 'Patrondan',
   'from.start': 'En baştan',
+  'how.title': 'Kontroller',
+  'how.look': 'Etrafa bak',
+  'how.shoot': 'Ateş et',
+  'how.reload': 'Şarjör değiştir',
+  'key.mouse': 'Fare',
+  'key.hold': 'Sol düğmeyi basılı tut',
+  'key.space': 'Boşluk',
   'ui.warning': 'Ses, korkutucu sahneler, kan, ekran sarsıntısı ve ışık çakmaları içerir.',
   'ui.credit':
     'Oyun içi ses: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), değiştirildi. Sesler Japoncadır.',

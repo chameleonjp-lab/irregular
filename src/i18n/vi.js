@@ -142,6 +142,13 @@ export default {
   'from.ten': 'Từ kẻ địch thứ {n}',
   'from.boss': 'Từ trước trùm',
   'from.start': 'Từ đầu',
+  'how.title': 'Điều khiển',
+  'how.look': 'Nhìn xung quanh',
+  'how.shoot': 'Bắn',
+  'how.reload': 'Nạp đạn',
+  'key.mouse': 'Chuột',
+  'key.hold': 'Giữ nút chuột trái',
+  'key.space': 'Phím cách',
   'ui.warning': 'Có âm thanh, cảnh đáng sợ, máu, rung màn hình và nhấp nháy.',
   'ui.credit':
     'Giọng nói trong game: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), đã chỉnh sửa. Giọng nói bằng tiếng Nhật.',

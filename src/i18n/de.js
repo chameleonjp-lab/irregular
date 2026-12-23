@@ -146,6 +146,13 @@ export default {
   'from.ten': 'Ab Gegner {n}',
   'from.boss': 'Ab dem Boss',
   'from.start': 'Von Anfang an',
+  'how.title': 'Steuerung',
+  'how.look': 'Umsehen',
+  'how.shoot': 'Schießen',
+  'how.reload': 'Nachladen',
+  'key.mouse': 'Maus',
+  'key.hold': 'Linke Taste halten',
+  'key.space': 'Leertaste',
   'ui.warning': 'Enthält Ton, gruselige Szenen, Blut, Bildwackeln und Blitze.',
   'ui.credit':
     'Stimme im Spiel: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), bearbeitet. Sprachausgabe auf Japanisch.',

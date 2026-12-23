@@ -142,6 +142,13 @@ export default {
   'from.ten': 'С врага № {n}',
   'from.boss': 'С босса',
   'from.start': 'С начала',
+  'how.title': 'Управление',
+  'how.look': 'Осмотреться',
+  'how.shoot': 'Стрелять',
+  'how.reload': 'Перезарядка',
+  'key.mouse': 'Мышь',
+  'key.hold': 'Удерживай левую кнопку',
+  'key.space': 'Пробел',
   'ui.warning': 'Есть звук, страшные сцены, кровь, тряска экрана и вспышки.',
   'ui.credit':
     'Голос в игре: HTS Voice "Mei" (© 2009-2013 Nagoya Institute of Technology, {link}), изменён. Озвучка на японском.',
