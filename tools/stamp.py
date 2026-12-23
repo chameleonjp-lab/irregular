@@ -1,7 +1,7 @@
 """ファイルごとに「中身から作った印」を付ける。中身が変わったファイルだけ印が変わるので、端末に残った古いファイルと新しいファイルが混ざらない。
 css/ src/ vendor/ assets/ のどれかを変えたら、最後に実行する。 python tools/stamp.py （--check を付けると、付け忘れを調べるだけ）
   assets/ の印 → src/versions.js（src/config.js の asset() が使う）と css の url()
-  src/ と vendor/ の印 → index.html の importmap と modulepreload
+  src/ と vendor/ の印 → index.html の importmap と modulepreload（#rest の中も）
   読み込みの%の合計 → index.html の loading.all"""
 import sys, re, json, hashlib
 from pathlib import Path
@@ -26,10 +26,14 @@ t = (R / 'index.html').read_text()
 m = {'three': f"./vendor/three.module.js?v={js['vendor/three.module.js']}"} | {f'./{n}': f'./{n}?v={v}' for n, v in js.items()}
 t = re.sub(r'<script type="importmap">.*?</script>', lambda _: '<script type="importmap">' + json.dumps({'imports': m}, separators=(',', ':')) + '</script>', t, flags=re.S)
 t = re.sub(r'(<link rel="modulepreload"[^>]*>\n?)+', '', t)
-t = t.replace('</script>\n</head>', '</script>\n' + ''.join(f'<link rel="modulepreload" href="{n}?v={js[n]}">\n' for n in ['src/boot.js', 'src/core/sound.js', 'src/core/audio.js'] + [n for n in need if n not in ('src/boot.js', 'src/core/sound.js', 'src/core/audio.js')]) + '</head>', 1)
+# 曲を鳴らすのに要る物だけを head に、残りは #rest に入れる。#rest は、題名の曲が届いた後に src/boot.js が読む
+FAST = ['src/boot.js', 'src/core/sound.js', 'src/core/audio.js', 'src/core/net.js', 'src/config.js', 'src/versions.js']; TEXT = ['src/i18n/text.js', 'src/i18n/ja.js', 'src/i18n/phrase.js', 'vendor/budoux/parser.js']
+link = lambda l, a='': ''.join(f'<link rel="modulepreload" href="{n}?v={js[n]}"{a}>\n' for n in l)
+t = t.replace('</script>\n</head>', '</script>\n' + link(FAST) + link(TEXT, ' fetchpriority="low"') + '</head>', 1)
+t = t.replace('<template id="rest">\n', '<template id="rest">\n' + link(n for n in need if n not in FAST + TEXT), 1)
 t = re.sub(r'(<script type="module" src=")(src/\w+\.js)(\?v=\w+)?"', lambda q: f'{q[1]}{q[2]}?v={js[q[2]]}"', t)
 t = re.sub(r'(href="css/style\.css)(\?v=\w+)?"', f'\\1?v={h(css.encode())}"', t)
 t = re.sub(r"(fetch\('assets/sounds/title\.mp3)(\?v=\w+)?'", f"\\1?v={ver['assets/sounds/title.mp3']}'", t)
 t = re.sub(r'all: \d+', f'all: {total}', t); put('index.html', t)
-assert t.count('modulepreload') == len(need), 'modulepreload を入れる所（</script> の次の </head>）が見つからない'
+assert t.count('modulepreload') == len(need), 'modulepreload を入れる所（</script> の次の </head> と、#rest）が見つからない'
 print(('付け直しが要る: ' if CHECK else '付け直した: ') + (', '.join(bad) or 'なし'), '/ 最初に読む量', round(total / 1e6, 1), 'MB'); sys.exit(bool(CHECK and bad))

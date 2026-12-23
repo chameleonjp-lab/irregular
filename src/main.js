@@ -68,15 +68,23 @@ cv.addEventListener('webglcontextlost', e => {
   pause();
 });
 cv.addEventListener('webglcontextrestored', () => location.reload()); // 描画が止まったら読み直す（進み具合は残る）
+/** 題名の曲が鳴り始めるまで待つ。音を出せない端末で閉じ込めないよう、触れてから5秒たっても鳴らなければ通す */
+async function sounding() {
+  const ready = performance.now();
+  while (!snd.heard('title') && snd.vol > 0 && snd.buf.title) {
+    const t = window.loading.touched;
+    if (t && performance.now() - Math.max(t, ready) > 5000) break;
+    await new Promise(r => setTimeout(r, 60));
+  }
+}
 size();
 requestAnimationFrame(frame);
 (async () => {
   const p = $('#load'),
     wait = s => new Promise(r => setTimeout(r, s * 1000));
   try {
-    await Promise.race([snd.title, wait(3)]); // 絵より先に、題名の曲を届ける
+    await Promise.race([snd.early, wait(20)]); // 絵より先に、始まりで使う音を全部届ける
     await w.load();
-    await Promise.race([snd.early, wait(12)]);
     game.arms = new Arms(w);
     game.bits = new Bits(w);
     game.gore = new Bits(w, 360, true);
@@ -106,8 +114,10 @@ requestAnimationFrame(frame);
     game.ready = true;
     toTitle();
     window.loading?.end();
+    p.classList.add('wait');
+    await sounding();
     p.hidden = true;
-    $('#start').disabled = false;
+    $('#start').disabled = $('#resume').disabled = false;
   } catch (e) {
     console.error(e);
     p.textContent = tx('ui.failed');

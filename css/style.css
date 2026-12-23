@@ -168,6 +168,7 @@ h2 {
 .btns button:disabled {
   opacity: 0.35;
   cursor: default;
+  pointer-events: none; /* 押せない間も、触れたことは画面が受け取って音を出す */
 }
 /* 現実の寝室: 枕元の明かりの色 */
 #title .btns button {
@@ -288,8 +289,25 @@ h2 {
   width: min(16em, 70vw);
   background: linear-gradient(var(--sys), var(--sys)) 0 / var(--k, 0%) 100% no-repeat #9ff3ff2e;
 }
+#load em {
+  font-style: normal;
+}
 #load small {
   font-size: 0.82em;
+}
+/* 読み終えて、曲が鳴るのを待っている間。触れてもらう案内だけを大きく出す */
+#load.wait em {
+  display: none;
+}
+#load.wait small {
+  font-size: 1.15em;
+  color: #ffd9a0;
+  animation: tap 1.8s ease-in-out infinite;
+}
+@keyframes tap {
+  50% {
+    opacity: 0.45;
+  }
 }
 .credit {
   font-size: calc(12 * var(--px));
@@ -1474,17 +1492,17 @@ input[type='checkbox'] {
 /* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
-  src: url(../assets/fonts/dot-zh-Hans.woff2?v=e3646154) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hans.woff2?v=664b331c) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot TC';
-  src: url(../assets/fonts/dot-zh-Hant.woff2?v=879d8619) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hant.woff2?v=ffba67a2) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot KR';
-  src: url(../assets/fonts/dot-ko.woff2?v=c1f840a4) format('woff2');
+  src: url(../assets/fonts/dot-ko.woff2?v=7ff19a89) format('woff2');
   font-display: swap;
 }
 :root:lang(zh-Hans) {
@@ -1502,7 +1520,7 @@ input[type='checkbox'] {
 }
 @font-face {
   font-family: 'Irregular Dot RU';
-  src: url(../assets/fonts/dot-ru.woff2?v=63bc26c0) format('woff2');
+  src: url(../assets/fonts/dot-ru.woff2?v=7b62984e) format('woff2');
   font-display: swap;
 }
 :root:lang(ru) {

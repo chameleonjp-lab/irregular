@@ -125,6 +125,7 @@ export default {
   'ui.title': 'ANOMALI',
   'ui.loading': 'Memuat',
   'ui.tap': 'Sentuh layar untuk memutar musik',
+  'ui.tap.pc': 'Klik untuk memutar musik',
   'ui.failed': 'Gagal memuat. Periksa koneksi lalu buka lagi halaman ini.',
   'ui.start': 'Mulai',
   'ui.resume': 'Kembali ke mimpi',

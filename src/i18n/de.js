@@ -125,6 +125,7 @@ export default {
   'ui.title': 'ANOMALIE',
   'ui.loading': 'Lädt',
   'ui.tap': 'Bildschirm berühren, um die Musik zu starten',
+  'ui.tap.pc': 'Klicken, um die Musik zu starten',
   'ui.failed': 'Laden fehlgeschlagen. Prüfe die Verbindung und öffne die Seite neu.',
   'ui.start': 'Starten',
   'ui.resume': 'Zurück in den Traum',
