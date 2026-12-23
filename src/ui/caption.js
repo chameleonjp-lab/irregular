@@ -188,13 +188,17 @@ export function clear() {
   const h = $('#hint');
   if (!h.classList.contains('on')) return;
   const up = /lift|low/.test($('#cap').className); // 字幕が下にある時は、案内を上へよける
-  const y = up
+  let y = up
     ? capP.classList.contains('on') && !capP.classList.contains('sys')
       ? min(0, capP.offsetTop - 8 - h.offsetTop - h.offsetHeight)
       : 0
     : capP.classList.contains('on')
       ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop)
       : 0;
+  // 長い文の時も、「撃つ」のボタンにかからない高さまで上げる
+  const f = $('#fire');
+  if (f.classList.contains('on') && h.offsetLeft + h.offsetWidth / 2 > f.offsetLeft - 6)
+    y = min(y, f.offsetTop - 8 - h.offsetTop - h.offsetHeight);
   if (h.lift !== y) h.style.translate = `-50% ${(h.lift = y)}px`;
 }
 /** 主人公の台詞。言い終わるまで待つ。タップで先へは送れない（ボスの台詞も同じ） */

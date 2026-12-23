@@ -20,7 +20,7 @@ export function resumeButton() {
   const button = $('#resume');
   $('#resumeLost').hidden = available || button.hidden;
   button.hidden = !available;
-  $('#resume small').textContent = available ? label(q.stage, q.cp) : '';
+  $('#resume small').textContent = available ? `${label(q.stage, q.cp)} / ${tx('mode.' + q.mode)}` : '';
   return available ? q : null;
 }
 addEventListener('storage', e => {
@@ -68,6 +68,8 @@ export function startAt(stage, { fromPlayer = false } = {}) {
     st.loop = lp;
     st.cp = cp;
     st.redo = (stage === 'first' && !!st.mem) || (stage === 'boss' && !!st.met);
+    vid.classList.remove('on'); // 動画の上に、ゲームの表示を重ねない
+    vid.pause();
     screen('play');
     if (fromPlayer) countStart(); // ボス戦の保留が取り消された場合はここに来ない
     $('#over h2').style.opacity = '';

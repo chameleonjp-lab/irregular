@@ -31,8 +31,12 @@ export function turning(dt) {
   look.set(0, 0);
   let dx = frameLook.x,
     dy = frameLook.y;
+  const grip = st.grip || 1; // 指で狙う時、頭の近くではゆっくり動く
+  dx *= grip;
+  dy *= grip;
   if (keys.has('ArrowLeft')) dx -= dt * 1.9;
   if (keys.has('ArrowRight')) dx += dt * 1.9;
+  if (abs(dx) > 0.003) st.lookT = st.t; // イージーの自動の狙いを、動かしている間は止める
   if (!st.canLook) {
     dx = dy = 0;
     frameLook.set(0, 0);

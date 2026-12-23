@@ -1,7 +1,7 @@
 import { clamp, lerp, rnd } from '../actors/math.js';
 import { wait, until, anim, go } from '../core/flow.js';
 import { count, record } from '../core/record.js';
-import { save } from '../core/save.js';
+import { helped, save, hard } from '../core/save.js';
 import { $, sin, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { killLine, quip, talking } from '../story/quips.js';
@@ -74,8 +74,7 @@ export function die() {
   const stage = st.stage;
   count('deaths');
   if (stage === 'boss') {
-    st.lost++;
-    save('boss');
+    helped();
   }
   if (st.loop === 2 && !st.torn) {
     st.torn = 1; // 1000回目は、続けるとボスの声が壊れ始める
@@ -115,7 +114,7 @@ export function die() {
     game.bmusic = false;
     freeMouse();
     $('#retry small').textContent = label(stage, st.cp);
-    showDead(record()).catch(console.error);
+    showDead({ ...record(), mode: st.mode }).catch(console.error);
     screen('dead');
     st.stage = stage;
   });
@@ -127,7 +126,7 @@ export const G = {
     snd.play('hurt', 0.5, { rate: 1.3 });
     snd.play('gasp', 0.8);
     if (!st.calm) st.shake = 0.7;
-    if (st.kills < 3) hint(tx('hint.grab'));
+    if (st.kills < 3) hint(tx(hard() ? 'hint.grab2' : 'hint.grab'));
     st.freeAt = st.t + 1.1;
   },
   held(m, dt) {

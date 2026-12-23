@@ -8,7 +8,7 @@ import { postText, xLink } from '../config.js';
 import { $ } from '../core/state.js';
 import { phrase } from '../i18n/phrase.js';
 import { tx } from '../i18n/text.js';
-import { drawCard, drawDead } from './card.js';
+import { drawCard, drawDead, level } from './card.js';
 
 /** Xのアプリの中で開いている時は、端末の共有が動かないことがある */
 function inX() {
@@ -189,10 +189,11 @@ export const showCard = d =>
   end(
     () => drawCard(d),
     [
+      level(d),
       `${tx('end.deaths')} ${d.deaths}`,
       `${tx('end.hurt')} ${d.hurt}`,
       `${tx('end.accuracy')} ${d.accuracy == null ? '--' : d.accuracy + '%'}`,
     ].join(' / '),
   );
-/** 倒れた時。死亡回数だけが読める */
-export const showDead = d => dead(() => drawDead(d), `${tx('end.deaths')} ${d.deaths}`);
+/** 倒れた時。死亡回数と難易度だけが読める */
+export const showDead = d => dead(() => drawDead(d), `${level(d)} / ${tx('end.deaths')} ${d.deaths}`);

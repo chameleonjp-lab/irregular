@@ -5,6 +5,8 @@ async () => {
   const { load } = await import('./src/core/save.js');
   const { showCard } = await import('./src/ui/share.js');
   const { screen } = await import('./src/ui/screen.js');
+  const { coreHit, fire } = await import('./src/battle/gun.js');
+  const { damage } = await import('./src/battle/damage.js');
   const { PLAN } = await import('./src/story/ten.js');
   const check = (ok, msg) => {
     if (!ok) throw new Error(msg);
@@ -97,6 +99,198 @@ async () => {
     pointer('#gl', 'pointerup', button);
     check(record().shots === shots, '左クリック以外で発砲');
   }
+  // 見回す指では撃たず、「撃つ」だけで撃つ。2本の指は同時に使える。
+  const finger = (selector, type, pointerId, clientX) =>
+    $(selector).dispatchEvent(new PointerEvent(type, {
+      pointerType: 'touch', pointerId, button: 0, clientX, clientY: 200, bubbles: true, cancelable: true,
+    }));
+  await resume(2, 6);
+  await advance(60, () => st.ready);
+  let shots = record().shots;
+  finger('#gl', 'pointerdown', 1, 200);
+  await advance(30);
+  check(st.ready && record().shots === shots, '見回す指で発砲');
+  finger('#fire', 'pointerdown', 2, 300);
+  const yaw = st.yaw;
+  finger('#gl', 'pointermove', 1, 240);
+  await advance(4);
+  check(record().shots > shots && st.yaw < yaw, '見回しながらの発砲');
+  finger('#fire', 'pointerup', 2, 300);
+  finger('#gl', 'pointerup', 1, 240);
+  await advance(10);
+  shots = record().shots;
+  await advance(10);
+  check(record().shots === shots, '離した後の発砲');
+  finger('#ammo', 'pointerdown', 3, 250);
+  check(st.reload > 0, '弾を込めるボタン');
+
+  // 胸は2発で頭1発と同じ。
+  key('KeyW');
+  await advance(300, () => game.mobs.some(m => m.active), 1 / 60);
+  key('KeyW', false);
+  const mob = game.mobs.find(m => m.active);
+  const life = mob.hp;
+  mob.hurt(mob.chest(), 'spine_03');
+  check(mob.hp === life && mob.half, '胸の1発目');
+  mob.hurt(mob.chest(), 'spine_03');
+  check(mob.hp === life - 1 && !mob.half, '胸の2発目');
+  mob.hurt(false, 'calf_l');
+  check(mob.hp === life - 1, '足への命中');
+  // 壊した弱点は、負けても引き継ぐ。999回目は3回目から、1000回目からは2回目から、負けるたびにもう1つ壊れる。
+  const rows = [
+    [1, 0, [], 2, [2]],
+    [1, 2, [], null, [1]],
+    [1, 2, [2, 1], null, [0, 1, 2]],
+    [1, 5, [0, 1, 2], null, [0, 1, 2]],
+    [2, 0, [], 3, [3]],
+    [2, 1, [], null, [1]],
+    [2, 1, [], 1, [0, 1]],
+    [2, 2, undefined, null, [0, 1]], // 弱点を書いていない、前の版の記録
+  ];
+  for (const [loop, lost, cores, hit, broken] of rows) {
+    toTitle();
+    localStorage.setItem(KEY, JSON.stringify({ stage: 'boss', loop, cp: 9, met: 1, mem: 1, lost, cores, said: {} }));
+    resumeButton();
+    $('#resume').click();
+    await wait(20);
+    await advance(600, () => st.fight);
+    check(st.fight, 'ボス戦の始まり');
+    if (hit !== null) {
+      game.boss.cores[hit].hp = 1;
+      coreHit(hit, game.boss.cores[hit].p);
+      check(load().cores.includes(hit), '壊した弱点の記録');
+    }
+    st.inv = 0;
+    st.hp = 1;
+    damage(1, 0);
+    await advance(300, () => st.scr === 'dead');
+    check(st.scr === 'dead', '倒れた画面');
+    await advance(60);
+    const old = game.boss;
+    $('#retry').click();
+    await wait(20);
+    await advance(60, () => game.boss && game.boss !== old);
+    check(game.boss && game.boss !== old, '再挑戦のボス');
+    const now = game.boss.cores.flatMap((c, i) => (c.hp <= 0 ? [i] : []));
+    check(`${now}` === `${broken}`, `${loop + 998}回目に${lost + 1}回負けた後の弱点 ${now}`);
+  }
+
+  // 難易度。ハードは弱点を引き継がず、頭にしか効かない。イージーは自動で狙い、敵が現れて1秒後から撃てる
+  const stored = more => JSON.stringify({ stage: 'boss', loop: 1, cp: 9, met: 1, mem: 1, lost: 4, cores: [0, 1], said: {}, ...more });
+  const from = async more => {
+    toTitle();
+    localStorage.setItem(KEY, stored(more));
+    resumeButton();
+    $('#resume').click();
+    await wait(20);
+  };
+  await from({ mode: 'hard' });
+  await advance(600, () => st.fight);
+  check(st.mode === 'hard' && game.boss.left === 4, 'ハードの弱点の引き継ぎ');
+  game.boss.cores[2].hp = 1;
+  coreHit(2, game.boss.cores[2].p);
+  check(load().cores.length === 0 && load().mode === 'hard', 'ハードの記録');
+  for (const [mode, chest] of [['easy', true], ['normal', true], ['hard', false]]) {
+    await from({ mode, stage: 'first', lost: 0, cores: [], cp: 0, said: { tut: 1 } });
+    await advance(400, () => game.mobs[0]?.active && game.mobs[0].target(st.s));
+    const m = game.mobs[0];
+    let held = 0;
+    await advance(60, () => {
+      st.hp = 3;
+      st.maul = 0;
+      held += st.hold ? 0.05 : 0;
+      return st.ready;
+    });
+    check(mode === 'easy' ? held > 0.7 && held < 1.3 : held === 0, `${mode} 撃てるまで ${held}`);
+    await advance(10, () => ((st.hp = 3), false));
+    const c = w.cam.position,
+      off = Math.abs(Math.atan2(c.x - m.head.x, c.z - m.head.z) - st.yaw);
+    if (mode === 'easy') check(off < 0.12, `イージーの照準のずれ ${off}`);
+    m.hp = 3;
+    m.half = false;
+    const p = m.worldP('spine_03', c.clone().set(0, 0.05, 0), c.clone());
+    st.yaw = Math.atan2(c.x - p.x, c.z - p.z);
+    st.pitch = Math.atan2(p.y - c.y, Math.hypot(p.x - c.x, p.z - c.z));
+    w.cam.rotation.set(st.pitch, st.yaw, 0);
+    w.cam.updateMatrixWorld();
+    const body = st.body;
+    fire();
+    check(m.hp === 3 && !!m.half === chest && (chest || st.body === body + 1), `${mode} 胸の1発 ${m.hp} ${m.half}`);
+  }
+  // イージーは、撃てるようになる前から押していても、そのまま撃てる
+  await from({ mode: 'easy', stage: 'first', lost: 0, cores: [], cp: 0, said: { tut: 1 } });
+  await advance(400, () => st.hold && game.mobs[0]?.active && game.mobs[0].target(st.s));
+  shots = record().shots;
+  finger('#fire', 'pointerdown', 7, 300);
+  await advance(40, () => ((st.hp = 3), record().shots > shots));
+  finger('#fire', 'pointerup', 7, 300);
+  check(record().shots > shots, 'イージーで、光る前から押した時の発砲');
+  // 自動の狙いは、1001回目の振り返りをじゃましない
+  await from({ mode: 'easy', stage: 'ten', loop: 3, lost: 0, cores: [], cp: 0, said: { tut: 1, figure: 1 } });
+  await advance(20);
+  key('KeyW');
+  await advance(900, () => game.mobs.some(m => m.active && m.target(st.s)));
+  key('KeyW', false);
+  await advance(10);
+  key('ArrowRight');
+  await advance(60, () => ((st.hp = 3), (st.maul = 0), st.turns));
+  key('ArrowRight', false);
+  check(st.turns === 1, 'イージーの振り返り');
+  // チュートリアルで、当てた直後に自分で弾を込めても、先へ進む
+  await from({ mode: 'normal', stage: 'first', lost: 0, cores: [], cp: 0 });
+  await advance(400, () => game.mobs[0]?.halt && 'skip' in document.documentElement.dataset);
+  const step = n => $('#hint').textContent.includes(`${n} / 4`);
+  const at = () => {
+    const c = w.cam.position, h = game.mobs[0].head;
+    st.yaw = Math.atan2(c.x - h.x, c.z - h.z);
+    st.pitch = Math.atan2(h.y - c.y, Math.hypot(h.x - c.x, h.z - c.z));
+  };
+  await advance(60, () => step(1));
+  st.yaw += 0.2;
+  await advance(2);
+  await advance(200, () => (at(), step(2)));
+  finger('#fire', 'pointerdown', 8, 300);
+  await advance(40, () => (at(), game.mobs[0].hp < 3));
+  finger('#fire', 'pointerup', 8, 300);
+  finger('#ammo', 'pointerdown', 9, 300);
+  await advance(160, () => step(4));
+  check(step(4), 'チュートリアルで早く弾を込めた時');
+  localStorage.clear();
+  st.mode = 'normal';
+
+  // 「スキップ」は、初めての時から出る。飛ばした後は、会話を聞き終えた時と同じく戦いが始まる
+  const scene = () => 'skip' in document.documentElement.dataset;
+  toTitle();
+  localStorage.clear();
+  localStorage.setItem(KEY, JSON.stringify({ stage: 'boss', loop: 1, cp: 9, met: 0, mem: 1, lost: 0, cores: [], said: {} }));
+  resumeButton();
+  $('#resume').click();
+  await wait(20);
+  await advance(100, scene);
+  check(scene(), '初めてのボスの会話で、スキップが出ない');
+  $('#skip').click();
+  await advance(120, () => st.fight);
+  check(st.fight && !scene() && st.met === 1 && game.boss.left === 4, '会話を飛ばした後のボス戦');
+
+  // 999回目の1体目は練習。敵は待っていて、飛ばすと襲ってくる。やられて続ける時は、くり返さない
+  for (const jump of [false, true]) {
+    toTitle();
+    localStorage.setItem(KEY, JSON.stringify({ stage: 'first', loop: 1, cp: 0, met: 0, mem: 1, lost: 0, cores: [], said: {} }));
+    resumeButton();
+    $('#resume').click();
+    await wait(20);
+    await advance(400, () => game.mobs[0]?.halt && scene());
+    await advance(200);
+    const m = game.mobs[0];
+    check(m?.halt && st.lock && m.st === 'go' && st.hp === 3, '練習の間に敵が襲った');
+    if (!jump) continue;
+    $('#skip').click();
+    await advance(10);
+    check(!m.halt && !st.lock && !scene() && load().said.tut === 1, '練習を飛ばした後');
+    await advance(300, () => m.st === 'atk');
+    check(m.st === 'atk', '練習の後に敵が襲わない');
+  }
+
   check(PLAN.find(row => row[2] === 'rise')[3] === 0, '床から出る敵の横位置');
 
   // 完全停電の仕様。画面の色を実際に読み、照明と銃口の光を区別する。

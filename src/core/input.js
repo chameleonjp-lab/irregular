@@ -9,7 +9,12 @@ export const ptr = new Map(),
   frameLook = new THREE.Vector2(),
   keys = new Set(),
   cv = $('#gl');
+/** 撃っている指（「撃つ」のボタン）か、マウスの左ボタン */
 export let press = null;
+/** 画面をなぞって見回している指。撃つことはない */
+let drag = null;
+/** 短く押しただけでも、1発は撃つ。押した時に撃てた場合だけ、次のコマまで覚えておく */
+export const tapped = () => st.t < (st.tapT || 0);
 cv.addEventListener('pointerdown', e => {
   if (st.scr !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
   e.preventDefault();
@@ -21,15 +26,38 @@ cv.addEventListener('pointerdown', e => {
         cv.requestPointerLock?.()?.catch?.(() => {});
       } catch {}
     }
-    press = { id: e.pointerId, mouse: true, on: true, t: st.t };
+    pull({ id: e.pointerId, mouse: true });
     return;
   }
-  if (press) return;
+  if (drag) return;
   try {
     cv.setPointerCapture(e.pointerId);
   } catch {}
-  press = { id: e.pointerId, x: e.clientX, y: e.clientY, still: st.t, ax: e.clientX, ay: e.clientY, on: false };
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
 });
+function pull(p) {
+  press = p;
+  st.tapT = st.ready ? st.t + 0.25 : 0;
+}
+const fireB = $('#fire');
+fireB.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (press || e.button !== 0 || st.scr !== 'play') return;
+  st.touch = e.pointerType !== 'mouse';
+  try {
+    fireB.setPointerCapture(e.pointerId);
+  } catch {}
+  pull({ id: e.pointerId, x: e.clientX, y: e.clientY });
+  fireB.classList.add('held');
+});
+// 見回している指が残っている時は click が届かないので、押した時に受ける
+$('#ammo').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (st.scr === 'play') reload();
+});
+$('#ammo').addEventListener('click', e => e.detail === 0 && st.scr === 'play' && reload());
 addEventListener('pointermove', e => {
   if (st.scr !== 'play') return;
   if (e.pointerType === 'mouse') {
@@ -38,20 +66,21 @@ addEventListener('pointermove', e => {
     look.y += e.movementY * k;
     return;
   }
-  if (!press || press.id !== e.pointerId) return;
-  const k = (press.on ? 0.0034 : 0.0052) * st.sens * (390 / clamp(min(innerWidth, innerHeight), 330, 520));
-  look.x += (e.clientX - press.x) * k;
-  look.y += (e.clientY - press.y) * k;
-  press.x = e.clientX;
-  press.y = e.clientY;
-  if (Math.hypot(e.clientX - press.ax, e.clientY - press.ay) > 7) {
-    press.ax = e.clientX;
-    press.ay = e.clientY;
-    press.still = st.t;
-  }
+  // 「撃つ」を押している指を動かしても、狙いを合わせられる
+  const p = [drag, press].find(p => p?.id === e.pointerId);
+  if (!p) return;
+  const k = (press ? 0.004 : 0.0052) * st.sens * (390 / clamp(min(innerWidth, innerHeight), 330, 520));
+  look.x += (e.clientX - p.x) * k;
+  look.y += (e.clientY - p.y) * k;
+  p.x = e.clientX;
+  p.y = e.clientY;
 });
 export const release = e => {
-  if (press && (!e || press.id === e.pointerId)) press = null;
+  if (press && (!e || press.id === e.pointerId)) {
+    press = null;
+    fireB.classList.remove('held');
+  }
+  if (drag && (!e || drag.id === e.pointerId)) drag = null;
 };
 for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, release);
 export const goB = $('#go');
@@ -96,6 +125,10 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyR') reload();
     if (game.pass && /^(Space|KeyW|ArrowUp)$/.test(e.code)) game.pass();
   }
+  if (/Enter$/.test(e.code) && 'skip' in document.documentElement.dataset && st.scr !== 'pause') {
+    e.preventDefault();
+    $('#skip').click();
+  }
   if (e.code === 'Escape' || e.code === 'KeyP') {
     if (st.scr === 'pause') unpause();
     else pause(); // play / video のみ
@@ -103,7 +136,8 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => keys.delete(e.code));
 export const letGo = () => {
-  press = null;
+  release();
+  st.tapT = 0;
   keys.clear();
   goPointer = null;
   goB.classList.remove('held', 'lock');

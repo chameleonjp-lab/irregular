@@ -5,7 +5,7 @@ import { gameNo, seen } from '../core/save.js';
 import { $, PI, min, max, sign, KEY, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
-import { reset, film } from './scene.js';
+import { reset, film, passable } from './scene.js';
 import { doubt } from './doubt.js';
 import { ending } from './ending.js';
 import { wake } from './wake.js';
@@ -102,7 +102,7 @@ export async function recover() {
 }
 /** 夜中に跳ね起きる。ゲームの始まりで、強制ログアウトの行き先でもある（話はここへ戻って、999回目からくり返す）。escaped: 抜け出したゲームが何回目か */
 export async function opening(escaped = 0) {
-  Object.assign(st, { loop: 1, cp: 0, met: 0, lost: 0, mem: 0, said: {} });
+  Object.assign(st, { loop: 1, cp: 0, met: 0, lost: 0, cores: [], mem: 0, said: {} });
   await film(wakeSrc(), 'wake', 19.4, [
     // 時刻は tools/flow_wake.py の延ばし方に合わせてある。6.1〜10.3秒は、手をかざした所で映像が止まっている
     [2.08, tx('wake.breath'), 2.1, 'breath'], // 目が開いて部屋が見えてから、手が映るまで（4.2秒）
@@ -150,8 +150,8 @@ export async function logout() {
   fx.off = 0;
   fx.fade = 1;
   await wait(1.1);
-  await doubt();
-  await recover();
+  await passable(doubt);
+  await passable(recover);
   try {
     localStorage.removeItem(KEY);
   } catch {}

@@ -4,10 +4,10 @@ async () => {
   const $ = selector => document.querySelector(selector);
   $('#load').hidden = true;
   for (const selector of ['#resume', '#sendDead', '#sendCard', '.title-links']) $(selector).hidden = false;
-  $('#start').disabled = $('#resume').disabled = false;
+  for (const selector of ['#startEasy', '#start', '#startHard', '#resume']) $(selector).disabled = false;
   for (const selector of ['#end', '#over']) $(selector).classList.add('ready');
   const targets = {
-    title: '#start,#resume,#moreGames,#shareTitle,.credit,.note:not(.credit),.lang,h1,.keys',
+    title: '#startEasy,#start,#startHard,#resume,#moreGames,#shareTitle,.credit,.note:not(.credit),.lang,h1,.keys',
     over: '#cont,#shareOver,#toTitle4',
     dead: '#retry,#shareDead,#toTitle1,#saveDead,#sendDead',
     end: '#shareX,#again,#toTitle3,#saveCard,#sendCard',
@@ -17,7 +17,8 @@ async () => {
   for (const [lang] of LANGS) {
     await setLang(lang);
     applyText();
-    $('#resume small').textContent = $('#retry small').textContent = tx('from.ten', { n: 10 });
+    $('#retry small').textContent = tx('from.ten', { n: 10 });
+    $('#resume small').textContent = `${tx('from.ten', { n: 10 })} / ${tx('mode.hard')}`;
     for (const [id, selector] of Object.entries(targets)) {
       screen(id);
       const panel = document.getElementById(id);
