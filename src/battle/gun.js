@@ -146,7 +146,6 @@ export function fire() {
   st.fireT = 0.19;
   st.shots++;
   count('shots');
-  st.shotN++;
   game.arms.fire();
   snd.play('shot', 0.75, { rate: rnd(0.96, 1.04) });
   w.muzzle.intensity = 7;

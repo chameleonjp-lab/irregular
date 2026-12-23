@@ -46,9 +46,11 @@ async () => {
   count(1);
   check(st.cp === 6 && record().accuracy === 50, '正常な記録');
   toTitle();
+  check(!$('#title .keys .go').hidden, '続きから歩ける時の案内');
   localStorage.removeItem(KEY);
   dispatchEvent(new StorageEvent('storage', { key: KEY }));
   check($('#resume').hidden && !$('#resumeLost').hidden, '他のタブで記録削除');
+  check($('#title .keys .go').hidden, '他のタブで削除した後の案内');
 
   // 後から完了した音声読み込みで、新規ゲームがボス戦に戻らないこと。
   count(1);
@@ -92,6 +94,17 @@ async () => {
   pointer('#go', 'pointerdown');
   pointer('#go', 'pointercancel');
   check(!st.auto && !__irregular.keys.has('go'), '進むのキャンセル');
+  pointer('#go', 'pointerdown');
+  pointer('#gl', 'pointerup');
+  check(!st.auto && !__irregular.keys.has('go') && !$('#go').classList.contains('held'), '進むの外で離した');
+  pointer('#menu', 'pointerdown'); // 合成イベントの isPrimary は false
+  check(st.scr === 'pause', '見回している間の2本目の指で一時停止');
+  key('KeyW');
+  key('ArrowLeft');
+  $('#back').click();
+  check(st.scr === 'play' && !__irregular.keys.has('KeyW') && !__irregular.keys.has('ArrowLeft'), '停止中の入力が残った');
+  key('KeyW', false);
+  key('ArrowLeft', false);
   for (const button of [1, 2]) {
     const shots = record().shots;
     pointer('#gl', 'pointerdown', button);
@@ -107,6 +120,20 @@ async () => {
   await resume(2, 6);
   await advance(60, () => st.ready);
   let shots = record().shots;
+  for (const cancel of ['pointercancel', 'lostpointercapture']) {
+    finger('#fire', 'pointerdown', 7, 300);
+    finger('#fire', cancel, 7, 300);
+    await advance(6);
+    check(record().shots === shots && !$('#fire').classList.contains('held'), '発砲の取り消し ' + cancel);
+  }
+  finger('#fire', 'pointerdown', 7, 300);
+  finger('#fire', 'pointerup', 7, 300);
+  finger('#fire', 'lostpointercapture', 7, 300);
+  await advance(6);
+  check(record().shots === shots + 1, '短いタップで1発だけ撃つ');
+  shots = record().shots;
+  pointer('#ammo', 'pointerdown', 2);
+  check(!(st.reload > 0), '右クリックで装填');
   finger('#gl', 'pointerdown', 1, 200);
   await advance(30);
   check(st.ready && record().shots === shots, '見回す指で発砲');
@@ -145,6 +172,7 @@ async () => {
     [2, 0, [], 3, [3]],
     [2, 1, [], null, [1]],
     [2, 1, [], 1, [0, 1]],
+    [2, 1, [1, 1, 1], null, [0, 1]], // 重複を除いてから手助けを足す
     [2, 2, undefined, null, [0, 1]], // 弱点を書いていない、前の版の記録
   ];
   for (const [loop, lost, cores, hit, broken] of rows) {
@@ -177,6 +205,11 @@ async () => {
 
   // 難易度。ハードは弱点を引き継がず、頭にしか効かない。イージーは自動で狙い、敵が現れて1秒後から撃てる
   const stored = more => JSON.stringify({ stage: 'boss', loop: 1, cp: 9, met: 1, mem: 1, lost: 4, cores: [0, 1], said: {}, ...more });
+  localStorage.setItem(KEY, stored({ mode: 'invalid' }));
+  check(!load(), '不明な難易度を別の難易度で再開');
+  localStorage.setItem(KEY, stored({ stage: 'first', said: { tut: '0' } }));
+  const old = load();
+  check(old.mode === 'normal' && !old.said.tut && !old.cores.length && !old.lost, '旧版と不整合な記録の読み分け');
   const from = async more => {
     toTitle();
     localStorage.setItem(KEY, stored(more));
@@ -246,6 +279,7 @@ async () => {
     st.pitch = Math.atan2(h.y - c.y, Math.hypot(h.x - c.x, h.z - c.z));
   };
   await advance(60, () => step(1));
+  check(step(1) && $('#cross').classList.contains('on') && !st.ready && !st.shots, '練習1で照準だけを出す');
   st.yaw += 0.2;
   await advance(2);
   await advance(200, () => (at(), step(2)));
@@ -275,6 +309,7 @@ async () => {
   // 999回目の1体目は練習。敵は待っていて、飛ばすと襲ってくる。やられて続ける時は、くり返さない
   for (const jump of [false, true]) {
     toTitle();
+    localStorage.setItem('irregular.rec', JSON.stringify({ shots: 2, hits: 1 }));
     localStorage.setItem(KEY, JSON.stringify({ stage: 'first', loop: 1, cp: 0, met: 0, mem: 1, lost: 0, cores: [], said: {} }));
     resumeButton();
     $('#resume').click();
@@ -284,9 +319,11 @@ async () => {
     const m = game.mobs[0];
     check(m?.halt && st.lock && m.st === 'go' && st.hp === 3, '練習の間に敵が襲った');
     if (!jump) continue;
-    $('#skip').click();
+    key('Enter');
+    key('Enter', false);
     await advance(10);
     check(!m.halt && !st.lock && !scene() && load().said.tut === 1, '練習を飛ばした後');
+    check($('#hint').textContent.includes('撃つ') && !st.shots && record().shots > 0, '前回の発砲で次の案内が消えた');
     await advance(300, () => m.st === 'atk');
     check(m.st === 'atk', '練習の後に敵が襲わない');
   }

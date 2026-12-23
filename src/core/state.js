@@ -18,7 +18,6 @@ export const st = {
   ev: {},
   said: {},
   heads: 0,
-  shotN: 0,
   t: 0,
   scr: 'title',
   run: 0,

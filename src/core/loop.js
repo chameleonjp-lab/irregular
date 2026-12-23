@@ -186,18 +186,17 @@ export function step(dt) {
     on('#pips', false);
   }
   $('#ammo b').textContent = st.reload > 0 ? '…' : st.ammo;
-  on('#cross', (st.ready || (st.hold && st.gun && !game.arms.low)) && !maul);
+  // 練習で引き金を止めていても、合わせる照準は見せる。
+  const aiming = st.ready || ((st.lock || st.hold) && st.gun && !game.arms.low);
+  on('#cross', aiming && !maul);
   on('#hearts', st.gun && !st.safe);
-  on(
-    '#ammo',
-    !maul && (st.ready || ((st.lock || st.hold) && !game.arms.low) || (st.gun && st.reload > 0 && st.canFire)),
-  );
+  on('#ammo', !maul && (aiming || (st.gun && st.reload > 0 && st.canFire)));
   const always = st.loop === 2 && st.armed && !st.title && st.hp > 0 && !st.noGo; // 1000回目は、銃が出てから10体目を倒すまで、進むボタンをいつも出しておく
   on('#go', !dragged() && (st.canGo || always)); // 999回目は、自分の意思では進めないので出さない
   $('#go').classList.toggle('off', always && !st.canGo && !game.pass);
   on('#fire', st.touch && !maul && !game.arms.low && !st.lock);
   $('#fire').classList.toggle('off', st.reload > 0 || !!st.hold);
-  $('#cross').classList.toggle('hold', !!st.hold);
+  $('#cross').classList.toggle('hold', st.hold || (easy() && st.lock));
   $('#ammo').classList.toggle('full', st.reload > 0 || st.ammo === MAG);
   goErr(dt);
   aimHint();

@@ -79,6 +79,15 @@ def check(browser):
             assert page.evaluate((TESTS / 'layout.js').read_text()) == 75
     print('画面配置 750条件 OK', flush=True)
 
+    with game(browser, mobile=True, ui_only=True) as page:
+        page.add_style_tag(content='* { transition: none !important; animation: none !important }')
+        sizes = [(320, 568), (390, 844), (360, 640), (568, 320), (667, 331), (640, 360),
+                 (740, 360), (844, 390), (820, 1180), (1366, 768), (1920, 1080), (1024, 1024)]
+        for width, height in sizes:
+            page.set_viewport_size(dict(width=width, height=height))
+            assert page.evaluate((TESTS / 'lesson.js').read_text()) == 180
+    print('チュートリアルの照準と案内 2160条件 OK', flush=True)
+
     # 操作の案内は、マウスで使う端末にだけ出す
     with game(browser, ui_only=True) as page:
         page.add_style_tag(content='.gl::before, .gl::after { animation: none !important }')

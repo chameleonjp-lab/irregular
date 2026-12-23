@@ -1,0 +1,333 @@
+{
+  "base": "bc6735045a9da3efb58bceaaac4ac49b13b11898",
+  "layout": {
+    "languages": 15,
+    "controls": [
+      "touch",
+      "mouse"
+    ],
+    "prompts": [
+      "aim",
+      "auto",
+      "shoot",
+      "head",
+      "reload",
+      "stop"
+    ],
+    "cases": 2160,
+    "screens": [
+      {
+        "size": [
+          320,
+          568
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 0,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          390,
+          844
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 0,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          360,
+          640
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 0,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          568,
+          320
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 69,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          667,
+          331
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 40,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          640,
+          360
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 41,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          740,
+          360
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 22,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          844,
+          390
+        ],
+        "beforeCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 6,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          820,
+          1180
+        ],
+        "beforeCenterOffsetCssPx": [
+          6.4140625,
+          6.4140625
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 0,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          1366,
+          768
+        ],
+        "beforeCenterOffsetCssPx": [
+          4.9296875,
+          4.9296875
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 0,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          1920,
+          1080
+        ],
+        "beforeCenterOffsetCssPx": [
+          13.84375,
+          13.84375
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 0,
+        "afterLayoutFindings": 0
+      },
+      {
+        "size": [
+          1024,
+          1024
+        ],
+        "beforeCenterOffsetCssPx": [
+          12.2421875,
+          12.2421875
+        ],
+        "afterCenterOffsetCssPx": [
+          0,
+          0
+        ],
+        "beforeLayoutFindings": 0,
+        "afterLayoutFindings": 0
+      }
+    ]
+  },
+  "before": {
+    "shots": {
+      "pointercancel": 1,
+      "lostpointercapture": 1,
+      "pointerup": 1
+    },
+    "movementHeldAfterReleaseOutside": true,
+    "keyWHeldOnResume": true,
+    "brokenCoresAfterLoss": [
+      1,
+      1,
+      1
+    ],
+    "invalidTutorialFlagStartsLesson": false
+  },
+  "after": {
+    "shots": {
+      "pointercancel": 0,
+      "lostpointercapture": 0,
+      "pointerup": 1
+    },
+    "movementHeldAfterReleaseOutside": false,
+    "keyWHeldOnResume": false,
+    "brokenCoresAfterLoss": [
+      0,
+      1
+    ],
+    "invalidTutorialFlagStartsLesson": true
+  },
+  "tutorial": [
+    {
+      "step": 1,
+      "resumeViaHome": false,
+      "savesOnSkip": 1,
+      "canFire": true
+    },
+    {
+      "step": 1,
+      "resumeViaHome": true,
+      "savesOnSkip": 1,
+      "canFire": true
+    },
+    {
+      "step": 2,
+      "resumeViaHome": false,
+      "savesOnSkip": 1,
+      "canFire": true
+    },
+    {
+      "step": 2,
+      "resumeViaHome": true,
+      "savesOnSkip": 1,
+      "canFire": true
+    },
+    {
+      "step": 3,
+      "resumeViaHome": false,
+      "savesOnSkip": 1,
+      "canFire": true
+    },
+    {
+      "step": 3,
+      "resumeViaHome": true,
+      "savesOnSkip": 1,
+      "canFire": true
+    },
+    {
+      "step": 4,
+      "resumeViaHome": false,
+      "savesOnSkip": 1,
+      "canFire": true
+    },
+    {
+      "step": 4,
+      "resumeViaHome": true,
+      "savesOnSkip": 1,
+      "canFire": true
+    }
+  ],
+  "assistedPlaythrough": {
+    "normal": {
+      "enemyDefeats": 33,
+      "bossCores": 12,
+      "resultImage": [
+        1200,
+        630
+      ],
+      "replay": [
+        "play",
+        1,
+        "wake"
+      ]
+    },
+    "easy": {
+      "enemyDefeats": 33,
+      "bossCores": 12,
+      "resultImage": [
+        1200,
+        630
+      ],
+      "replay": [
+        "play",
+        1,
+        "wake"
+      ]
+    },
+    "hard": {
+      "enemyDefeats": 33,
+      "bossCores": 12,
+      "resultImage": [
+        1200,
+        630
+      ],
+      "replay": [
+        "play",
+        1,
+        "wake"
+      ]
+    }
+  }
+}

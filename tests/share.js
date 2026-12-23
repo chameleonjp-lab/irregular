@@ -1,11 +1,16 @@
 async mobile => {
   const { screen } = await import('./src/ui/screen.js');
-  const { showCard, showDead } = await import('./src/ui/share.js');
-  const { applyText } = await import('./src/i18n/text.js');
+  const { showCard, showDead, shareOver } = await import('./src/ui/share.js');
+  const { applyText, tx } = await import('./src/i18n/text.js');
   applyText();
   const check = (ok, msg) => {
     if (!ok) throw new Error(msg);
   };
+  for (const difficulty of ['easy', 'normal', 'hard']) {
+    shareOver(difficulty);
+    const text = new URL(document.querySelector('#shareOver').href).searchParams.get('text');
+    check(text.includes(tx('ui.over')) && text.includes(tx('mode.' + difficulty)), 'コンティニューの難易度');
+  }
   const prop = (object, name, value) => Object.defineProperty(object, name, { value, configurable: true });
   const events = [];
   let mode;
@@ -48,11 +53,13 @@ async mobile => {
       };
       a.addEventListener('click', intercept);
       events.length = 0;
-      const image = (end ? showCard : showDead)({ deaths: 3, hurt: 5, accuracy: 87, no: 1001 });
+      const difficulty = end ? 'hard' : 'easy';
+      const image = (end ? showCard : showDead)({ deaths: 3, hurt: 5, accuracy: 87, no: 1001, mode: difficulty });
       a.click();
       check(a.classList.contains('wait') && !events.length && !direct, '生成前に投稿');
       await image;
       const text = new URL(a.href).searchParams.get('text');
+      check(text.includes(tx('mode.' + difficulty)), '成績の難易度');
       check(text.includes('https://chameleonjp.com/irregular/') && (!end || text.includes('87%')), '投稿URL');
       a.click();
       // 画像デコードが終わり、共有処理の finally が実行されるまで待つ。

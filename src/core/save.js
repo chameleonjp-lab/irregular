@@ -34,17 +34,21 @@ export const save = s => {
       if (!q || !['wake', 'first', 'ten', 'boss', 'escape'].includes(q.stage)) return null;
       // 古い保存には周回やチェックポイントがない。範囲外の記録からは開始しない。
       q.loop ??= 1;
-      if (!MODES.includes(q.mode)) q.mode = 'normal'; // 難易度のない、前の版の記録
+      if (q.mode === undefined) q.mode = 'normal'; // 難易度のない、前の版の記録
+      if (!MODES.includes(q.mode)) return null;
       q.cp ??= 0;
       if (![1, 2, 3].includes(q.loop) || (q.cp !== 0 && !SAVES.includes(q.cp))) return null;
       if (q.stage === 'escape') q.stage = 'ten';
       if (q.stage === 'first' || q.stage === 'wake') q.cp = 0;
-      if (!Number.isSafeInteger(q.lost) || q.lost < 0) q.lost = 0;
+      if (q.stage !== 'boss' || !Number.isSafeInteger(q.lost) || q.lost < 0) q.lost = 0;
       // 前の版の記録には、壊した弱点がない。その時は、負けた回数から決める
       if (!Array.isArray(q.cores) || q.cores.length > 3 || q.cores.some(i => ![0, 1, 2, 3].includes(i)))
         q.cores = HELP.slice(0, Math.max(0, q.lost - helpFrom(q.loop) + 1));
-      if (q.mode === 'hard') q.cores = [];
+      // 同じ弱点を重ねて数えると、最後の1つを残す判定が早く働いてしまう。
+      q.cores = q.stage === 'boss' && q.mode !== 'hard' ? [...new Set(q.cores)] : [];
+      if (q.cores.length || q.lost) q.met = 1;
       if (!q.said || typeof q.said !== 'object' || Array.isArray(q.said)) q.said = {};
+      if (q.said.tut !== 1) delete q.said.tut;
       return q;
     } catch {
       return null;
@@ -58,13 +62,13 @@ export function keepCores() {
 }
 /** ボスに負けた時。自分で壊した分に、手助けの1つを足す。最後の1つは残す */
 export function helped() {
-  st.lost++;
+  st.lost = Math.min(Number.MAX_SAFE_INTEGER, st.lost + 1);
   const next = HELP.find(i => !st.cores.includes(i));
   if (!hard() && st.lost >= helpFrom(st.loop) && st.cores.length < 3 && next !== undefined)
     st.cores = [...st.cores, next];
   save('boss');
 }
-/** 話を1度でも最後（ゲームオーバーか脱出）まで見たか。見るまでは、早送りも台詞送りもできない */
+/** 話を1度でも最後（ゲームオーバーか脱出）まで見たか。「スキップ」は初回から使える */
 export const seen = set => {
   try {
     if (set) localStorage.setItem('irregular.seen', 1);

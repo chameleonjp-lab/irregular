@@ -93,6 +93,6 @@ export async function teach(m) {
     } finally {
       mark();
     }
-  }, over);
+  });
   over();
 }

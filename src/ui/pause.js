@@ -51,7 +51,15 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 // 「スキップ」を続けて押した時に、その場所へ上がってきた一時停止を押してしまわないようにする
-$('#menu').onclick = () => performance.now() - (game.skipAt || -999) > 700 && pause();
+const pauseFromMenu = () => performance.now() - (game.skipAt || -999) > 700 && pause();
+$('#menu').onclick = pauseFromMenu;
+// もう1本の指で見回している間は、2本目のタッチに click が届かない。
+$('#menu').addEventListener('pointerdown', e => {
+  if (e.pointerType === 'touch' && !e.isPrimary) {
+    e.preventDefault();
+    pauseFromMenu();
+  }
+});
 $('#back').onclick = () => {
   snd.unlock();
   unpause();
