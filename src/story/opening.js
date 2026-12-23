@@ -6,6 +6,7 @@ import { $, PI, min, max, sign, KEY, snd, fx, st, game } from '../core/state.js'
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
 import { reset, film } from './scene.js';
+import { doubt } from './doubt.js';
 import { ending } from './ending.js';
 import { wake } from './wake.js';
 import { cap, hint } from '../ui/caption.js';
@@ -148,7 +149,8 @@ export async function logout() {
   await anim(0.75, k => (fx.off = k));
   fx.off = 0;
   fx.fade = 1;
-  await wait(1.5);
+  await wait(1.1);
+  await doubt();
   await recover();
   try {
     localStorage.removeItem(KEY);

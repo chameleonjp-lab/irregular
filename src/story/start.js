@@ -1,6 +1,6 @@
 import { giveGun } from '../battle/gun.js';
 import { anim, chk, tickWaits, go } from '../core/flow.js';
-import { load } from '../core/save.js';
+import { load, seen } from '../core/save.js';
 import { setupStarts } from '../core/starts.js';
 import { $, KEY, snd, fx, st } from '../core/state.js';
 import { tx } from '../i18n/text.js';
@@ -8,7 +8,7 @@ import { bossIn } from './boss.js';
 import { reset } from './scene.js';
 import { first, ten } from './ten.js';
 import { wake } from './wake.js';
-import { vid } from '../ui/pause.js';
+import { vid, walkKey } from '../ui/pause.js';
 import { screen } from '../ui/screen.js';
 
 // ゲーム中の自動遷移や時間停止の解除は、実験場への開始報告に含めない。
@@ -36,7 +36,7 @@ export function toTitle() {
   vid.pause();
   snd.pause(false);
   screen('title');
-  resumeButton();
+  walkKey(resumeButton()?.loop > 1 || seen()); // 1000回目へ進んだことがある人にだけ
   titleScene();
   snd.music('title', 0.45, 2);
 }
