@@ -134,8 +134,6 @@ export default {
   // 画面とボタン
   'ui.title': 'イレギュラー',
   'ui.loading': '読み込み中',
-  'ui.tap': '画面に触れると、曲が流れます',
-  'ui.tap.pc': 'クリックすると、曲が流れます',
   'ui.failed': '読み込めませんでした。通信を確かめて、ページを開き直してください。',
   'ui.start': '開始',
   'ui.resume': '夢のつづきへ',
@@ -144,9 +142,8 @@ export default {
   'from.ten': '{n}体目から',
   'from.boss': 'ボスの前から',
   'from.start': 'はじめから',
-  'ui.warning': '音が出ます。怖い表現、画面のゆれ、点滅があります。',
-  'ui.credit':
-    'ボスの声と案内音声：HTS Voice "Mei"（© 2009-2013 名古屋工業大学、{link}）を加工。人体と服：MakeHuman（CC0）。描画：three.js（MIT）。',
+  'ui.warning': '音が出ます。怖い表現、血の表現、画面のゆれ、点滅があります。',
+  'ui.credit': 'ゲーム内音声：HTS Voice "Mei"（© 2009-2013 名古屋工業大学、{link}）を加工。',
   'ui.over': 'GAME OVER',
   'ui.restart': '始めからコンティニュー',
   'ui.dead': '存在が途切れた',

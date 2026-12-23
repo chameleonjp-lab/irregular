@@ -2,16 +2,15 @@
 import { snd } from './core/sound.js';
 
 const doc = document.documentElement,
-  tap = document.querySelector('#tap'),
+  links = document.querySelector('.title-links'),
   wait = s => new Promise(r => setTimeout(r, s * 1000)),
-  EV = ['pointerup', 'touchend', 'click', 'keydown'];
+  EV = ['mousedown', 'pointerup', 'touchend', 'click', 'keydown'];
 
 /** 題名の曲を鳴らす。端末が音を許すまでは、触れるたびに頼み直す */
 async function play() {
   snd.open(); // 触れた時の中で開かないと、端末が音を出させてくれない
   snd.c?.resume().then(
     () => {
-      tap.remove();
       for (const e of EV) removeEventListener(e, touched);
     },
     () => {},
@@ -35,7 +34,12 @@ try {
 } catch {}
 
 snd.prefetch();
-if (matchMedia('(hover: hover) and (pointer: fine)').matches) tap.dataset.tx = 'ui.tap.pc';
+// 「その他のゲーム」と「Xにシェア」は、初めて開いた時は出さない。前に開いたことがあるか、遊んでホームに戻った時に出す
+try {
+  const KEY = 'irregular.opened';
+  links.hidden = !['', '.v1', '.seen'].some(k => localStorage.getItem(k ? 'irregular' + k : KEY));
+  localStorage.setItem(KEY, 1);
+} catch {}
 import('./i18n/text.js').then(t => {
   // 残りのプログラムが届くまでの間も、選ばれた言語で出す
   const box = document.querySelector('#lang');
