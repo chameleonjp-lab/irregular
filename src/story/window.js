@@ -7,7 +7,7 @@ import { cap, hint } from '../ui/caption.js';
 import { logout } from './opening.js';
 import { hush } from './quips.js';
 
-/** 抜け出せる間。1匹目を倒した時に始まり、2匹目（10体のうちの最初）を倒した時に終わる。
+/** 抜け出せる間。1体目を倒した時に始まり、2体目（10体のうちの最初）を倒した時に終わる。
  *  バグは1000回目の戦いで初めて見つかるので、その後のゲームでだけ開く。999回目と1000回目は、何回振り返っても抜けられない */
 export function openBug() {
   if (st.bug || !knows()) return;

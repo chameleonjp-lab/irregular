@@ -14,7 +14,7 @@ export function shove(big) {
   fx.glitch = big ? 0.9 : 0.6;
   if (!st.calm) st.shake = 0.5;
 }
-// 1匹目を倒した後は、力が弱まる。大きく1回動かすたびに、1回ぶん振り返れる
+// 1体目を倒した後は、力が弱まる。大きく1回動かすたびに、1回ぶん振り返れる
 export const SPIN = 1.12;
 /** 抜け出せる間が過ぎた後に振り返ろうとした時の一言。ほかの台詞は切らず、終わるのを待つ */
 function barred() {

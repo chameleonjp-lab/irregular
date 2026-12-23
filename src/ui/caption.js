@@ -75,7 +75,7 @@ export function capStep() {
     queue = [];
   }
   const B = game.boss,
-    late = st.scr === 'play' && !st.title && (st.stage === 'ten' || st.stage === 'boss'), // 2匹目から先
+    late = st.scr === 'play' && !st.title && (st.stage === 'ten' || st.stage === 'boss'), // 2体目から先
     low = late && !capP.classList.contains('boss'),
     talk = !!B && !st.fight && !low && st.scr === 'play' && !st.title,
     box = $('#cap');
