@@ -1,0 +1,87 @@
+name: Publish Irregular after merge
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Never run code from a PR or expose the dispatch token to the game.
+permissions:
+  contents: read
+  pull-requests: read
+concurrency:
+  group: publish-irregular-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: github.repository == 'chameleonjp-lab/irregular' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - name: Check the merge into main
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_SHA" =~ ^[a-f0-9]{40}$ ]]
+          current=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$current" != "$GITHUB_SHA" ]]; then exit 0; fi
+          for wait in 0 3 9; do
+            sleep "$wait"
+            if pulls=$(gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls"); then
+              if jq -e --arg sha "$GITHUB_SHA" 'any(.[]; .base.repo.id == 1507705828 and .base.ref == "main" and .merged_at and .merge_commit_sha == $sha)' <<<"$pulls" >/dev/null; then
+                echo "merged=true" >> "$GITHUB_OUTPUT"
+                exit 0
+              fi
+            else
+              unset pulls
+            fi
+          done
+          if [[ ! -v pulls ]]; then exit 1; fi
+          echo "No matching merged PR. Skipping publication."
+
+      - name: Request a checked release on the home repository
+        if: steps.source.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.IRREGULAR_HOME_ACTIONS }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${GH_TOKEN:-}" ]]; then
+            echo "::warning::IRREGULAR_HOME_ACTIONS が未設定です。ホームの定期実行を待ちます。"
+            echo "即時起動の認証が未設定のため、ホーム側の公開状況を確認します。" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # Send only a wake-up. The home job independently selects and verifies its source.
+          gh api --method POST repos/chameleonjp-lab/chameleonjp-home-pages/actions/workflows/irregular.yml/dispatches -f ref=main --silent
+          echo "ホームに公開を依頼しました。" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Confirm the public game matches this merge
+        if: steps.source.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          home=repos/chameleonjp-lab/chameleonjp-home-pages
+          for attempt in {1..36}; do
+            if pin=$(gh api "$home/contents/release/irregular.json?ref=gh-pages" --jq '.content | @base64d | fromjson'); then
+              source=$(jq -r .commit <<<"$pin")
+              if [[ "$source" == "$GITHUB_SHA" ]]; then
+                expected=$(jq -r '.files["index.html"]' <<<"$pin")
+                [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+                if actual=$(curl --proto '=https' -fsS --max-time 15 "https://chameleonjp.com/irregular/?release=$source" | sha256sum | cut -d' ' -f1) && [[ "$actual" == "$expected" ]]; then
+                  echo "公開済み $source https://chameleonjp.com/irregular/" >> "$GITHUB_STEP_SUMMARY"
+                  exit 0
+                fi
+              fi
+            fi
+            sleep 20
+          done
+          echo "::error::マージした版の公開を確認できません。ホーム側の公開と Pages の実行履歴を確認してください。"
+          exit 1
+
+      - name: Report a failed release
+        if: failure()
+        run: |
+          echo "::error title=イレギュラーの公開失敗::対象 $GITHUB_SHA https://github.com/chameleonjp-lab/chameleonjp-home-pages/actions/workflows/irregular.yml"
+          echo "[公開処理](https://github.com/chameleonjp-lab/chameleonjp-home-pages/actions/workflows/irregular.yml) / [本番照合](https://github.com/chameleonjp-lab/chameleonjp-home-pages/actions/workflows/pages.yml)" >> "$GITHUB_STEP_SUMMARY"
