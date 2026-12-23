@@ -17,6 +17,7 @@ export function reset(s, keep) {
   game.voice = false;
   game.pass = null;
   st.goAt = 0;
+  st.noGo = false;
   st.title = false;
   for (const m of game.mobs) if (!m.gone) m.remove();
   game.mobs = [];
@@ -36,7 +37,8 @@ export function reset(s, keep) {
   hush();
   game.bmusic = false;
   letGo();
-  document.documentElement.classList.remove('memory');
+  document.documentElement.classList.remove('memory', 'maul');
+  game.arms.hold.visible = true;
   on('#pips', false);
   $('#wound').className = '';
   Object.assign(st, {
@@ -55,6 +57,7 @@ export function reset(s, keep) {
     eye: EYE,
     hp: 3,
     inv: 0,
+    maul: 0,
     spin: null,
     ammo: MAG,
     reload: 0,

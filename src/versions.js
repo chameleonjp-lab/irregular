@@ -39,6 +39,7 @@ export const VER = {
  "assets/sounds/f4.mp3": "4f7c02d0",
  "assets/sounds/fall.mp3": "c7bae165",
  "assets/sounds/force.mp3": "3eb4154c",
+ "assets/sounds/g2.mp3": "891758e4",
  "assets/sounds/gasp.mp3": "03f27025",
  "assets/sounds/glitch.mp3": "212d38d9",
  "assets/sounds/growl0.mp3": "de23114c",

@@ -5,6 +5,8 @@ import { Springs, CLIPS, clipAt, biped, step, pose } from './motion.js';
 import { FL, Actor } from './rig.js';
 import { setU, H, W } from '../render/world.js';
 
+const _c = new THREE.Quaternion();
+
 /** 現れ方。同じ現れ方は、1周の間に2度使わない（並びは src/story/ten.js の PLAN）
  *  kind 体と攻撃の種類 / at 近づくと動き出す距離 / near 999回目に動き出す距離。姿がよく見える近さ
  *  see 動き出す前から見えている */
@@ -88,6 +90,11 @@ export const CRE = {
   pound: { hit: 0.62, end: 1.3, mark: 'blow' },
   sweep: { hit: 0.52, end: 1.15, mark: 'claw' },
 };
+/** 当たる直前に、カメラの目の前まで顔を寄せる。d は当たる瞬間の顔までの距離、その後 face() まで詰める */
+const LUNGE = 0.2, // 当たる何秒前に飛びかかるか
+  FAR = { claw: 0.5, blow: 0.42, bite: 0.13 },
+  STAY = 0.3; // 当たった後、顔を画面に押しつけている秒数
+const face = w => (w.vw < w.vh ? 0.115 : 0.08);
 export const pick = l => l[(Math.random() * l.length) | 0],
   key = (t, ...k) => {
     for (let i = k.length - 1; i >= 0; i--)
@@ -302,6 +309,9 @@ export class Mob extends Actor {
     this.mt = rnd(1.2, 3);
     this.flip = Math.random() < 0.5;
     this.last = '';
+    this.maul = null; // この攻撃で、画面いっぱいに迫るか
+    this.lunge = 0;
+    this.push = new V(); // 迫るために、体をずらしている量
     this.limpT = 0;
     this.aimX = x;
     this.how = pick(['back', 'crumple', 'front']);
@@ -454,7 +464,7 @@ export class Mob extends Actor {
     if (head) {
       this.dead = 0.0001;
       this.st = 'dead';
-      this.y0 = this.g.position.y;
+      this.y0 = this.g.position.y - this.push.y;
       s.kick('hp', -16);
       s.kick('be', -5);
       s.kick('cr', 1.2);
@@ -487,6 +497,8 @@ export class Mob extends Actor {
     const r = this.rig,
       S = r.b,
       P = this.g.position;
+    P.sub(this.push);
+    this.push.set(0, 0, 0);
     this.t += dt;
     this.tm += dt;
     this.snd = G?.snd || this.snd;
@@ -596,7 +608,7 @@ export class Mob extends Actor {
           P.x = lerp(P.x, this.aimX, dt * (this.mood === 'go' ? 3 : 0.3));
           this.yaw = lerp(this.yaw, clamp(((P.x - x0) / (dt + 1e-6)) * 0.35, -0.5, 0.5), dt * 8);
         }
-      } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0))) {
+      } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0)) && !((pl.inv || 0) > 0.5)) {
         if (pl.t) pl.atkAt = pl.t + (this.hard ? 0.28 : 0.55);
         if (!this.bag.length) this.bag = [...ATK[kind]].sort(() => Math.random() - 0.5);
         this.act = this.bag.pop();
@@ -604,6 +616,7 @@ export class Mob extends Actor {
         this.st = 'atk';
         this.tm = 0;
         this.done = this.done2 = this.sw = this.got = 0;
+        this.maul = null;
         this.flip = !this.flip;
         this.p0 = P.z;
         G?.snd.play('growl' + ((Math.random() * 3) | 0), 0.9, { rate: rnd(1.05, 1.35) });
@@ -664,6 +677,7 @@ export class Mob extends Actor {
             if (D < 3.1) G?.damage(1, P.x, C.mark, !this.flip);
           }
         }
+        this.rush(C, at, pl, D);
         if (at > C.end) {
           this.st = 'go';
           this.cool = (rnd(0.12, 0.45) / (1 + this.rage * 0.4)) * (1 - this.hard * 0.75);
@@ -671,6 +685,7 @@ export class Mob extends Actor {
         }
       }
     }
+    if (this.st !== 'atk' || !this.maul) this.lunge = max(0, this.lunge - dt * 7);
     this.v = lerp(this.v, want, min(1, dt * (want > this.v ? 5 : 7)));
     if (this.st === 'go') P.z += min(this.v * dt, max(0, D - 0.9));
     if (this.rev && this.st !== 'wait' && (D < 3.3 || this.dead || this.st === 'atk')) {
@@ -769,10 +784,12 @@ export class Mob extends Actor {
     } else if (kind === 'drop') this.crawl(dt, C ? this.act : '', at, j, dead, D, G);
     else this.riser(dt, C ? this.act : '', at, j, dead, G);
     this.g.rotation.set(0, this.yaw + (bi && !this.rev ? clamp(P.x * -0.25, -0.3, 0.3) : 0), this.roll);
+    if (this.lunge) this.stare(pl, C, at);
     r.apply();
     this.g.updateMatrixWorld(true);
     r.solve();
     this.headAt(this.head);
+    if (this.lunge) this.press(pl, C, at);
     this.live(t, this.fit + this.pain + (this.st === 'atk' ? 0.6 : 0));
     if (this.g.visible && !this.dead && (this.drip = (this.drip ?? 0) - dt) < 0) {
       this.drip = rnd(0.12, 0.5);
@@ -787,10 +804,99 @@ export class Mob extends Actor {
     }
     this.post(dt);
     this.blob.material.opacity =
+      (1 - this.lunge) *
       (kind === 'rise' || this.lie > 0.5 ? 0 : 1) *
       (this.dead ? max(0, 1 - max(0, this.dead - 0.7) * 1.4) : 1) *
       (P.y > 0.1 ? 0.4 : 1);
     if (this.st === 'wait' && !this.see) this.blob.material.opacity = 0;
+  }
+  /** 当たる直前からの急接近。ほかの怪物に襲われたばかりの時は、画面までは迫らない */
+  rush(C, at, pl, D) {
+    const a = C.hit - LUNGE,
+      b = (C.hit2 ?? C.hit) + STAY;
+    if (this.maul === null && at > a)
+      this.maul =
+        !!pl.t &&
+        D < 3.4 &&
+        !pl.safe &&
+        pl.hp > 0 &&
+        !((pl.inv || 0) > LUNGE) &&
+        !(pl.maul > pl.t) &&
+        abs(pl.yaw) < 1.1;
+    if (!this.maul) return;
+    const out = pl.hp > 0 ? smooth(b, min(C.end, b + 0.3), at) : 0; // 倒された時は、そのまま離れない
+    this.lunge = smooth(a, C.hit, at) * (1 - out);
+    if (at > a + 0.05 && out < 0.5) pl.maul = pl.t + 0.09; // この間は、手と照準を隠す
+  }
+  /** 迫る時は、首をカメラへまっすぐ向けて、振り回す */
+  stare(pl, C, at) {
+    const S = this.rig.b,
+      k = this.lunge,
+      t = this.t,
+      m = pl.calm ? 0.3 : 1,
+      hit = C ? at - C.hit : 1,
+      wild = (C?.mark === 'bite' ? 1 : 0.55) * m;
+    this.g.rotation.y += (pl.yaw || 0) * k;
+    this.rig.chain(S.neck_01);
+    _c.copy(this.g.quaternion).multiply(this.root.quaternion).multiply(S.neck_01.R).invert();
+    _q.setFromEuler(_e.set(pl.pitch || 0, pl.yaw || 0, 0, 'YXZ'));
+    _c.multiply(_q);
+    _q.setFromEuler(
+      _e.set(
+        (C?.mark === 'bite' ? -0.34 : lerp(-0.42, 0.05, smooth(-0.08, 0.05, hit))) + 0.12 * wild * sin(t * 23),
+        0.22 * wild * sin(t * 17),
+        (this.flip ? 0.3 : -0.3) + 0.34 * wild * sin(t * 27) * smooth(0, 0.08, hit),
+        'YXZ',
+      ),
+    );
+    S.head.Q.slerp(_c.multiply(_q), k);
+  }
+  /** 口がカメラの目の前に来るように、体ごとずらす */
+  press(pl, C, at) {
+    const cam = this.w.cam.position,
+      near = (face(this.w) + (this.kind === 'rise' ? 0.035 : 0)) * (pl.calm ? 2.4 : 1), // 床の怪物は、鼻先が長い
+      hit = C ? at - C.hit : 1,
+      last = C ? at - (C.hit2 ?? C.hit) : 1,
+      d = lerp(max(near, FAR[C?.mark] ?? 0.3), near, C?.hit2 ? smooth(0, 0.14, last) : smooth(0.01, 0.15, hit)),
+      n = this.rig.b.head;
+    _a.set(0, C?.mark === 'bite' ? 0.02 : 0.045, 0.1)
+      .applyQuaternion(n.R)
+      .add(n.P);
+    this.root.localToWorld(_a);
+    _q.setFromEuler(_e.set(pl.pitch || 0, pl.yaw || 0, 0, 'YXZ'));
+    this.push.set(0, 0, -d).applyQuaternion(_q).add(cam).sub(_a).multiplyScalar(this.lunge);
+    this.g.position.add(this.push);
+    this.g.updateMatrixWorld(true);
+    if (C?.mark === 'claw') this.rake(C, at, _q);
+    this.headAt(this.head);
+  }
+  /** 切りつけ。開いた手が、カメラのすぐ前を斜めに横切る。view はカメラの向き */
+  rake(C, at, view) {
+    const second = !!C.hit2 && at > (C.hit + C.hit2) / 2,
+      x = at - (second ? C.hit2 : C.hit),
+      k = smooth(-0.17, -0.09, x) * (1 - smooth(0.1, 0.24, x));
+    if (!k) return;
+    const r = this.rig,
+      s = this.flip !== second ? 'l' : 'r',
+      m = s === 'l' ? 1 : -1,
+      u = clamp((x + 0.13) / 0.24),
+      tall = this.w.vw < this.w.vh,
+      to = (v, w) => this.root.worldToLocal(w ? v.applyQuaternion(view).add(this.w.cam.position) : v),
+      hand = to(new V(m * lerp(tall ? 0.2 : 0.34, tall ? -0.16 : -0.3, u), lerp(0.16, -0.2, u * u), -0.2), true);
+    r.chain(r.b['hand_' + s]);
+    hand.lerpVectors(r.b['hand_' + s].P.clone(), hand, k);
+    r.ik('upperarm_' + s, 'lowerarm_' + s, 'hand_' + s, hand, new V(m, 0.2, -0.4));
+    // 指を広げて、こちらへ向ける
+    r.aim('hand_' + s, 'middle_01_' + s, -m * lerp(0.1, 0.7, u), lerp(0.9, 0.1, u), 0.55);
+    for (const [i, f] of FL.entries()) {
+      r.b[`${f}_01_${s}`].Q.identity();
+      r.turn(`${f}_01_${s}`, 0, (i - 1.5) * 0.16, -m * 0.12);
+      r.b[`${f}_02_${s}`].Q.identity();
+      r.turn(`${f}_02_${s}`, 0, 0, -m * 0.4);
+    }
+    r.apply();
+    this.g.updateMatrixWorld(true);
+    r.solve();
   }
   /** 動きのくせ。snap 首が折れるように跳ねる / shake 顔だけが激しくふるえる / flail 腕がでたらめに暴れる */
   quirk(dt, t, G) {

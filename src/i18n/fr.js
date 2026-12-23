@@ -57,6 +57,7 @@ export default {
   'quip.blackout': "... Tout s'est éteint. Je n'y vois... rien...",
   'boss.b1': "Tu n'es pas de ce monde, toi. Qui es-tu ?",
   'me.answer': "J-je n'en sais trop rien non plus... ! Je me suis réveillé dans ce jeu vidéo... !",
+  'me.answer2': "Tu ne... te souviens pas... ? Je n'arrive pas à sortir de ce jeu vidéo... !",
   'me.dread5': 'Aah... !!',
   'me.dread4': 'O-où... Où est-ce passé... ?',
   'me.dread3': "N-n'approche pas... N'approche pas, n'approche pas... !",
@@ -68,6 +69,7 @@ export default {
   'me.vanish': 'Mes mains... Mes mains disparaissent... !',
   'me.stop': "Non... ! Arrête, je t'en prie, arrête... !",
   'me.die': 'Disparaître... Je vais... mourir... ? Moi... ?',
+  'me.die2': 'Je disparais encore... Encore une fois, depuis le début...',
   'me.won': "Hah... hah... J'ai... réussi ?",
   'boss.c1':
     "Me vaincre, c'est normalement finir le jeu et voir la fin. Mais toi, tu es un humain venu de l'extérieur du jeu.",
@@ -92,6 +94,7 @@ export default {
   'boss.f3':
     'Après 1000 combats, le système du jeu a dépassé ses limites, et le bug de déconnexion forcée est apparu pour la première fois.',
   'boss.f4': 'Ahaha, intéressant.',
+  'boss.g2': "Je vois... Nous nous sommes déjà battus bien des fois, et c'était tout juste la {n}e ?",
   'ui.mission': 'Mission',
   'mission.first': "Abats l'ennemi devant toi",
   'mission.ten': 'Abats 10 monstres',

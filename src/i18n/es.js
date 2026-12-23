@@ -56,6 +56,7 @@ export default {
   'quip.blackout': '...Se apagó todo. No veo... nada...',
   'boss.b1': 'Tú no eres de este mundo, ¿verdad? ¿Quién eres?',
   'me.answer': '¡Y-yo tampoco lo sé bien...! ¡Me desperté y estaba en este videojuego...!',
+  'me.answer2': '¿No te... acuerdas...? ¡No puedo salir de este videojuego...!',
   'me.dread5': '¡¡Aah...!!',
   'me.dread4': '¿D-dónde...? ¿Adónde se fue...?',
   'me.dread3': 'N-no te acerques... ¡No, no te acerques...!',
@@ -67,6 +68,7 @@ export default {
   'me.vanish': 'Mis manos... ¡Mis manos están desapareciendo...!',
   'me.stop': '¡No...! ¡Para, por favor, para...!',
   'me.die': '¿Desaparecer...? ¿Voy a... morir...? ¿Yo...?',
+  'me.die2': 'Voy a desaparecer otra vez... Y otra vez desde el principio...',
   'me.won': 'Ah... ah... ¿Lo... conseguí?',
   'boss.c1': 'Derrotarme sería completar el juego y ver el final. Pero tú eres un humano venido de fuera del juego.',
   'boss.c2': 'Las reglas del juego no se te aplican. Desaparecerás sin más.',
@@ -90,6 +92,7 @@ export default {
   'boss.f3':
     'Tras 1000 combates, el sistema del juego superó su límite, y por primera vez apareció el error que fuerza el cierre de sesión.',
   'boss.f4': 'Jajaja, qué interesante.',
+  'boss.g2': 'Ya veo... ¿Hemos luchado muchas veces antes, y esta ha sido justo la número {n}?',
   'ui.mission': 'Misión',
   'mission.first': 'Derrota al enemigo que tienes delante',
   'mission.ten': 'Derrota a 10 monstruos',

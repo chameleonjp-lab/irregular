@@ -4,16 +4,58 @@ import { asset } from '../config.js';
 import { pull } from './net.js';
 
 const NAMES =
-  'wake sys1 shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum b1 b2 b3 c1 c2 c3 c4 c5 c5a c6 c7 c8 c9 c10 c4a d1 d2 d3 d4 d5 f2 f3 f4 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
+  'wake sys1 shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum b1 b2 b3 c1 c2 c3 c4 c5 c5a c6 c7 c8 c9 c10 c4a d1 d2 d3 d4 d5 f2 f3 f4 g2 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
     ' ',
   );
 // 曲。くり返す長さ（秒）。tools/music.py の長さと合わせる
 const LOOP = { title: 32, hall: 40, hall2: 40, boss: 25.6, boss2: 25.6 };
 const ALL = [...Object.keys(LOOP), ...NAMES],
-  LATE = /^(boss2?|over|erase|sys2|core|orb|[bcdef]\d+a?)$/, // ボスより先で使う音。始められるようになった後で読む
+  LATE = /^(boss2?|over|erase|sys2|core|orb|[b-g]\d+a?)$/, // ボスより先で使う音。始められるようになった後で読む
   FIRST = ALL.filter(n => !LATE.test(n) && n !== 'title');
 const SHOW = 1200, // 止まったまま、これだけ過ぎたら知らせる（ミリ秒）
   REBUILD = 1500; // 再開を頼んでも、これだけ戻らなければ、次に触れた時に音の出口を作り直す
+/** 声のところどころを壊す。同じ音をくり返す / 音を粗くする / 間のびさせる / 途切れさせる。長さは変えない */
+function tear(c, b) {
+  const sr = b.sampleRate,
+    R = (a, z) => a + Math.random() * (z - a),
+    out = c.createBuffer(b.numberOfChannels, b.length, sr),
+    list = [];
+  let last = '';
+  for (let t = R(0.35, 0.8); t < b.duration - 0.9;) {
+    const how = ['loop', 'crush', 'drag', 'cut'].filter(k => k !== last)[(Math.random() * 3) | 0],
+      len = how === 'cut' ? R(0.1, 0.2) : R(0.16, 0.38);
+    last = how;
+    list.push([t, t + len, how, R(0, 1)]);
+    t += len + R(0.5, 1.15);
+  }
+  for (let ch = 0; ch < b.numberOfChannels; ch++) {
+    const x = b.getChannelData(ch),
+      y = out.getChannelData(ch);
+    y.set(x);
+    for (const [a, z, how, r] of list) {
+      const i0 = (a * sr) | 0,
+        n = ((z - a) * sr) | 0,
+        grain = ((0.035 + 0.05 * r) * sr) | 0,
+        hold = 10 + ((r * 16) | 0),
+        edge = 0.004 * sr;
+      for (let i = 0; i < n && i0 + i < x.length; i++) {
+        const v =
+            how === 'loop'
+              ? x[i0 + (i % grain)]
+              : how === 'crush'
+                ? Math.round(x[i0 + i - (i % hold)] * 7) / 7 + (Math.random() - 0.5) * 0.07
+                : how === 'drag'
+                  ? x[i0 + ((i * 0.52) | 0)]
+                  : i % 900 < 5
+                    ? 0.16
+                    : 0,
+          k = Math.min(1, i / edge, (n - i) / edge);
+        y[i0 + i] = x[i0 + i] * (1 - k) + v * k;
+      }
+    }
+  }
+  return [out, list];
+}
 export class Audio {
   constructor() {
     this.buf = {};
@@ -158,9 +200,11 @@ export class Audio {
     (p ? this.c.suspend() : this.c.resume()).catch(() => {});
   }
   play(n, v = 1, o = {}) {
-    const b = this.buf[n],
-      c = this.c;
+    let b = this.buf[n],
+      torn = null;
+    const c = this.c;
     if (!b || !c || c.state === 'closed' || (this.live.size > 22 && !o.key)) return null;
+    if (o.torn) [b, torn] = tear(c, b);
     const s = c.createBufferSource(),
       g = c.createGain();
     s.buffer = b;
@@ -185,6 +229,7 @@ export class Audio {
       s,
       g,
       dur: b.duration,
+      torn, // 乱れている所 [始まり, 終わり]（秒）
       at: c.currentTime - (o.at || 0), // 音の頭にあたる時刻
       c,
       end: o.loop ? Infinity : c.currentTime + b.duration / (o.rate ?? 1) + 1,

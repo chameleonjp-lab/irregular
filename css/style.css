@@ -971,6 +971,16 @@ input[type='checkbox'] {
   color: #ffc4b8;
 }
 /* 999回目、1000回目。話の鍵なので、大きく赤く出す */
+/* 壊れた字幕。1001回目からと、1000回目で続けた後のボスの声が乱れた所 */
+#cap p.bug {
+  max-width: none !important; /* 改行は固定してある。字が化けて幅が変わっても、折り返さない */
+}
+#cap p.bug:not(.quiet) {
+  filter: drop-shadow(0.05em 0 0 #ff2f3f99) drop-shadow(-0.05em 0 0 #36e6ff80);
+}
+#cap p.jolt {
+  transform: translateX(calc(var(--j) * 0.5em)) skewX(calc(var(--j) * 22deg));
+}
 #cap p em {
   display: inline-block;
   margin: 0 0.08em;
@@ -982,6 +992,14 @@ input[type='checkbox'] {
   animation:
     stamp 0.32s ease-out both,
     pulse 1.5s 0.32s ease-in-out infinite;
+}
+/* 読めなくなった回数の記号 */
+#cap p em i {
+  display: inline-block;
+  font-family: var(--dot);
+  font-style: normal;
+  overflow: hidden;
+  vertical-align: bottom;
 }
 /* 字幕の行からはみ出さない強さにとどめる */
 @keyframes stamp {
@@ -1156,7 +1174,12 @@ input[type='checkbox'] {
   pointer-events: none;
 }
 #wound.on {
-  animation: wound 0.42s ease-out;
+  animation: wound 0.6s ease-out;
+}
+/* 食らいつかれている間は、真ん中の案内も消す */
+.maul #hint {
+  opacity: 0;
+  transition: none;
 }
 #wound svg {
   position: absolute;
@@ -1202,7 +1225,7 @@ input[type='checkbox'] {
   }
 }
 #wound.bite svg {
-  fill: #2a0206a6;
+  fill: #1c0104ee;
 }
 #wound.bite path {
   stroke: #ff2f3f;
@@ -1210,19 +1233,42 @@ input[type='checkbox'] {
   vector-effect: non-scaling-stroke;
 }
 #wound.bite .u {
-  animation: jawu 0.2s ease-in;
+  animation: jawu 0.6s both;
 }
 #wound.bite .d {
-  animation: jawd 0.2s ease-in;
+  animation: jawd 0.6s both;
 }
+/* かみ合わせて、押さえつけてから、開く */
 @keyframes jawu {
   0% {
-    transform: translateY(-40%);
+    transform: translateY(-46%);
+    animation-timing-function: ease-in;
+  }
+  20% {
+    transform: translateY(3%);
+  }
+  48% {
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(-60%);
   }
 }
 @keyframes jawd {
   0% {
-    transform: translateY(40%);
+    transform: translateY(46%);
+    animation-timing-function: ease-in;
+  }
+  20% {
+    transform: translateY(-3%);
+  }
+  48% {
+    transform: none;
+    animation-timing-function: ease-in;
+  }
+  100% {
+    transform: translateY(60%);
   }
 }
 #wound.blow {
@@ -1232,8 +1278,8 @@ input[type='checkbox'] {
   0% {
     opacity: 1;
   }
-  40% {
-    opacity: 0.6;
+  50% {
+    opacity: 0.85;
   }
   100% {
     opacity: 0;
@@ -1547,17 +1593,17 @@ input[type='checkbox'] {
 /* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
-  src: url(../assets/fonts/dot-zh-Hans.woff2?v=e16acb3a) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hans.woff2?v=980f4bfa) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot TC';
-  src: url(../assets/fonts/dot-zh-Hant.woff2?v=719c43a1) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hant.woff2?v=c9df102d) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot KR';
-  src: url(../assets/fonts/dot-ko.woff2?v=620ea8b9) format('woff2');
+  src: url(../assets/fonts/dot-ko.woff2?v=7702c83a) format('woff2');
   font-display: swap;
 }
 :root:lang(zh-Hans) {
@@ -1575,7 +1621,7 @@ input[type='checkbox'] {
 }
 @font-face {
   font-family: 'Irregular Dot RU';
-  src: url(../assets/fonts/dot-ru.woff2?v=28f8db2e) format('woff2');
+  src: url(../assets/fonts/dot-ru.woff2?v=534bbadf) format('woff2');
   font-display: swap;
 }
 :root:lang(ru) {
@@ -1765,6 +1811,10 @@ input[type='checkbox'] {
 }
 #dead .btns {
   justify-content: center;
+}
+/* 画像ができるまでは、まだ投稿できない */
+.sys .btns a.wait {
+  opacity: 0.35;
 }
 .sys .btns a:focus-visible {
   outline: 3px solid #fff;

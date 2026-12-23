@@ -14,6 +14,7 @@ import { screen, T } from '../ui/screen.js';
 export async function wake() {
   st.cp = 0;
   st.mem = 0;
+  st.torn = 0;
   // 台詞は1度きりだが、廊下の怪しい出来事は、次のゲームでもまた起きる
   for (const k of ['figure', 'dead', 'breath']) delete st.said[k];
   st.stage = 'wake';

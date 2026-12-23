@@ -69,22 +69,26 @@ export function wound(mark, flip) {
   void h.offsetWidth;
   h.innerHTML =
     mark === 'claw'
-      ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${[0, 1, 2, 3]
+      ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${[0, 1, 2, 3, 4]
           .map(i => {
-            const x = 20 + i * 17 + rnd(-3, 3),
-              y = 8 + i * 5 + rnd(-4, 4),
-              l = rnd(58, 74);
-            return `<path d="M${x} ${y}q${-5} ${l * 0.5} ${-15 - i} ${l}q${11} ${-l * 0.5} ${15 + i} ${-l}"/>`;
+            // 画面の上から下まで、斜めに裂く
+            const x = 22 + i * 21 + rnd(-3, 3),
+              y = -8 + i * 2 + rnd(-4, 4),
+              l = rnd(104, 122),
+              q = rnd(15, 21);
+            return `<path d="M${x} ${y}q${-6} ${l * 0.5} ${-26 - i} ${l}q${q + 13} ${-l * 0.45} ${26 + i} ${-l}"/>`;
           })
           .join('')}</svg>`
       : mark === 'bite'
         ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${[1, 0]
             .map(up => {
               let d = `M0 ${up ? -40 : 140}V${up ? 10 : 90}`;
-              for (let i = 0; i < 9; i++) {
-                const l = (i % 2 ? 13 : 21) + 9 * sin(((i + 0.5) / 9) * PI) + rnd(-2, 2),
-                  x = i * 11.12;
-                d += `L${x + 5.5} ${up ? 10 + l : 90 - l}L${x + 11.1} ${up ? 10 : 90}`;
+              const n = innerWidth < innerHeight ? 5 : 9, // 縦の画面では、牙を太くする
+                q = 100 / n;
+              for (let i = 0; i < n; i++) {
+                const l = (i % 2 ? 27 : 38) + 7 * sin(((i + 0.5) / n) * PI) + rnd(-3, 3), // 上下の牙が、画面の真ん中でかみ合う
+                  x = i * q;
+                d += `L${x + q / 2} ${up ? 10 + l : 90 - l}L${x + q} ${up ? 10 : 90}`;
               }
               return `<path class="${up ? 'u' : 'd'}" d="${d}V${up ? -40 : 140}Z"/>`;
             })

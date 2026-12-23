@@ -189,6 +189,7 @@ export function runTen(list) {
 export async function ten() {
   const again = knows();
   st.stage = 'ten';
+  st.noGo = false;
   save('ten');
   quip.ten = 0;
   st.canMove = st.canLook = true;
@@ -222,18 +223,12 @@ export async function ten() {
     return runTen(list);
   });
   st.canFire = st.canMove = false;
+  st.noGo = true; // 10体目を倒したら、「進む」は出さない
   snd.play('clear', 0.7);
   on('#mission', false);
   hint('');
   await wait(1.2);
   await until(() => !talking());
   await wait(0.8);
-  if (!again) return bossIn();
-  st.canFire = st.canMove = st.canLook = false;
-  await anim(1.4, k => (fx.fade = k));
-  await bossSay('c6'); // 思い出した会話が、もう一度よみがえる
-  st.cp = 0;
-  await anim(1, k => (fx.fade = 1 - k));
-  st.canFire = true;
-  return ten(); // 思い出した後に、振り返らず倒しきった時
+  return bossIn(); // バグを知っていても、振り返らずに倒しきると、ボスが現れる
 }

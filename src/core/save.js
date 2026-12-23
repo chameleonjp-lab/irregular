@@ -5,7 +5,16 @@ export const save = s => {
     try {
       localStorage.setItem(
         KEY,
-        JSON.stringify({ stage: s, loop: st.loop, cp: st.cp, met: st.met, lost: st.lost, mem: st.mem, said: st.said }),
+        JSON.stringify({
+          stage: s,
+          loop: st.loop,
+          cp: st.cp,
+          met: st.met,
+          lost: st.lost,
+          mem: st.mem,
+          said: st.said,
+          torn: st.torn,
+        }),
       );
     } catch {}
   },
@@ -27,6 +36,8 @@ export const seen = set => {
 };
 /** いまのゲームが何回目か（999 → 1000 → 1001）。抜け出すと時刻が巻き戻り、999回目からくり返す */
 export const gameNo = () => FIRST + st.loop - 1;
+/** いま話されている言葉が、何周目のものか。暗い画面でのひとりごとは、終わったばかりの周の言葉 */
+export const era = () => (st.scr === 'over' ? st.was || st.loop : st.loop);
 /** 999回目。足が勝手に前へ進み、自分では歩くことも止まることもできない */
 export const dragged = () => st.loop === 1;
 /** 1000回目から。敵が強くなり、廊下も怪物も、血にまみれて壊れていく */
