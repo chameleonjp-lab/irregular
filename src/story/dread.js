@@ -83,7 +83,6 @@ export function dread(dt) {
       walked = 0;
       if (Math.random() < 0.7) {
         follow = [0, 0.62, 1.32].map((d, i) => [st.t + d, 0.34 - i * 0.07]);
-        st.ev.steps = st.t + 1.4;
       }
     }
   }
