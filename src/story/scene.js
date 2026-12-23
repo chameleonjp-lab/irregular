@@ -80,6 +80,7 @@ export function reset(s, keep) {
     dark: 0,
     fight: null,
     pickOk: false,
+    armed: false, // 銃が床に落ちた後か。1000回目の「進む」は、ここから出す
     picked: false,
     safe: false,
     eras: false,
@@ -115,7 +116,8 @@ const label = k => ($('#skip span').textContent = tx(k));
 /** 1度見た場面。「進む」を押すと、終わりまで飛ばして先へ行ける（初めて見る間は出ない）。
  *  end: 飛ばした時に、見終えた時と同じ状態へそろえる */
 export async function passable(body, end) {
-  if (!seen()) return body();
+  // 1000回目は、銃が床に落ちるまで飛ばせない（「進む」も出ていない）
+  if (!seen() || (st.loop === 2 && !st.armed)) return body();
   let done = false,
     err = null;
   // 1000回目は、いつも出ている左下の「進む」で送る。ほかの回は、右上にボタンを出す（999回目には「進む」と書かない）

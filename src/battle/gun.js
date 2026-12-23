@@ -211,7 +211,7 @@ export function coreHit(i, p) {
   coreUI();
 }
 export function giveGun() {
-  st.gun = true;
+  st.gun = st.armed = true;
   hearts();
   st.canFire = true;
   game.arms.show(true, true);

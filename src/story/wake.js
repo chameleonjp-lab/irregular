@@ -195,6 +195,7 @@ async function feet() {
   st.pace = 0.72;
 }
 export async function takeGun() {
+  st.armed = true;
   st.wall = -game.arms.pick.position.z - 0.95;
   if (dragged())
     await passable(feet, () => {
