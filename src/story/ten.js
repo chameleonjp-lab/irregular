@@ -69,7 +69,6 @@ export async function first() {
       h = 1;
       cap(tx('me.body'), 2.4);
     }
-    if (m.dead && st.shots) return true;
     return m.dead;
   });
   hint('');

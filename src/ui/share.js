@@ -176,6 +176,10 @@ function panel({ img, share, send: sendB, save, say }, key) {
     }
   };
 }
+/** ボス戦後のコンティニュー画面は、成績画像のないテキスト投稿。 */
+export function shareOver(mode) {
+  $('#shareOver').href = xLink(postText(tx('ui.over'), level({ mode })));
+}
 const end = panel(
     { img: '#card', share: '#shareX', send: '#sendCard', save: '#saveCard', say: '#shareNote' },
     'end.real',

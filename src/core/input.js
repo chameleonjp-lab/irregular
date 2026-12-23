@@ -55,7 +55,7 @@ fireB.addEventListener('pointerdown', e => {
 $('#ammo').addEventListener('pointerdown', e => {
   e.preventDefault();
   e.stopPropagation();
-  if (st.scr === 'play') reload();
+  if (e.button === 0 && st.scr === 'play') reload();
 });
 $('#ammo').addEventListener('click', e => e.detail === 0 && st.scr === 'play' && reload());
 addEventListener('pointermove', e => {
@@ -77,6 +77,8 @@ addEventListener('pointermove', e => {
 });
 export const release = e => {
   if (press && (!e || press.id === e.pointerId)) {
+    // 正常な pointerup の後にも lostpointercapture が来る。まだ押している指だけ取り消す。
+    if (e?.type !== 'pointerup') st.tapT = 0;
     press = null;
     fireB.classList.remove('held');
   }
@@ -105,12 +107,13 @@ const goUp = e => {
   goPointer = null;
   keys.delete('go');
   goB.classList.remove('held');
-  st.auto = e.type === 'pointerup' && performance.now() - goDown < 230 && st.auto !== null;
+  st.auto = e.type === 'pointerup' && e.composedPath().includes(goB) && performance.now() - goDown < 230 && st.auto !== null;
   goB.classList.toggle('lock', st.auto);
 };
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) goB.addEventListener(n, goUp);
+// ポインターを捕まえられず、別の場所で指を離した時にも止める。
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, goUp);
 goB.addEventListener('click', e => {
-  if (e.detail === 0) {
+  if (e.detail === 0 && st.scr === 'play') {
     if (game.pass) return game.pass();
     st.auto = !st.auto;
     goB.classList.toggle('lock', st.auto);
@@ -118,8 +121,8 @@ goB.addEventListener('click', e => {
 });
 addEventListener('keydown', e => {
   if (e.repeat) return;
-  keys.add(e.code);
   if (st.scr === 'play') {
+    keys.add(e.code);
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyE' || e.code === 'Space') pickup();
     if (e.code === 'KeyR') reload();

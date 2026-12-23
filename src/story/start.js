@@ -21,6 +21,7 @@ export function resumeButton() {
   $('#resumeLost').hidden = available || button.hidden;
   button.hidden = !available;
   $('#resume small').textContent = available ? `${label(q.stage, q.cp)} / ${tx('mode.' + q.mode)}` : '';
+  walkKey((available && q.loop > 1) || seen()); // 別タブで記録が変わった時も案内をそろえる
   return available ? q : null;
 }
 addEventListener('storage', e => {
@@ -36,7 +37,7 @@ export function toTitle() {
   vid.pause();
   snd.pause(false);
   screen('title');
-  walkKey(resumeButton()?.loop > 1 || seen()); // 1000回目へ進んだことがある人にだけ
+  resumeButton();
   titleScene();
   snd.music('title', 0.45, 2);
 }

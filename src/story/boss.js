@@ -15,6 +15,7 @@ import { cap, say, bossSay, mission } from '../ui/caption.js';
 import { passable } from './scene.js';
 import { decode, junk } from '../ui/glitch.js';
 import { coreUI, hearts } from '../ui/hud.js';
+import { shareOver } from '../ui/share.js';
 import { freeMouse } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
 
@@ -604,6 +605,7 @@ export async function gameOver(lost) {
   else await wait(0.6);
   $('#cap').style.display = '';
   if (auto) return startAt('wake');
+  shareOver(st.mode);
   $('#over').classList.add('ready');
   $('#cont').focus({ preventScroll: true });
 }

@@ -407,7 +407,7 @@ input[type='checkbox'] {
   top: 50%;
   width: calc(34 * var(--px));
   height: calc(34 * var(--px));
-  margin: -17px;
+  translate: -50% -50%;
   --g: calc(7 * var(--px));
   background:
     linear-gradient(#fff, #fff) 50% 0/2px calc(50% - var(--g)) no-repeat,
@@ -2266,7 +2266,7 @@ html:not(.mouse) #ammo svg {
   }
 }
 /* イージーで、まだ撃てない間 */
-#cross.hold {
+#cross.on.hold {
   opacity: 0.35;
 }
 
@@ -2291,7 +2291,13 @@ html:not(.mouse) #ammo svg {
   /* 低い横画面では、一時停止を「スキップ」の左に置く */
   [data-screen='play'][data-skip] #menu {
     top: max(calc(14 * var(--px)), env(safe-area-inset-top));
-    right: calc(max(calc(14 * var(--px)), env(safe-area-inset-right)) + calc(212 * var(--px)));
+    right: calc(max(calc(14 * var(--px)), env(safe-area-inset-right)) + calc(250 * var(--px)));
+  }
+  [data-skip] #hint {
+    top: calc(50% + 30px);
+    max-width: calc(100vw - 224px);
+    font-size: 16px;
+    line-height: 1.3;
   }
   html:not(.mouse) #hint {
     max-width: calc(100vw - 2 * (max(16 * var(--px), env(safe-area-inset-right)) + 132 * var(--px)));
