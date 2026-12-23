@@ -1,4 +1,5 @@
 import { until, wait } from '../core/flow.js';
+import { worse } from '../core/save.js';
 import { $, V, doc, max, min, snd, st, w, game } from '../core/state.js';
 import { lines, phrase, room, split, weight } from '../i18n/phrase.js';
 import { tx, size as letters } from '../i18n/text.js';
@@ -75,7 +76,7 @@ export function capStep() {
     queue = [];
   }
   const B = game.boss,
-    late = st.scr === 'play' && !st.title && (st.stage === 'ten' || st.stage === 'boss'), // 2体目から先
+    late = st.scr === 'play' && !st.title && worse(), // 1000回目からは、主人公の言葉をいちばん下に出す
     low = late && !capP.classList.contains('boss'),
     talk = !!B && !st.fight && !low && st.scr === 'play' && !st.title,
     box = $('#cap');

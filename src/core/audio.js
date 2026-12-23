@@ -1,72 +1,159 @@
-// 音: すべて WebAudio で鳴らす。鳴らせない環境でもゲームは止めない
+// 音: すべて WebAudio で鳴らす。鳴らせない環境でもゲームは止めない。
+// 電話、ほかのアプリ、イヤホンの抜き差しなどで音が止まっても、check() が見つけて戻す
+import { asset } from '../config.js';
+
 const NAMES =
-  'shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum wake b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c4a d1 d2 d3 d4 d5 f2 f3 f4 e1 sys1 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
+  'wake sys1 shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c4a d1 d2 d3 d4 d5 f2 f3 f4 e1 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
     ' ',
   );
 // 曲。くり返す長さ（秒）。tools/music.py の長さと合わせる
 const LOOP = { title: 32, hall: 40, hall2: 40, boss: 25.6, boss2: 25.6 };
+const ALL = [...Object.keys(LOOP), ...NAMES];
+const SHOW = 1200, // 止まったまま、これだけ過ぎたら知らせる（ミリ秒）
+  REBUILD = 1500; // 再開を頼んでも、これだけ戻らなければ、次に触れた時に音の出口を作り直す
 export class Audio {
   constructor() {
     this.buf = {};
     this.live = new Set();
-    this.loops = {};
+    this.loops = {}; // いま鳴っている、くり返しの音
+    this.wish = {}; // 鳴っているはずの、くり返しの音。止まった後は、これを見て鳴らし直す
     this.vol = 1;
     this.raw = {};
+    this.held = false; // 一時停止や裏に回った時に、わざと止めている
+    this.lost = 0; // 音が止まっているのを見つけた時刻
+    this.tries = 0;
+    this.onlost = null;
   }
-  prefetch() {
-    return Promise.all(
-      [...NAMES, ...Object.keys(LOOP)].map(n =>
-        fetch(`assets/sounds/${n}.mp3`)
-          .then(r => (r.ok ? r.arrayBuffer() : null))
-          .then(b => {
-            if (b) this.raw[n] = b;
-          })
-          .catch(() => {}),
-      ),
-    );
+  /** 読み込みの間に、鳴らせる形まで直しておく。最初に触れた瞬間から、待たずに鳴らせる */
+  async prefetch() {
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    this.off = O && new O(1, 1, 44100);
+    await Promise.all(ALL.map(n => this.get(n)));
   }
-  async unlock() {
-    // 利用者の操作の中で呼ぶ
+  async get(n) {
+    if (this.buf[n]) return;
     try {
-      if (!this.c) {
-        this.c = new (window.AudioContext || window.webkitAudioContext)();
-        this.out = this.c.createGain();
-        this.out.gain.value = this.vol;
-        const k = this.c.createDynamicsCompressor();
-        k.threshold.value = -10;
-        k.ratio.value = 5;
-        this.out.connect(k).connect(this.c.destination);
+      if (!this.raw[n]) {
+        const r = await fetch(asset(`assets/sounds/${n}.mp3`));
+        if (r.ok) this.raw[n] = await r.arrayBuffer();
       }
-      if (this.c.state !== 'running') this.c.resume().catch(() => {});
-      await Promise.all(
-        Object.entries(this.raw).map(async ([n, b]) => {
-          delete this.raw[n];
-          try {
-            this.buf[n] = await this.c.decodeAudioData(b);
-          } catch {}
-        }),
-      );
+      const by = this.c && this.c.state !== 'closed' ? this.c : this.off;
+      if (!this.raw[n] || !by) return;
+      this.buf[n] = await by.decodeAudioData(this.raw[n].slice(0));
+      delete this.raw[n];
     } catch {}
+  }
+  build() {
+    const c = (this.c = new (window.AudioContext || window.webkitAudioContext)());
+    this.out = c.createGain();
+    this.out.gain.value = this.vol;
+    const k = c.createDynamicsCompressor();
+    k.threshold.value = -10;
+    k.ratio.value = 5;
+    this.out.connect(k).connect(c.destination);
+    c.onstatechange = () => this.c === c && this.check();
+    this.at = null;
+  }
+  /** 利用者の操作の中で呼ぶ */
+  async unlock() {
+    try {
+      if (!this.c) this.build();
+      if (this.c.state === 'closed') this.rebuild();
+      else if (this.c.state !== 'running') this.c.resume().catch(() => {});
+      await Promise.all(ALL.filter(n => !this.buf[n]).map(n => this.get(n))); // 読み込みに失敗した音だけ、もう一度
+    } catch {}
+  }
+  /** 音の出口を作り直し、鳴っているはずの曲を鳴らし直す */
+  rebuild() {
+    const old = this.c;
+    try {
+      if (old) {
+        old.onstatechange = null;
+        if (old.state !== 'closed') old.close().catch(() => {});
+      }
+      this.live.clear();
+      this.loops = {};
+      this.build();
+      this.c.resume().catch(() => {});
+      this.restore();
+    } catch {}
+  }
+  restore() {
+    for (const [n, q] of Object.entries(this.wish)) if (!this.loops[n]) this.start(n, q.v, 0.5, q.end);
+  }
+  /** 0.4秒ごとの見張り。止まっている、または動いているのに時計が進まない時に、再開を頼む */
+  check() {
+    const c = this.c;
+    if (!c || this.held || document.hidden) {
+      this.at = null;
+      this.mark(false);
+      return;
+    }
+    const now = performance.now();
+    if (this.at !== null && now - this.seen < 250) return; // 時計が進んだかを比べられるだけ、間を空ける
+    const t = c.currentTime,
+      stuck = this.at !== null && t <= this.at,
+      ok = c.state === 'running' && !stuck;
+    this.at = t;
+    this.seen = now;
+    if (ok) {
+      this.mark(false);
+      for (const h of this.live) if (t > h.end) this.live.delete(h); // 終わりの知らせが届かなかった音を片付ける
+      this.restore();
+      return;
+    }
+    this.mark(true, now);
+    if (c.state === 'closed') return this.rebuild();
+    if (c.state === 'running') {
+      if (now - this.lost > 700)
+        c.suspend()
+          .then(() => this.c === c && !this.held && c.resume())
+          .catch(() => {});
+    } else c.resume().catch(() => {});
+  }
+  mark(bad, now = 0) {
+    if (!bad) this.lost = this.tries = 0;
+    else this.lost ||= now;
+    this.onlost?.(bad && this.vol > 0 && now - this.lost > SHOW);
+  }
+  /** 画面に触れた時。端末によっては、触れた時にしか音を戻せない */
+  touch() {
+    if (!this.c || this.held || !this.lost) return;
+    if (this.tries++ && performance.now() - this.lost > REBUILD) {
+      this.lost = performance.now();
+      this.tries = 0;
+      this.rebuild();
+    } else if (this.c.state !== 'running') this.c.resume().catch(() => {});
+  }
+  watch() {
+    setInterval(() => this.check(), 400);
+    for (const e of ['pointerdown', 'pointerup', 'touchend', 'keydown'])
+      addEventListener(e, () => this.touch(), { capture: true, passive: true });
+    for (const e of ['focus', 'pageshow']) addEventListener(e, () => this.check());
   }
   setVol(v) {
     this.vol = v;
     if (this.c) this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.03);
   }
   pause(p) {
-    if (!this.c || this.c.state === 'closed') return;
+    this.held = p;
+    this.at = null;
+    if (!this.c) return;
+    if (this.c.state === 'closed') return p ? undefined : this.rebuild();
     (p ? this.c.suspend() : this.c.resume()).catch(() => {});
   }
   play(n, v = 1, o = {}) {
-    const b = this.buf[n];
-    if (!b || !this.c || this.c.state === 'closed' || (this.live.size > 22 && !o.key)) return null;
-    const s = this.c.createBufferSource(),
-      g = this.c.createGain();
+    const b = this.buf[n],
+      c = this.c;
+    if (!b || !c || c.state === 'closed' || (this.live.size > 22 && !o.key)) return null;
+    const s = c.createBufferSource(),
+      g = c.createGain();
     s.buffer = b;
     s.playbackRate.value = o.rate ?? 1;
     g.gain.value = v;
     let e = s.connect(g);
     if (o.pan) {
-      const p = this.c.createStereoPanner?.();
+      const p = c.createStereoPanner?.();
       if (p) {
         p.pan.value = Math.max(-1, Math.min(1, o.pan));
         e = e.connect(p);
@@ -83,49 +170,60 @@ export class Audio {
       s,
       g,
       dur: b.duration,
+      at: c.currentTime - (o.at || 0), // 音の頭にあたる時刻
+      c,
+      end: o.loop ? Infinity : c.currentTime + b.duration / (o.rate ?? 1) + 1,
       stop: (f = 0.05) => {
         try {
-          g.gain.setTargetAtTime(0, this.c.currentTime, f / 3);
-          s.stop(this.c.currentTime + f * 1.5);
+          g.gain.setTargetAtTime(0, c.currentTime, f / 3);
+          s.stop(c.currentTime + f * 1.5);
+          h.end = c.currentTime + f * 1.5 + 1;
         } catch {}
       },
     };
     this.live.add(h);
     s.onended = () => {
       this.live.delete(h);
+      if (this.loops[n] === h) delete this.loops[n]; // 頼んでいないのに終わった曲は、見張りが鳴らし直す
       s.disconnect();
     };
     return h;
   }
-  loop(n, v = 1, f = 0.6, end) {
-    if (this.loops[n]) {
-      this.loops[n].g.gain.setTargetAtTime(v, this.c.currentTime, f / 3);
-      return;
-    }
+  /** 音の、いま鳴っている所（秒）。音の出口を作り直した後の古い音なら -1 */
+  pos(h) {
+    return h.c === this.c ? h.c.currentTime - h.at : -1;
+  }
+  start(n, v, f, end) {
     const h = this.play(n, 0.0001, { loop: true, end, key: 1 });
-    if (h) {
-      h.g.gain.setTargetAtTime(v, this.c.currentTime, f / 3);
-      this.loops[n] = h;
-    }
+    if (!h) return;
+    h.g.gain.setTargetAtTime(v, this.c.currentTime, f / 3);
+    this.loops[n] = h;
+  }
+  loop(n, v = 1, f = 0.6, end) {
+    this.wish[n] = { v, end };
+    if (this.loops[n]) this.loops[n].g.gain.setTargetAtTime(v, this.c.currentTime, f / 3);
+    else this.start(n, v, f, end);
   }
   unloop(n, f = 0.8) {
+    delete this.wish[n];
     this.loops[n]?.stop(f);
     delete this.loops[n];
   }
   /** 曲を切り替える。前の曲は f 秒で消える。n が空なら止めるだけ */
   music(n, v = 0.5, f = 1.5) {
     const over = { boss: 'boss2', hall: 'hall2' }[n]; // 後から重ねる曲
-    for (const k in LOOP) if (k !== n && k !== over && this.loops[k]) this.unloop(k, f);
-    if (!n || !this.c) return;
-    if (over && !this.loops[over]) this.loop(over, 0.0001, 0.1, 0.5 + LOOP[over]); // 同時に始めて、拍をそろえておく
+    for (const k in LOOP) if (k !== n && k !== over) this.unloop(k, f);
+    if (!n) return;
+    if (over && !this.wish[over]) this.loop(over, 0.0001, 0.1, 0.5 + LOOP[over]); // 同時に始めて、拍をそろえておく
     this.loop(n, v, f, 0.5 + LOOP[n]);
   }
   /** もう鳴っている曲の大きさを変える */
   lift(n, v, f = 1.5) {
+    if (this.wish[n]) this.wish[n].v = v;
     this.loops[n]?.g.gain.setTargetAtTime(v, this.c.currentTime, f / 3);
   }
   silence(f = 0.1) {
-    for (const n in this.loops) this.unloop(n, f);
+    for (const n in this.wish) this.unloop(n, f);
     for (const h of [...this.live]) h.stop(f);
   }
 }

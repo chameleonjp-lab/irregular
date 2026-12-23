@@ -2,7 +2,7 @@ import { clamp, smooth, lerp } from '../actors/math.js';
 import { giveGun } from '../battle/gun.js';
 import { shove } from '../battle/turning.js';
 import { until, wait, anim } from '../core/flow.js';
-import { save } from '../core/save.js';
+import { dragged, save, worse } from '../core/save.js';
 import { $, sin, PI, min, max, EYE, REST, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
@@ -130,7 +130,7 @@ async function tryBack() {
   }
   hint('');
   await wait(0.8);
-  await say(tx('me.forced'), 3);
+  await say(tx(worse() ? 'me.forced2' : 'me.forced'), 3); // 体が思いどおりに動かない話は、999回目だけ
 }
 export async function gunFalls() {
   // 何もない空間に銃が現れて、落ちる
@@ -180,12 +180,34 @@ export async function gunFalls() {
   });
   g.position.y = 0.025;
 }
-export async function takeGun() {
-  cap(tx('me.gun'), 3);
+/** 999回目だけ。足が勝手に動きだし、銃の前まで連れて行かれる */
+async function feet() {
+  await say(tx('me.gun'), 2.4);
+  await wait(0.3);
+  st.pace = 0.3;
   st.canMove = true;
+  snd.play('force', 0.7);
+  snd.play('gasp', 0.8);
+  if (!st.calm) st.shake = 0.45;
+  await say(tx('me.walk1'), 2.6);
+  await until(() => st.s > st.wall - 0.1);
+  await say(tx('me.walk2'), 4.4);
+  st.pace = 0.72;
+}
+export async function takeGun() {
   st.wall = -game.arms.pick.position.z - 0.95;
+  if (dragged())
+    await passable(feet, () => {
+      st.canMove = true;
+      st.s = st.wall;
+      st.pace = 0.72;
+    });
+  else {
+    cap(tx('me.gun'), 3);
+    st.canMove = true;
+    hint(T(tx('hint.gun'), tx('hint.gun.pc')), () => st.canGo);
+  }
   st.pickOk = true;
-  hint(T(tx('hint.gun'), tx('hint.gun.pc')), () => st.canGo);
   let ok = false;
   await until(() => {
     game.near = -game.arms.pick.position.z - st.s < 1.5;

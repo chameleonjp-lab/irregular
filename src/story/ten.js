@@ -2,7 +2,7 @@ import { rnd } from '../actors/math.js';
 import { IN, Mob } from '../actors/mob.js';
 import { giveGun } from '../battle/gun.js';
 import { until, wait, anim } from '../core/flow.js';
-import { save, knows, worse } from '../core/save.js';
+import { dragged, save, knows, worse } from '../core/save.js';
 import { abs, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { L } from '../render/world.js';
@@ -135,7 +135,7 @@ export async function ten() {
       cap(tx('me.turn'), 3.4);
       howTo();
     }
-  } else {
+  } else if (!dragged()) {
     const s0 = st.s;
     until(() => st.canGo)
       .then(() => {

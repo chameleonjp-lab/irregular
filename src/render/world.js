@@ -1,5 +1,6 @@
 // 描画の土台: 廊下・床の映り込み・人物用の照明・画面全体の仕上げ
 import * as THREE from 'three';
+import { asset } from '../config.js';
 import { Marks } from './marks.js';
 import { GLTFLoader } from '../../vendor/GLTFLoader.js';
 
@@ -195,11 +196,11 @@ export class World {
       tick = x => (progress(++n / N), x);
     // 模型。.glb を配れない置き場所では、同じ中身を文字にした .glb.txt を読む
     const model = async f => {
-      let r = await fetch(`assets/models/${f}.glb`).catch(() => null),
+      let r = await fetch(asset(`assets/models/${f}.glb`)).catch(() => null),
         b;
       if (r?.ok) b = await r.arrayBuffer();
       if (!b || new DataView(b).getUint32(0, true) !== 0x46546c67) {
-        r = await fetch(`assets/models/${f}.glb.txt`);
+        r = await fetch(asset(`assets/models/${f}.glb.txt`));
         if (!r.ok) throw new Error(f + ' を読み込めません');
         const t = atob((await r.text()).trim()),
           u = new Uint8Array(t.length);
@@ -210,7 +211,7 @@ export class World {
     };
     const g = f => model(f).then(tick),
       t = (f, srgb, rep = true) =>
-        tl.loadAsync(`assets/textures/${f}.jpg`).then(x => {
+        tl.loadAsync(asset(`assets/textures/${f}.jpg`)).then(x => {
           if (srgb) x.colorSpace = THREE.SRGBColorSpace;
           if (rep) x.wrapS = x.wrapT = THREE.RepeatWrapping;
           x.anisotropy = 8;

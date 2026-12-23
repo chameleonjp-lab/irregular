@@ -39,6 +39,7 @@ export const st = {
   canLook: false,
   canFire: false,
   move: 0,
+  pace: 1, // 勝手に進む足の速さ（999回目だけ）
   auto: false,
   force: 0,
   forced: 0,

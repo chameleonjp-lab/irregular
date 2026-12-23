@@ -1,4 +1,4 @@
-import { worse } from './save.js';
+import { dragged, worse } from './save.js';
 import { clamp, smooth, lerp, rnd } from '../actors/math.js';
 import { G, deadNoise } from '../battle/damage.js';
 import { reload, fire } from '../battle/gun.js';
@@ -13,6 +13,7 @@ import { dread, flutter } from '../story/dread.js';
 import { mutter, talking } from '../story/quips.js';
 import { capStep, clear, hint, hintIs, hintStep } from '../ui/caption.js';
 import { tickText, flickerTitles } from '../ui/glitch.js';
+import { goErr } from '../ui/hud.js';
 import { on } from '../ui/screen.js';
 
 export let slow = 0,
@@ -70,9 +71,9 @@ export function step(dt) {
     !st.force &&
     abs(st.yaw) < FREE + 0.1 &&
     !st.spin &&
-    (keys.has('go') || st.auto || keys.has('KeyW') || keys.has('ArrowUp'));
+    (dragged() || keys.has('go') || st.auto || keys.has('KeyW') || keys.has('ArrowUp'));
   st.move = lerp(st.move, wantGo ? 1 : 0, min(1, dt * 8));
-  let v = st.move * 1.95 * dt,
+  let v = st.move * 1.95 * dt * (dragged() ? st.pace : 1),
     stop = 1e9;
   for (const m of game.mobs)
     if (!m.dead) {
@@ -172,8 +173,9 @@ export function step(dt) {
   on('#hearts', st.gun && !st.safe);
   on('#ammo', st.ready || (st.gun && st.reload > 0 && st.canFire));
   const always = st.loop === 2 && !st.title && st.hp > 0; // 1000回目は、進むボタンをいつも出しておく
-  on('#go', st.canGo || always);
+  on('#go', !dragged() && (st.canGo || always)); // 999回目は、自分の意思では進めないので出さない
   $('#go').classList.toggle('off', always && !st.canGo && !game.pass);
+  goErr(dt);
   hintStep();
   on('#pick', game.near && !!st.pickOk);
   capStep();

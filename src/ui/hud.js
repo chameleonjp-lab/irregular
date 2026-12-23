@@ -2,8 +2,32 @@ import { worse } from '../core/save.js';
 import { rnd } from '../actors/math.js';
 import { $, sin, PI, max, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
+import { phrase } from '../i18n/phrase.js';
+import { mangle } from './glitch.js';
 import { on } from './screen.js';
 
+let errT = 1;
+/** 1000回目からの「進む」。壊れかけていて、字が時々化ける。押すことはいつでもできる */
+export function goErr(dt) {
+  const b = $('#go'),
+    e = worse() && !st.title;
+  if (b.classList.contains('err') !== e) {
+    b.classList.toggle('err', e);
+    errT = 1;
+    label(false);
+  }
+  if (!e || (errT -= dt) > 0) return;
+  const bad = !b.classList.contains('bad');
+  b.classList.toggle('bad', bad);
+  label(bad);
+  errT = bad ? (st.calm ? 0.9 : rnd(0.12, 0.4)) : rnd(0.7, 2);
+}
+function label(bad) {
+  const s = $('#go span'),
+    t = tx('ui.go');
+  if (!bad) $('#go').classList.remove('bad');
+  s.textContent = s.dataset.t = phrase(bad ? mangle(t, 0.6) : t);
+}
 export function pips(n) {
   $('#pips').innerHTML = [0, 1, 2].map(i => `<i class="${i < n ? 'x' : ''}"></i>`).join('');
   on('#pips');

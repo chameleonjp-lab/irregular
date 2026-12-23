@@ -3,7 +3,7 @@ import { hush } from './quips.js';
 import { decals } from '../battle/gun.js';
 import { Stop, chk, until } from '../core/flow.js';
 import { letGo } from '../core/input.js';
-import { seen } from '../core/save.js';
+import { dragged, seen } from '../core/save.js';
 import { tx } from '../i18n/text.js';
 import { $, doc, EYE, MAG, REST, w, snd, fx, st, game } from '../core/state.js';
 import { setU } from '../render/world.js';
@@ -63,6 +63,7 @@ export function reset(s) {
     canLook: false,
     canFire: false,
     move: 0,
+    pace: 0.72,
     auto: false,
     force: 0,
     forced: 0,
@@ -117,12 +118,12 @@ export async function passable(body, end) {
   if (!seen()) return body();
   let done = false,
     err = null;
-  // 1000回目は、いつも出ている左下の「進む」で送る。ほかの回は、右上に同じ名前のボタンを出す
+  // 1000回目は、いつも出ている左下の「進む」で送る。ほかの回は、右上にボタンを出す（999回目には「進む」と書かない）
   if (st.loop === 2) {
     skipF = false;
     game.pass = () => (skipF = true);
   } else {
-    label('ui.go');
+    label(dragged() ? 'ui.skip' : 'ui.go');
     skippable(true);
   }
   body().then(
@@ -156,9 +157,10 @@ export async function film(src, sound, len, caps) {
   } catch {}
   vid.classList.add('on');
   vid.play().catch(() => {});
-  const h = snd.play(sound, 0.9, { key: 1 }),
-    a = st.t;
-  let i = 0;
+  let h = snd.play(sound, 0.9, { key: 1 }),
+    i = 0,
+    synced = st.t;
+  const a = st.t;
   await until(() => {
     const d = vid.duration,
       L = d > 1 && d < 120 ? d - 0.1 : len,
@@ -166,6 +168,12 @@ export async function film(src, sound, len, caps) {
     while (i < caps.length && t >= caps[i][0]) {
       cap(...caps[i].slice(1));
       i++;
+    }
+    // 音が止まって戻った時などに、映像とずれた音を合わせ直す
+    if (h && vid.currentTime > 0.5 && !snd.lost && st.t - synced > 1.5 && Math.abs(snd.pos(h) - t) > 0.5) {
+      synced = st.t;
+      h.stop(0.1);
+      h = t < h.dur - 0.5 ? snd.play(sound, 0.9, { key: 1, at: t }) : null;
     }
     return skipF || vid.ended || st.t - a > L + 4 || t >= L;
   });

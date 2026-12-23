@@ -1,4 +1,4 @@
-import { knows } from '../core/save.js';
+import { dragged, knows } from '../core/save.js';
 import { max, snd, st, game } from '../core/state.js';
 import { tx, size as letters } from '../i18n/text.js';
 import { cap } from '../ui/caption.js';
@@ -16,8 +16,9 @@ export const QUIPS = [
   ['aim2', q => q.did('aim')],
   ['world', q => q.ten > 1.6],
   ['hp', q => q.ev('crit') && q.did('old2')],
-  ['side', q => q.did('old2') && st.move > 0.5],
-  ['ai', q => q.did('side') && st.kills >= 3],
+  ['legs', q => dragged() && q.did('old2') && st.move > 0.4], // 体が勝手に動くことへの文句は、999回目だけ
+  ['side', q => dragged() && q.did('legs') && st.kills >= 2 && st.move > 0.4],
+  ['ai', q => (q.did('side') || !dragged()) && q.did('old2') && st.kills >= 3],
   ['aim', q => q.did('ai') && (st.heads > st.shotN * 0.4 || st.kills >= 6)],
   ['hurt', q => q.ev('hurt') && q.did('old2')],
   ['drop', q => q.ev('drop') && q.did('old2')],
