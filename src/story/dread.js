@@ -1,0 +1,155 @@
+// 廊下のこわさ。照明の乱れ、後ろの足音、壁の向こうの音、奥に立つ人影
+import { rnd } from '../actors/math.js';
+import { Mob } from '../actors/mob.js';
+import { max, min, sin, w, snd, st, game } from '../core/state.js';
+import { L } from '../render/world.js';
+import { nearTally } from '../render/marks.js';
+import { talking } from './quips.js';
+import { on } from '../ui/screen.js';
+
+let next = 0,
+  walked = 0,
+  still = 0,
+  follow = [],
+  tense = 0,
+  beat = 0,
+  buzz = 0,
+  shade = null,
+  dead = 0; // 停電が終わる時刻
+/** 場面が変わった時に、残りを片付ける */
+export function calmDown() {
+  shade?.m.remove();
+  shade = null;
+  follow = [];
+  next = st.t + 6;
+  walked = still = tense = 0;
+  game.flick = null;
+  dead = 0;
+  game.lamp = game.glow = null;
+  st.black = 0;
+}
+const dim = () => {
+  st.black = 1;
+  st.blackAt = st.t;
+};
+const quiet = () => !game.mobs.some(m => m.active);
+/** 奥に、誰かが立っている。明かりが消えて、次についた時には、もういない */
+function figure() {
+  const D = 12.5,
+    m = new Mob(w, 'walk', rnd(-0.3, 0.3), -(st.s + D), { in: 'figure', look: 'dark' });
+  shade = { m, a: st.t, k: Math.floor((st.s + D) / L), s: st.s };
+  game.glow = { k: shade.k, v: 1.5 };
+  st.said.figure = 1;
+  snd.play('sting', 0.22, { rate: 0.6 });
+}
+export function dread(dt) {
+  const go = st.stage === 'first' || st.stage === 'ten';
+  if (st.t - (st.blackAt || 0) > 0.06) st.black = max(0, st.black - dt * 7); // 暗くする側が毎回上げ直すので、途中で止まっても明かりは戻る
+  if (!go || !st.gun || st.out || st.hp <= 0) {
+    if (shade) calmDown();
+    return;
+  }
+  // 近い怪物ほど、心臓と曲がせまってくる
+  let near = 99,
+    wait = null;
+  for (const m of game.mobs) {
+    const d = -m.g.position.z - st.s;
+    if (m.active && d > -4) near = min(near, d);
+    else if (m.st === 'wait' && d > 0 && d < 9 && (!wait || d < wait.d)) wait = { d, z: -m.g.position.z };
+  }
+  const want = near < 99 ? 0.35 + 0.65 * max(0, 1 - near / 12) : wait ? 0.3 * (1 - wait.d / 9) : 0;
+  tense += (want - tense) * min(1, dt * (want > tense ? 2.4 : 0.5));
+  snd.lift('hall2', 0.0001 + tense * 0.55, 0.6);
+  if (tense > 0.12 && st.hp > 1 && st.t > beat) {
+    beat = st.t + 1.25 - tense * 0.6;
+    snd.play('heart', 0.18 + tense * 0.4);
+  }
+  // 怪物がひそむ場所の明かりは、近づくと弱って、じりじり鳴る
+  game.flick = wait ? { k: Math.floor(wait.z / L), v: 1 - 0.75 * (1 - wait.d / 9) } : null;
+  if (wait && st.t > buzz) {
+    buzz = st.t + rnd(1.1, 2.6);
+    snd.play('buzz', 0.12 + 0.3 * (1 - wait.d / 9), { rate: rnd(0.85, 1.1), pan: rnd(-0.4, 0.4) });
+  }
+  // 立ち止まると、足音が1つ遅れて止まる
+  if (st.move > 0.6) {
+    walked += dt;
+    still = 0;
+  } else {
+    still += dt;
+    if (walked > 1.6 && still > 0.32 && quiet()) {
+      walked = 0;
+      if (Math.random() < 0.7) {
+        follow = [0, 0.62, 1.32].map((d, i) => [st.t + d, 0.34 - i * 0.07]);
+        st.ev.steps = st.t + 1.4;
+      }
+    }
+  }
+  while (follow.length && st.t >= follow[0][0])
+    snd.play('step' + (follow.length % 3), follow.shift()[1], { rate: 0.74, pan: rnd(-0.25, 0.25) });
+  if (nearTally(st.s, L) && !st.said.tally && quiet()) st.ev.tally = st.t;
+  // 怪物がいない間も、何かの気配がする
+  if (st.t > next && quiet() && !shade) {
+    next = st.t + rnd(7, 13);
+    const side = Math.random() < 0.5 ? -1 : 1,
+      r = Math.random();
+    if (r < 0.34) snd.play('whisper', 0.5, { pan: side * 0.95, rate: rnd(0.88, 1.06) });
+    else if (r < 0.6) {
+      snd.play('bang', 0.6, { pan: side * 0.8, rate: rnd(0.85, 1.05) });
+      if (!st.calm) st.shake = max(st.shake, 0.18);
+    } else if (r < 0.8) snd.play('drag', 0.5, { pan: side * 0.6 });
+    else snd.play('scream', 0.12, { rate: 0.55, pan: side * 0.5 });
+  }
+  if (!shade && !st.said.figure && st.stage === 'ten' && st.kills >= 1 && quiet() && !game.capEnd && st.move > 0.5)
+    figure();
+  if (shade) {
+    const t = st.t - shade.a,
+      out = t > 2.3 || st.s - shade.s > 4.5;
+    shade.m.update(dt, st, null);
+    if (out && !shade.off) shade.off = st.t;
+    if (shade.off) {
+      dim();
+      if (st.t - shade.off > 0.3) {
+        shade.m.remove();
+        shade = game.glow = null;
+        snd.play('off', 0.4, { rate: 0.7 });
+        st.ev.figure = st.t + 0.5;
+      }
+    }
+  }
+  // 1度だけ、すべての明かりが落ちる。暗闇の中で、すぐ耳元の息だけが聞こえる
+  if (
+    !st.said.dead &&
+    st.stage === 'ten' &&
+    st.kills >= 5 &&
+    quiet() &&
+    !shade &&
+    !talking() &&
+    !wait &&
+    st.move > 0.5
+  ) {
+    st.said.dead = 1;
+    dead = st.t + 3.4;
+    snd.play('off', 1, { key: 1 });
+    snd.lift('hall', 0.0001, 0.2);
+    snd.lift('hum', 0.0001, 0.2);
+    st.ev.blackout = st.t + 0.9;
+  }
+  if (dead) {
+    const k = dead - st.t;
+    dim();
+    if (k < 2.1 && !st.said.breath) {
+      st.said.breath = 1;
+      snd.play('breathe', 1, { pan: 0.9, key: 1 });
+    }
+    if (k <= 0) {
+      dead = 0;
+      snd.play('sting', 0.35, { rate: 0.7 });
+      snd.play('buzz', 0.6);
+      snd.lift('hall', 0.42, 3);
+      snd.lift('hum', 0.3, 1);
+    }
+  }
+}
+/** 明かりの、ふるえるような弱り方。1秒に3回より速くは点滅させない */
+export const flutter = (t, k = 0) =>
+  st.calm ? 0.75 : 0.62 + 0.38 * (sin(t * 5.3 + k * 2.1) * sin(t * 3.1 + k) > -0.12 ? 1 : 0.1);

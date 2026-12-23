@@ -1,0 +1,133 @@
+import { calmDown } from './dread.js';
+import { hush } from './quips.js';
+import { decals } from '../battle/gun.js';
+import { until } from '../core/flow.js';
+import { letGo } from '../core/input.js';
+import { seen } from '../core/save.js';
+import { $, doc, EYE, MAG, REST, w, snd, fx, st, game } from '../core/state.js';
+import { setU } from '../render/world.js';
+import { capP, cap, hint, capOff } from '../ui/caption.js';
+import { freeMouse, vid } from '../ui/pause.js';
+import { screen, on } from '../ui/screen.js';
+
+export function reset(s) {
+  calmDown();
+  game.voice = false;
+  st.goAt = 0;
+  st.title = false;
+  for (const m of game.mobs) if (!m.gone) m.remove();
+  game.mobs = [];
+  if (game.boss) {
+    game.boss.remove();
+    game.boss = null;
+  }
+  for (const o of game.orbs) w.scene.remove(o.m);
+  game.orbs = [];
+  for (const d of decals) w.scene.remove(d);
+  decals.length = 0;
+  for (const k in fx) fx[k] = 0;
+  snd.silence(0.1);
+  capOff();
+  hush();
+  game.bmusic = false;
+  letGo();
+  document.documentElement.classList.remove('memory');
+  on('#pips', false);
+  $('#wound').className = '';
+  Object.assign(st, {
+    s,
+    yaw: 0,
+    kx: 0,
+    ky: 0,
+    kr: 0,
+    ev: {},
+    heads: 0,
+    shotN: 0,
+    duck: 0,
+    freeAt: 0,
+    pitch: 0,
+    roll: 0,
+    eye: EYE,
+    hp: 3,
+    inv: 0,
+    spin: null,
+    ammo: MAG,
+    reload: 0,
+    gun: false,
+    canMove: false,
+    canLook: false,
+    canFire: false,
+    move: 0,
+    auto: false,
+    force: 0,
+    forced: 0,
+    bug: false,
+    turns: 0,
+    out: false,
+    kills: 0,
+    count: false,
+    wall: 0,
+    red: 0,
+    dark: 0,
+    fight: null,
+    pickOk: false,
+    picked: false,
+    safe: false,
+    eras: false,
+    body: 0,
+    shake: 0,
+  });
+  game.near = false;
+  game.arms.show(false, false);
+  game.arms.pick.visible = false;
+  setU(game.arms.root, 'uDis', 0);
+  setU(game.arms.root, 'uGame', REST);
+  on('#mission', false);
+  on('#toast', false);
+  on('#cores', false);
+  $('#cores').innerHTML = '';
+  hint('');
+  capP.classList.remove('on');
+  $('#over').classList.remove('ready');
+  delete doc.dataset.skip;
+  w.muzzle.intensity = 0;
+}
+export let skipF = false;
+export const skippable = v => {
+  skipF = false;
+  if (v && seen()) doc.dataset.skip = '';
+  else delete doc.dataset.skip;
+};
+$('#skip').onclick = () => {
+  skipF = seen();
+};
+export async function film(src, sound, len, caps) {
+  // 寝室の映像。再生できない端末でも、時間が来れば先へ進む
+  screen('video');
+  doc.classList.toggle('first', !seen()); // 初めて見る間は、早送りを出さない
+  freeMouse();
+  skipF = false;
+  vid.muted = true;
+  if (!vid.src.endsWith(src)) vid.src = src;
+  try {
+    vid.currentTime = 0;
+  } catch {}
+  vid.classList.add('on');
+  vid.play().catch(() => {});
+  const h = snd.play(sound, 0.9, { key: 1 }),
+    a = st.t;
+  let i = 0;
+  await until(() => {
+    const d = vid.duration,
+      L = d > 1 && d < 120 ? d - 0.1 : len,
+      t = vid.readyState > 1 && vid.currentTime > 0 ? vid.currentTime : st.t - a;
+    while (i < caps.length && t >= caps[i][0]) {
+      cap(...caps[i].slice(1));
+      i++;
+    }
+    return skipF || vid.ended || st.t - a > L + 4 || t >= L;
+  });
+  if (skipF) h?.stop(0.2);
+  capP.classList.remove('on');
+  vid.pause();
+}

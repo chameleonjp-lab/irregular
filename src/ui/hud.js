@@ -1,0 +1,69 @@
+import { rnd } from '../actors/math.js';
+import { $, sin, PI, max, st, game } from '../core/state.js';
+import { tx } from '../i18n/text.js';
+import { on } from './screen.js';
+
+export function pips(n) {
+  $('#pips').innerHTML = [0, 1, 2].map(i => `<i class="${i < n ? 'x' : ''}"></i>`).join('');
+  on('#pips');
+  game.pipEnd = st.t + 1.1;
+} // 頭に何発当てたか
+export const coreUI = () => {
+  $('#cores').innerHTML = game.boss
+    ? game.boss.cores
+        .map(
+          (c, i) =>
+            `<div class="${c.hp <= 0 ? 'x' : ''}"><i style="--v:${max(0, c.hp / c.max) * 100}%"></i>${tx('core.' + i)}</div>`,
+        )
+        .join('')
+    : '';
+};
+// 体力はハート3つ。3体目と7体目で、記録と回復
+export const HEART = (() => {
+  const g = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
+    d = f => g.map((r, y) => [...r].map((c, x) => (f(c, x, y) ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');
+  return `<svg viewBox="-1 -1 9 8" shape-rendering="crispEdges" aria-hidden="true"><path class="o" d="${d(c => c === 'X')}"/><path class="f" d="${d(c => c === 'X')}"/><path class="s" d="${d((c, x, y) => c === 'X' && (y > 3 || (y > 1 && x > 4)))}"/><path class="h" d="M1 1h1v1h-1z"/></svg>`;
+})();
+export function hearts(ev) {
+  const h = $('#hearts');
+  if (!h.children.length) h.innerHTML = `<i>${HEART}</i>`.repeat(3);
+  [...h.children].forEach((e, i) => {
+    const on = i < st.hp;
+    if (ev === 'off' && i === st.hp) e.className = 'lost';
+    else if (ev === 'on' && on && !e.classList.contains('full')) e.className = 'full gain';
+    else if (ev !== 'off' || on) e.className = on ? 'full' : '';
+  });
+  h.setAttribute('aria-label', tx('ui.hp', { n: max(0, st.hp) }));
+  h.classList.toggle('low', st.hp === 1);
+}
+// 画面に残る傷あと
+export function wound(mark, flip) {
+  const h = $('#wound');
+  if (!mark) return;
+  h.className = '';
+  void h.offsetWidth;
+  h.innerHTML =
+    mark === 'claw'
+      ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${[0, 1, 2, 3]
+          .map(i => {
+            const x = 20 + i * 17 + rnd(-3, 3),
+              y = 8 + i * 5 + rnd(-4, 4),
+              l = rnd(58, 74);
+            return `<path d="M${x} ${y}q${-5} ${l * 0.5} ${-15 - i} ${l}q${11} ${-l * 0.5} ${15 + i} ${-l}"/>`;
+          })
+          .join('')}</svg>`
+      : mark === 'bite'
+        ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none">${[1, 0]
+            .map(up => {
+              let d = `M0 ${up ? -40 : 140}V${up ? 10 : 90}`;
+              for (let i = 0; i < 9; i++) {
+                const l = (i % 2 ? 13 : 21) + 9 * sin(((i + 0.5) / 9) * PI) + rnd(-2, 2),
+                  x = i * 11.12;
+                d += `L${x + 5.5} ${up ? 10 + l : 90 - l}L${x + 11.1} ${up ? 10 : 90}`;
+              }
+              return `<path class="${up ? 'u' : 'd'}" d="${d}V${up ? -40 : 140}Z"/>`;
+            })
+            .join('')}</svg>`
+        : '';
+  h.className = `on ${mark}${flip ? ' flip' : ''}`;
+}
