@@ -112,6 +112,14 @@ export const G = {
     );
     if (!st.calm) st.shake = max(st.shake, 0.32);
   },
+  /** 明かりをすべて消す。呼び続けている間だけ暗い */
+  black() {
+    st.black = 1;
+    st.blackAt = st.t;
+  },
+  bleed(p, n) {
+    game.bits.add(p, n, [0x3a0505, 0x240303], { v: 0.25, s: 0.02, r: 0.03, life: 1.1 });
+  },
   thud() {
     snd.play('burst', 0.6, { rate: 1.3 });
     if (!st.calm) st.shake = 0.5;

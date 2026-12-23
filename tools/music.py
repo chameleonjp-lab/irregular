@@ -62,6 +62,15 @@ def hall():
     for at in np.arange(17, 27, 1.18):    # 近づく心臓
         for o, v in ((0, 1), (.26, .7)): tt = t_(.3); s.put(at + o, np.sin(2 * np.pi * np.cumsum(62 - 60 * tt) / SR) * np.exp(-tt * 17), .24 * v * np.sin(np.pi * (at - 16.5) / 11), 0, .15)
     s.save('hall', 4.2, 120, 3600)
+def hall2():    # 廊下で怪物が近い時に重なる: せまる弦のふるえ、速い心臓、きしみ
+    s = Song(40, 23); g = s.g
+    for at in np.arange(0, 40, 10):    # 半音で重なった弦が、小刻みにふるえながら上がっていく
+        for n, p in ((62, -.7), (63, .7), (68.5, -.3), (69, .4), (74.5, .1)):
+            d = 10; tt = t_(d); f = hz(n + (at / 10 % 2) * .5) * (1 + .05 * (tt / d) ** 2 + .008 * np.sin(2 * np.pi * 6 * tt + n)); x = filt(((np.cumsum(f) / SR) % 1) * 2 - 1 + s.noise(d) * .25, [420, 4200], 'band'); s.put(at, x * (.35 + .65 * np.abs(np.sin(2 * np.pi * 6.5 * tt + p))) * np.sin(np.pi * tt / d) ** .5, .10, p, .7)
+    for at in np.arange(0, 40, .625):
+        for o, v in ((0, 1), (.2, .6)): tt = t_(.28); s.put(at + o, np.sin(2 * np.pi * np.cumsum(74 - 90 * tt) / SR) * np.exp(-tt * 18), .34 * v, 0, .1)
+    for at in (3.1, 9.4, 16.2, 22.9, 27.3, 35.6): d = 1.3; tt = t_(d); f = g.uniform(900, 1500); s.put(at, filt(((np.cumsum(f * (1 + .3 * tt / d + .05 * np.sin(2 * np.pi * 19 * tt))) / SR) % 1) * 2 - 1, [800, 5200], 'band') * np.sin(np.pi * tt / d) ** 2, .11, g.choice([-.8, .8]), 1.2)
+    s.save('hall2', 2.6, 200, 5200, mono=True, br=72, drive=1.3)
 BPM = 150; B = 60 / BPM; BARS = 16; D = BARS * 4 * B
 # 1小節ごとの低い音。i - i - bVI - bII … 半音の近い動きで追い立てる
 ROOT = [38, 38, 34, 39, 38, 38, 41, 37, 38, 38, 34, 39, 43, 41, 39, 37]
@@ -101,5 +110,5 @@ def boss2():    # 追いつめた後に重なる: 合唱、速い足さばきの
         if br % 4 == 0: tt = t_(2.4); s.put(b0, sum(np.sin(2 * np.pi * hz(r + 36) * m * tt) * np.exp(-tt * q) / (i + 1) for i, (m, q) in enumerate(((1, 1.6), (2.4, 2.2), (3, 3), (4.5, 4.4)))), .22, .4, .8)
         if br % 8 == 7: d = 4 * B; tt = t_(d); s.put(b0, filt(((np.cumsum(500 + 500 * (tt / d) ** 2) / SR) % 1) * 2 - 1, [400, 3000], 'band') * (tt / d) ** 2, .14, 0, .5)
     s.save('boss2', 2.4, 220, 4800, mono=True, br=80, drive=1.3)
-for f in (title, hall, boss, boss2):
+for f in (title, hall, hall2, boss, boss2):
     if not ONLY or f.__name__ in ONLY: f()

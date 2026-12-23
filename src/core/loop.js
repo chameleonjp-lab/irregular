@@ -8,24 +8,48 @@ import { frameLook, keys, press } from './input.js';
 import { $, doc, sin, abs, min, max, exp, FREE, MAG, w, snd, fx, st, game } from './state.js';
 import { tx } from '../i18n/text.js';
 import { U, L } from '../render/world.js';
-import { mutter } from '../story/quips.js';
+import { dread, flutter } from '../story/dread.js';
+import { mutter, talking } from '../story/quips.js';
 import { capStep, clear, hint, hintIs } from '../ui/caption.js';
 import { tickText, flickerTitles } from '../ui/glitch.js';
 import { on } from '../ui/screen.js';
 
 export let slow = 0,
   fc = 0;
+/** 区画 k の明るさ。場面が game.lamp を置いている間は、それに任せる */
 export function lights(k) {
-  let v = 1;
+  const c = Math.floor(st.s / L),
+    red = 1 - 0.35 * st.red,
+    out = 1 - st.black;
+  if (game.lamp) return game.lamp(k - c, k) * red * out;
   const h = (abs(sin(k * 127.1 + 3.7)) * 43758.5) % 1,
-    t = st.t;
-  if (h > 0.72) v = 0.55 + 0.45 * (sin(t * 31 + k) > -0.3 ? 1 : 0) * (sin(t * 2.3 + k * 9) > 0.55 ? 0.5 : 1);
-  else if (h < 0.16) v = 0.16;
-  if (st.calm && h > 0.72) v = 0.8;
-  if (k < 1) v = 1;
-  const c = Math.floor(st.s / L);
+    hunt = st.stage === 'ten' ? min(1, 0.45 + st.kills * 0.055) : st.stage === 'first' ? 0.35 : 0;
+  let v = 0.92;
+  if (h > 0.6)
+    v = flutter(st.t, k); // 切れかけの明かり
+  else if (h < 0.2) v = 0.1; // 切れた明かり
+  if (k < 1) v = 0.9;
+  else v *= 1 - hunt * (0.25 + 0.4 * ((h * 7.3) % 1)); // 奥へ進むほど暗い
+  if (game.flick?.k === k) v = min(v, game.flick.v * flutter(st.t * 1.3, k));
+  if (game.glow?.k === k) v = game.glow.v;
   if (st.dark) v *= 1 - st.dark * smooth(-1, 5, k - c) * 0.96;
-  return v * (1 - 0.35 * st.red);
+  return v * red * out;
+}
+/** 進むボタンと引き金の決まり。台詞の間と、怪物がいる間は進めない。撃てるのは、敵が出ている間だけ */
+function rules() {
+  const story = st.stage === 'first' || st.stage === 'ten',
+    foe = st.fight ? !!game.boss : game.mobs.some(m => m.target(st.s));
+  if (story && (talking() || game.mobs.some(m => m.active) || st.black > 0.3)) st.goAt = st.t + 0.45;
+  st.canGo = st.canMove && !(story && st.t < (st.goAt || 0));
+  if (foe) st.foeAt = st.t;
+  const ok = st.gun && st.canFire && !game.voice && st.t - (st.foeAt ?? -9) < 0.3;
+  // 構える前から押していた指では撃たない。敵が出てから、押し直してもらう
+  if (!ok) {
+    if (press) press.stale = true;
+    keys.delete('Space');
+  }
+  st.ready = ok;
+  game.arms.low = !ok;
 }
 export function step(dt) {
   tickText(st.t, st.calm);
@@ -35,9 +59,10 @@ export function step(dt) {
   st.t += dt;
   U.time.value = st.t % 1000;
   turning(dt);
+  rules();
   st.shake *= exp(-dt * 6);
   const wantGo =
-    st.canMove &&
+    st.canGo &&
     !st.force &&
     abs(st.yaw) < FREE + 0.1 &&
     !st.spin &&
@@ -73,7 +98,7 @@ export function step(dt) {
   }
   const low = st.hp === 1 && !st.safe;
   fx.hurt = max(low ? 0.34 + 0.08 * sin(st.t * 5.6) : 0, fx.hurt - dt * 1.6);
-  if (low && st.canFire && st.t > (st.beatT || 0)) {
+  if (low && st.canFire && !game.mobs.length && st.t > (st.beatT || 0)) {
     st.beatT = st.t + 1.12;
     snd.play('heart', 0.55);
   }
@@ -87,9 +112,8 @@ export function step(dt) {
   st.fireT -= dt;
   if (press && !press.on && st.t - press.still > 0.17) press.on = true;
   if (
-    st.canFire &&
-    st.gun &&
-    (press?.on || keys.has('Space')) &&
+    st.ready &&
+    ((press?.on && !press.stale) || keys.has('Space')) &&
     st.fireT <= 0 &&
     st.reload <= 0 &&
     !st.force &&
@@ -129,6 +153,7 @@ export function step(dt) {
   for (const m of game.mobs) m.update(dt, st, G);
   game.mobs = game.mobs.filter(m => !m.gone);
   if (game.boss) game.boss.update(dt);
+  dread(dt);
   orbStep(dt);
   game.bits.update(dt);
   if (game.pipEnd && st.t > game.pipEnd) {
@@ -136,10 +161,10 @@ export function step(dt) {
     on('#pips', false);
   }
   $('#ammo b').textContent = st.reload > 0 ? '…' : st.ammo;
-  on('#cross', st.gun && st.canFire);
+  on('#cross', st.ready);
   on('#hearts', st.gun && !st.safe);
-  on('#ammo', st.gun && st.canFire);
-  on('#go', st.canMove);
+  on('#ammo', st.ready || (st.gun && st.reload > 0 && st.canFire));
+  on('#go', st.canGo);
   on('#pick', game.near && !!st.pickOk);
   capStep();
   tickWaits();

@@ -1,4 +1,5 @@
 import { until, wait } from '../core/flow.js';
+import { seen } from '../core/save.js';
 import { $, V, max, min, snd, st, w, game } from '../core/state.js';
 import { lines, phrase, room, split, weight } from '../i18n/phrase.js';
 import { tx, size as letters } from '../i18n/text.js';
@@ -94,7 +95,7 @@ export async function say(text, d) {
   cap(text, max(d ?? 0, need));
   let a = st.t;
   await until(() => {
-    if (game.tapped > a + 0.35) {
+    if (seen() && game.tapped > a + 0.35) {
       a = game.tapped;
       if (!skipCap()) return true;
     }
@@ -105,32 +106,14 @@ export async function say(text, d) {
 export async function bossSay(id) {
   const text = tx('boss.' + id),
     line = tx('boss.quote', { text });
-  let h = snd.play(id, 1, { key: 1 });
-  const d = h ? h.dur - 0.72 : 1.4 + letters(text) * 0.13;
-  const times = cap(line, d, 'boss'),
+  const h = snd.play(id, 1, { key: 1 }),
+    d = h ? h.dur - 0.72 : 1.4 + letters(text) * 0.13,
     a = st.t;
+  cap(line, d, 'boss');
   game.capEnd += 0.6;
+  game.voice = true; // ボスが話している間は、台詞を送れず、撃てない
   if (game.boss) game.boss.talk = 1;
-  let end = a + d + 0.15,
-    from = a,
-    i = 0,
-    skipped = 0; // 早送りした長さ
-  await until(() => {
-    if (game.tapped > from + 0.4) {
-      // 押すと、次の区切りの声と字幕へ進む
-      from = game.tapped;
-      while (i < times.length && times[i] <= st.t + 1e-3) i++;
-      h?.stop(0.06);
-      if (i >= times.length) return true;
-      const gap = times[i] - st.t;
-      if (h) h = snd.play(id, 1, { key: 1, at: times[i] - a + skipped });
-      skipCap();
-      for (let j = i; j < times.length; j++) times[j] -= gap;
-      end -= gap;
-      skipped += gap;
-    }
-    return st.t >= end;
-  });
+  await until(() => st.t >= a + d + 0.15).finally(() => (game.voice = false));
   game.tapped = 0;
   if (game.boss) game.boss.talk = 0.15;
   await wait(0.2);

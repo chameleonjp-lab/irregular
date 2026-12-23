@@ -120,6 +120,10 @@ export class Arms {
       this.rec * 0.085 - (pt ? (lk ? 0.16 : 0.02) : 0),
     );
     h.rotation.set(this.rec * 0.26 + this.sway.y * 0.3, this.sway.x * 0.6, this.sway.x * 0.5);
+    // 撃てない間は、銃を下げておく
+    this.dip = lerp(this.dip || 0, this.low && this.cur === 'hold' ? 1 : 0, min(1, dt * 7));
+    h.position.y -= this.dip * 0.04;
+    h.rotation.x -= this.dip * 0.13;
     this.slide.position.copy(this.sl0);
     if (this.kick > 0) this.slide.position.z -= sin(this.kick * PI) * 0.03;
     this.flT = (this.flT || 0) - dt;

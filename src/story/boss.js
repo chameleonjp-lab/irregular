@@ -5,10 +5,11 @@ import { damage } from '../battle/damage.js';
 import { giveGun } from '../battle/gun.js';
 import { orb } from '../battle/orbs.js';
 import { until, wait, anim } from '../core/flow.js';
-import { save, met999 } from '../core/save.js';
+import { save, met999, seen } from '../core/save.js';
 import { $, V, sin, PI, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
-import { setU } from '../render/world.js';
+import { L, setU } from '../render/world.js';
+import { flutter } from './dread.js';
 import { cap, say, bossSay, mission } from '../ui/caption.js';
 import { decode } from '../ui/glitch.js';
 import { coreUI, hearts } from '../ui/hud.js';
@@ -55,6 +56,130 @@ export async function sendGun() {
   setU(g, 'uFlash', 0);
   setU(g, 'uScan', -9);
 }
+/** ボスの登場。奥から順に蛍光灯が消え、ついた明かりの下に立つ影が、消えるたびに近づいてくる */
+async function arrive() {
+  const s0 = Math.floor(st.s / L),
+    z = D => Math.floor((st.s + D) / L) - s0; // 距離 D の区画
+  const A = { lit: 9, k: -9, v: 0, near: 0.42, all: 0 }; // lit より奥は消えている / k だけ v の明るさでつく / near 足元の明かり
+  game.lamp = n => {
+    let v = n < A.lit ? 0.85 * (n > 0 ? flutter(st.t, n) : 1) : 0;
+    if (n <= 0) v = min(v, A.near) * flutter(st.t, 3);
+    if (n === A.k) v = max(v, A.v);
+    return max(v, A.all);
+  };
+  const B = (game.boss = new Boss(w));
+  const put = D => {
+    B.g.position.z = -(st.s + D);
+    B.z0 = null;
+  };
+  B.g.visible = false;
+  put(22);
+  st.dark = st.red = 0;
+  snd.lift('hum', 0.0001, 3);
+  // 体がすくむ: 視線を正面へ戻し、だんだん震えが大きくなる
+  let fear = 0.15,
+    run = true,
+    pulse = 0;
+  until(() => {
+    st.yaw *= 0.96;
+    st.pitch = lerp(st.pitch, 0.04, 0.03);
+    st.kx = 0.012 * fear * sin(st.t * 23) * (st.calm ? 0.3 : 1);
+    st.ky = 0.01 * fear * sin(st.t * 29) * (st.calm ? 0.3 : 1);
+    if (st.t > pulse) {
+      pulse = st.t + 1.15 - fear * 0.65;
+      snd.play('heart', 0.35 + fear * 0.6);
+    }
+    return !run;
+  }).catch(() => {});
+  st.canLook = false;
+  // 1. 奥の明かりから、順に落ちてくる
+  await wait(0.9);
+  snd.play('buzz', 0.5, { rate: 0.8 });
+  cap(tx('me.dread1'), 3.6);
+  await wait(1.5);
+  for (let n = 5; n >= 1; n--) {
+    A.lit = n;
+    snd.play('off', 0.22 + (5 - n) * 0.13, { rate: 0.6 + n * 0.05 });
+    fear += 0.05;
+    await wait(0.62 - (5 - n) * 0.05);
+  }
+  await wait(1.5);
+  // 2. いちばん奥の1つだけがつき、その下に誰かが立っている
+  const flash = async (D, on, walk = 0) => {
+    put(D);
+    B.g.visible = true;
+    A.k = z(D);
+    B.walk = walk;
+    snd.play('buzz', 0.75);
+    const a = st.t,
+      soft = st.calm;
+    await until(() => {
+      const t = st.t - a;
+      A.v = soft ? smooth(0, 0.5, t) * 1.5 : t < 0.1 ? 1.4 : t < 0.42 ? 0.02 : t < 0.55 ? 1 : t < 0.86 ? 0.02 : 1.6;
+      if (walk) B.g.position.z = -(st.s + D - t * walk);
+      return t >= on;
+    });
+    snd.play('off', 0.5, { rate: 0.7 });
+    A.v = 0;
+    B.g.visible = false;
+    B.walk = 0;
+  };
+  await flash(22, 2.1);
+  cap(tx('me.dread2'), 3.2);
+  await wait(1.6);
+  // 3. 消えるたびに、足音とともに近づいてくる
+  const steps = async n => {
+    for (let i = 0; i < n; i++) {
+      snd.play('thump', 0.45 + fear * 0.4, { rate: 0.8 });
+      if (!st.calm) st.shake = 0.1 + fear * 0.2;
+      await wait(0.62 - fear * 0.18);
+    }
+  };
+  fear = 0.5;
+  await steps(3);
+  await flash(14.5, 1.7, 0.7);
+  cap(tx('me.dread3'), 3.4);
+  fear = 0.7;
+  await steps(3);
+  await flash(8.2, 1.6, 0.8);
+  // 4. すべて消える。どこにいるのか、わからない
+  A.near = 0;
+  A.lit = -9;
+  fear = 0.9;
+  await wait(0.9);
+  cap(tx('me.dread4'), 3.4);
+  await wait(1.5);
+  snd.play('breathe', 1, { pan: 0.7, key: 1 });
+  await wait(2.4);
+  // 5. 目の前
+  put(1.75);
+  B.g.visible = true;
+  B.play('rage');
+  A.all = 0.75;
+  st.red = 0.55;
+  fear = 1;
+  snd.play('sting', 1, { key: 1 });
+  snd.play('roar', 0.9, { key: 1 });
+  if (!st.calm) st.shake = 1;
+  fx.glitch = st.calm ? 0.15 : 0.5;
+  cap(tx('me.dread5'), 1.5);
+  await anim(0.3, k => (fx.glitch *= 1 - k * 0.2));
+  fx.glitch = 0;
+  await wait(1.1);
+  A.all = 0;
+  await wait(0.45);
+  // 6. 数歩先に立ち、明かりは弱く残る。戦いが始まるまで、廊下は暗いまま
+  put(3.9);
+  st.red = 0.12;
+  snd.play('buzz', 0.6);
+  await anim(1.2, k => (A.all = 0.5 * smooth(0, 1, k)));
+  const base = game.lamp;
+  game.lamp = n => base(n) * (n > 1 ? 0.35 : 1) * flutter(st.t * 0.6, n);
+  fear = 0.45;
+  await wait(0.7);
+  run = false;
+  st.canLook = true;
+}
 export async function bossIn() {
   const redo = st.redo;
   st.redo = false;
@@ -66,36 +191,7 @@ export async function bossIn() {
   st.canFire = false;
   snd.music('', 0, 4);
   if (redo) return bossAgain();
-  st.pitch *= 0.3;
-  for (let i = 0; i < 4; i++) {
-    snd.play('off', 0.35, { rate: 0.6 + i * 0.1 });
-    const a = i / 4;
-    await anim(0.35, k => (st.dark = a + k / 4));
-    await wait(0.28);
-  }
-  game.boss = new Boss(w);
-  const D = { v: 24 };
-  game.boss.g.position.z = -(st.s + D.v);
-  snd.play('roar', 0.5, { rate: 0.8 });
-  st.red = 0;
-  let q = st.t;
-  game.boss.walk = 1;
-  const a = st.t;
-  await until(() => {
-    const k = clamp((st.t - a) / 8.5);
-    D.v = lerp(24, 3.9, k);
-    st.dark = 1 - smooth(0.35, 0.95, k) * 0.8;
-    game.boss.g.position.z = -(st.s + D.v);
-    if (st.t > q) {
-      q = st.t + 0.95;
-      snd.play('step1', 0.35 + k * 0.55, { rate: 0.55 });
-    }
-    st.yaw *= 0.97;
-    st.pitch = lerp(st.pitch, 0.06, 0.02);
-    return k >= 1;
-  });
-  game.boss.walk = 0;
-  await wait(0.5);
+  await arrive();
   await bossSay('b1');
   await say(tx('me.answer'), 4.6);
   await bossSay('b2');
@@ -285,9 +381,12 @@ export async function fight() {
   coreUI();
   snd.play('roar', 1, { key: 1 });
   if (!st.calm) st.shake = 0.8;
+  if (game.lamp) st.dark = 0.6;
+  game.lamp = null;
+  const dk = st.dark;
   anim(1.2, k => {
     st.red = k;
-    st.dark = 0.2 * (1 - k);
+    st.dark = dk * (1 - k);
   }).catch(() => {});
   snd.music('boss', 0.6, 0.5);
   game.bmusic = true;
@@ -417,6 +516,7 @@ export async function defeat(D) {
   await gameOver();
 }
 export async function gameOver() {
+  seen(true);
   freeMouse();
   await wait(0.8);
   screen('over');

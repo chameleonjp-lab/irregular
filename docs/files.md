@@ -6,6 +6,9 @@
 | 物語の順番 | `src/story/`（opening 跳ね起きる・警報、wake 目覚め、ten 10体、boss ボス、memory 思い出す場面、ending 成績） |
 | 敵を倒すたびの文句、戦いの間のひとりごと | `src/story/quips.js` |
 | 撃つ、当たる、体力、振り返り | `src/battle/` |
+| 停電、余分な足音、奥の人影、心臓の音 | `src/story/dread.js` |
+| 怪物の傷や体の形 | `src/actors/gore.js`（形）、`src/render/world.js` の `GORE`（皮や血の見え方） |
+| 壁や床の印、血の跡 | `src/render/marks.js` |
 | 怪物とボスの動き | `src/actors/motion.js`（攻撃の型）、`mob.js`、`boss.js`、`aura.js`（ボスの火の粉と霧） |
 | ボスの攻撃の順番と強さ | `src/story/boss.js` の `ATTACK` と `menu` |
 | 字幕、ミッション、ハート、画面の切り替え | `src/ui/`（見た目は `css/style.css`） |

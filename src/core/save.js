@@ -15,6 +15,15 @@ export const save = s => {
       return null;
     }
   };
+/** 話を1度でも最後（ゲームオーバーか脱出）まで見たか。見るまでは、早送りも台詞送りもできない */
+export const seen = set => {
+  try {
+    if (set) localStorage.setItem('irregular.seen', 1);
+    return !!localStorage.getItem('irregular.seen') || met999() > 0;
+  } catch {
+    return false;
+  }
+};
 export const met999 = add => {
   try {
     const n = +localStorage.getItem('irregular.met') || 0;

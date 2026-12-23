@@ -1,4 +1,5 @@
 // エンディング。成績の画像を見せ、共有するか、もう一度目を開けるかを選んでもらう
+import { FIRST } from '../config.js';
 import { until, wait } from '../core/flow.js';
 import { record, resetRecord } from '../core/record.js';
 import { met999 } from '../core/save.js';
@@ -23,7 +24,7 @@ export async function ending() {
   snd.play('over', 0.8);
   snd.play('glitch', 0.6);
   snd.music('title', 0.45, 4);
-  await showCard({ ...record(), no: 999 + met999() });
+  await showCard({ ...record(), no: FIRST + met999() });
   await wait(0.5);
   box.classList.add('ready');
   $('#again').focus({ preventScroll: true });

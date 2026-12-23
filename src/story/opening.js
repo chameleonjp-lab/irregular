@@ -1,6 +1,7 @@
+import { FIRST } from '../config.js';
 import { smooth, lerp } from '../actors/math.js';
 import { until, wait, anim } from '../core/flow.js';
-import { met999 } from '../core/save.js';
+import { met999, seen } from '../core/save.js';
 import { $, PI, min, max, sign, KEY, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { setU } from '../render/world.js';
@@ -28,7 +29,7 @@ export async function recover() {
     box = $('#crash'),
     [l1, l2, l3] = box.querySelectorAll('p'),
     log = box.querySelector('pre'),
-    no = String(999 + met999()).padStart(6, '0');
+    no = String(FIRST + met999()).padStart(6, '0');
   let i = 0;
   const L = [
     [
@@ -123,6 +124,7 @@ export async function logout() {
   st.safe = true;
   hint('');
   on('#mission', false);
+  seen(true);
   snd.silence(0.4);
   snd.play('warp', 1, { key: 1 });
   const y0 = st.yaw,

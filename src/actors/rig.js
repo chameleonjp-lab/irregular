@@ -20,6 +20,7 @@ export class Rig {
       m.decompose(p, q, s);
       this.b[o.name] = {
         o,
+        m: m.clone(),
         p,
         q,
         l: o.quaternion.clone(),
@@ -144,7 +145,9 @@ export function prep(gltf, edge, look) {
   const root = skClone(gltf.scene);
   root.traverse(o => {
     if (o.isMesh) {
-      o.material = patch(o.material.clone(), { edge, ...look });
+      const part = look?.gore && o.material.name === 'teeth' ? { ...look, gore: 0 } : look,
+        cloth = o.material.name === 'cloth' && look?.gore ? { tone: 0xffffff, rot: look.rot * 0.75 } : null;
+      o.material = patch(o.material.clone(), { edge, ...part, ...cloth });
       o.material.envMapIntensity = 0.5;
       o.frustumCulled = false;
       if (o.material.name === 'cloth' || o.material.name === 'skin' || o.material.name === 'sleeve')

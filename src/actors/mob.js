@@ -1,10 +1,27 @@
 import * as THREE from 'three';
 import { V, sin, cos, PI, min, max, abs, exp, sign, clamp, smooth, lerp, rnd, _a, _q, _e, sphereHit } from './math.js';
+import { dress, LOOK } from './gore.js';
 import { Springs, CLIPS, clipAt, biped, step, pose } from './motion.js';
 import { FL, Actor } from './rig.js';
-import { setU, H } from '../render/world.js';
+import { setU, H, W } from '../render/world.js';
 
-/** 怪物。kind: walk 歩く / run 横穴から飛び出す / drop 天井から / rise 床から。同じ種類でも、歩き方のくせを変える */
+/** 現れ方。同じ現れ方は、1周の間に2度使わない（並びは src/story/ten.js の PLAN）
+ *  kind 体と攻撃の種類 / at 近づくと動き出す距離 / see 動き出す前から見えている */
+export const IN = {
+  far: { kind: 'walk', at: 15, see: 1 }, // 奥の暗がりから歩いてくる
+  burst: { kind: 'run', at: 4.6 }, // 横の扉から飛び出して、向かいの壁にぶつかる
+  corpse: { kind: 'walk', at: 4.3, see: 1 }, // 床の死体が、棒のように起き上がる
+  drop: { kind: 'drop', at: 5.2 }, // 天井から落ちてくる
+  back: { kind: 'walk', at: 7.5, see: 1 }, // 背を向けて立ち、首だけが真後ろへ回り、後ろ歩きで来る
+  rise: { kind: 'rise', at: 5.4 }, // 床を破って生える
+  wall: { kind: 'drop', at: 14 }, // 壁に張りついて走ってきて、飛び移る
+  hang: { kind: 'walk', at: 5.6, see: 1 }, // 天井から逆さにぶら下がっている
+  through: { kind: 'run', at: 6.2 }, // 壁が黒くにじみ、そこからゆっくり抜け出る
+  dark: { kind: 'walk', at: 12 }, // 明かりが消えるたびに、近くに立っている
+  over: { kind: 'drop', at: 7 }, // 後ろから天井を這って頭の上を越え、前に落ちる
+  figure: { kind: 'walk', at: 0, see: 1 }, // 奥に立っているだけ。戦わない
+};
+/** 怪物。kind: walk 歩く / run 走る / drop 四つんばい / rise 床から。同じ種類でも、歩き方のくせを変える */
 export const GAIT = {
   limp: { S: 0.78, duty: 0.64, lift: 0.07, off: 0.43, w: 0.12, arm: 0.16, v: 1.05, bad: 1 },
   shamble: { S: 0.66, duty: 0.66, lift: 0.05, off: 0.5, w: 0.15, arm: 0.1, v: 1.25 },
@@ -79,9 +96,186 @@ export const pick = l => l[(Math.random() * l.length) | 0],
       }
     return k[0][1];
   };
+/** 現れ方ごとの動き。戻り値は、足を動かす速さ */
+const land = (m, G) => {
+  m.st = 'land';
+  m.tm = 0;
+  G?.thud();
+  m.sp.kick('hy', -3);
+};
+const ENTER = {
+  corpse(m, pl, G) {
+    // 首だけが動く → ひざも手も使わず、棒のように起き上がる
+    const k = m.tm;
+    if (k > 0.42 && !m.beat) {
+      m.beat = 1;
+      G?.snd.play('crack', 1);
+      G?.snd.play('sting', 0.6);
+    }
+    m.lie = 1 - smooth(0.42, 0.86, k) + 0.09 * sin(clamp((k - 0.86) / 0.3) * PI) * -1;
+    if (k > 1.25) {
+      m.lie = 0;
+      m.fit = 1;
+      m.st = 'go';
+    }
+  },
+  back(m, pl, G) {
+    // 首が3回に分けて、真後ろまで回る
+    const k = m.tm,
+      a = [0.35, 0.72, 1.02];
+    if (m.beat < 3 && k > a[m.beat]) {
+      m.beat++;
+      G?.snd.play('crack', 1, { rate: 1.05 - m.beat * 0.08 });
+      if (m.beat === 3) G?.snd.play('sting', 0.6, { rate: 1.1 });
+    }
+    m.neck = PI * [0, 0.34, 0.66, 1][m.beat];
+    if (k > 1.5) {
+      m.st = 'go';
+      m.mood = 'dash';
+      m.mt = 1.4;
+      G?.snd.play('scream', 0.6, { rate: 0.8 });
+    }
+  },
+  hang(m, pl, G) {
+    const k = m.tm,
+      P = m.g.position,
+      f = clamp((k - 0.62) / 0.42);
+    if (!m.beat) {
+      m.beat = 1;
+      G?.snd.play('scream', 0.75, { rate: 1.15 });
+    }
+    m.flipZ = 1 - smooth(0, 1, f);
+    P.y = lerp(H - 1.86, 0, f * f);
+    if (f >= 1) {
+      m.flipZ = 0;
+      land(m, G);
+      m.sp.kick('cr', 3);
+    }
+  },
+  through(m, pl, G) {
+    const k = m.tm,
+      P = m.g.position;
+    m.hole.scale.setScalar(max(0.001, smooth(0, 0.9, k) * (1 - smooth(2.2, 3.0, k))));
+    P.x = m.sx * (lerp(2.05, 1.12, smooth(0.25, 1.55, k)) + 0.02 * sin(k * 21) - smooth(1.7, 2.1, k) * 0.72);
+    m.yaw = ((-m.sx * PI) / 2) * (1 - smooth(1.75, 2.25, k));
+    if (k > 1.65 && !m.beat) {
+      m.beat = 1;
+      G?.snd.play('wet', 1, { rate: 1.3 });
+      G?.snd.play('scream', 0.6, { rate: 0.9 });
+    }
+    if (k > 2.25) {
+      m.st = 'go';
+      m.fit = 1;
+    }
+    return k > 1.65 ? 1.2 : 0.35;
+  },
+  dark(m, pl, G, dt, D) {
+    // 真っ暗になるたびに、近くへ移っている
+    const k = m.tm,
+      B = [
+        [0, 0.6, 10.2],
+        [1.35, 0.5, 6.4],
+        [2.5, 0.75, 3.1],
+      ],
+      i = B.findLastIndex(b => k >= b[0]);
+    if (k < B[i][0] + B[i][1]) {
+      G?.black?.();
+      if (m.beat <= i) {
+        m.beat = i + 1;
+        G?.snd.play('off', 0.5, { rate: 0.75 + i * 0.1 });
+      }
+      if (k > B[i][0] + 0.16) m.g.position.z = -(pl.s + B[i][2]);
+    }
+    m.g.visible = k > 0.3;
+    if (i === 2 && k > 3.25 && !m.sting) {
+      m.sting = 1;
+      m.beat = 4;
+      G?.snd.play('sting', 1);
+      G?.snd.play('scream', 0.7, { rate: 0.9 });
+      m.fit = 1;
+    }
+    if (k > 3.7) {
+      m.st = 'go';
+      m.cool = 0.3;
+    }
+  },
+  wall(m, pl, G, dt, D) {
+    const P = m.g.position;
+    if (!m.leap) {
+      m.roll = (m.sx * PI) / 2;
+      m.burst = (m.burst ?? 0.5) - dt;
+      if (m.burst < 0) {
+        m.run = !m.run;
+        m.burst = m.run ? rnd(0.5, 0.9) : rnd(0.12, 0.3);
+        if (m.run) G?.snd.play('skit' + ((Math.random() * 2) | 0), 0.8, { pan: m.sx * 0.7 });
+      }
+      const v = m.stun > 0 ? 0 : m.run ? 6.2 : 0;
+      P.z += v * dt;
+      P.y = 1.3 + 0.35 * sin(P.z * 0.8);
+      if (D < 3.9) {
+        m.leap = m.tm;
+        m.y1 = P.y;
+        G?.snd.play('scream', 0.7, { rate: 1.2 });
+      }
+      return v * 0.8;
+    }
+    const f = clamp((m.tm - m.leap) / 0.5);
+    P.x = lerp(m.sx * (W / 2), 0, smooth(0, 1, f));
+    P.y = lerp(m.y1, 0, f * f) + sin(f * PI) * 0.18;
+    m.roll = ((m.sx * PI) / 2) * (1 - smooth(0.1, 0.9, f));
+    if (f >= 1) {
+      m.roll = 0;
+      land(m, G);
+    }
+  },
+  over(m, pl, G, dt) {
+    const k = m.tm,
+      P = m.g.position,
+      f = clamp((k - 2.5) / 0.42),
+      e = smooth(0.1, 1.9, k);
+    P.z = -(pl.s + lerp(-1.6, 3.5, e));
+    P.x = 0.12 * sin(k * 5);
+    m.roll = PI * (1 - smooth(0, 0.8, f));
+    m.yaw = PI * (1 - smooth(0, 0.8, f));
+    P.y = lerp(H, 0, f * f);
+    if (k > 0.5 && m.beat < 1) {
+      m.beat = 1;
+      G?.snd.play('skit1', 1, { rate: 0.85 });
+    }
+    if (k > 1.95 && m.beat < 2) {
+      m.beat = 2;
+      G?.snd.play('crack', 1);
+    }
+    // 天井に張りついたまま、首だけがこちらへ回る
+    m.neck = PI * smooth(1.95, 2.2, k) * (1 - smooth(0, 0.8, f));
+    if (f >= 1) {
+      m.neck = m.roll = m.yaw = 0;
+      G?.snd.play('scream', 0.7, { rate: 0.8 });
+      land(m, G);
+    }
+    return k < 1.9 ? 3.2 : 0;
+  },
+};
 export class Mob extends Actor {
   constructor(w, kind, x, z, o = {}) {
-    super(w, w.gltf[{ walk: 'worker', run: 'worker', drop: 'crawler', rise: 'riser' }[kind]], 0xff3b2a);
+    const how = o.in || { walk: 'far', run: 'burst' }[kind] || kind,
+      look = LOOK[o.look || how];
+    super(w, w.gltf[{ walk: 'worker', run: 'worker', drop: 'crawler', rise: 'riser' }[kind]], 0xff3b2a, {
+      gore: 1 + Object.keys(LOOK).indexOf(o.look || how),
+      rot: look.rot,
+      tone: look.tone,
+    });
+    this.in = how;
+    this.see = !!IN[how].see;
+    this.look = look;
+    this.live = dress(this, look);
+    this.g.scale.setScalar(look.tall || 1);
+    this.odd = look.odd;
+    this.roll = 0;
+    this.neck = 0; // 首が後ろへ回っている角度
+    this.snapT = 0;
+    this.snap = [0, 0, 0];
+    this.fit = 0; // けいれんの強さ
     this.kind = kind;
     this.x = x;
     this.z = z;
@@ -110,7 +304,10 @@ export class Mob extends Actor {
     this.rage = 0;
     this.bag = [];
     this.still = o.still;
-    if (kind === 'run') this.g.position.set(this.sx * 1.95, 0, z);
+    if (how === 'through') this.g.position.set(this.sx * 2.3, 0, z);
+    else if (how === 'wall') this.g.position.set(this.sx * (W / 2 - 0.02), 1.3, z);
+    else if (how === 'over') this.g.position.set(x, H, z);
+    else if (kind === 'run') this.g.position.set(this.sx * 1.95, 0, z);
     else if (kind === 'drop') this.g.position.set(x, H + 0.4, z);
     else this.g.position.set(x, 0, z);
     if (kind === 'rise') {
@@ -136,7 +333,32 @@ export class Mob extends Actor {
       w.scene.add(this.hole);
       this.g.position.y = -1.9;
     }
-    this.g.visible = kind === 'walk';
+    if (how === 'through') {
+      // 壁のにじみ
+      this.hole = new THREE.Group();
+      const c = new THREE.Mesh(
+        new THREE.CircleGeometry(0.62, 28),
+        new THREE.MeshBasicMaterial({ color: 0x020101, polygonOffset: true, polygonOffsetFactor: -3 }),
+      );
+      const p = c.geometry.attributes.position;
+      for (let i = 1; i < p.count; i++) p.setXY(i, p.getX(i) * rnd(0.72, 1.12), p.getY(i) * rnd(1.35, 1.95));
+      this.hole.add(c);
+      this.hole.position.set(this.sx * (W / 2 - 0.012), 1.05, z);
+      this.hole.rotation.y = (-this.sx * PI) / 2;
+      this.hole.visible = false;
+      w.scene.add(this.hole);
+    }
+    if (how === 'back') {
+      this.yaw = PI;
+      this.rev = 1;
+    }
+    if (how === 'over') this.yaw = PI;
+    if (how === 'corpse') this.lie = 1;
+    if (how === 'hang') {
+      this.flipZ = 1;
+      this.g.position.y = H - 1.86;
+    }
+    this.g.visible = this.see;
     this.blob.scale.setScalar(kind === 'drop' ? 1.7 : 1.1);
     this.update(0, { s: -999, t: 0 }, null);
   }
@@ -146,11 +368,22 @@ export class Mob extends Actor {
     this.tm = 0;
     this.g.visible = true;
     if (this.hole) this.hole.visible = true;
-    const p = this.sx * 0.5;
-    if (this.kind === 'drop') snd?.play('creak', 0.9);
-    else if (this.kind !== 'walk') snd?.play('burst', 0.9, { pan: p });
-    if (this.kind !== 'walk') snd?.play('scream', 0.55, { rate: rnd(0.85, 1.2), pan: p });
-    else snd?.play('growl0', 0.7);
+    this.beat = 0;
+    const p = this.sx * 0.5,
+      v = this.in;
+    if (v === 'drop') snd?.play('creak', 0.9);
+    if (v === 'burst' || v === 'rise') snd?.play('burst', 0.9, { pan: p });
+    if (v === 'burst' || v === 'rise' || v === 'drop') snd?.play('scream', 0.55, { rate: rnd(0.85, 1.2), pan: p });
+    if (v === 'far') snd?.play('growl0', 0.7);
+    if (v === 'through') snd?.play('wet', 0.9, { pan: p });
+    if (v === 'corpse') snd?.play('breathe', 0.7);
+    if (v === 'over') snd?.play('skit0', 0.6, { rate: 0.8 });
+    if (v === 'wall') snd?.play('skit1', 0.5, { pan: p });
+  }
+  /** 撃てる相手か。動き出す前でも、見えていて近ければ撃てる */
+  target(s) {
+    if (this.dead || this.in === 'figure') return false;
+    return this.st !== 'wait' || (this.see && -this.z - s < IN[this.in].at + 5);
   }
   get alive() {
     return !this.dead;
@@ -160,7 +393,7 @@ export class Mob extends Actor {
   }
   hit(o, d, touch) {
     // 弾の線との当たり: 頭が先か、体が先か
-    if (!this.active || this.st === 'wait') return null;
+    if (this.dead || (this.st === 'wait' && !this.see)) return null;
     const hr = touch ? 0.185 : 0.155,
       th = sphereHit(o, d, this.head, hr);
     let tb = 0,
@@ -193,6 +426,7 @@ export class Mob extends Actor {
     const s = this.sp,
       m = /_l$/.test(part) ? 1 : -1;
     this.flash = 1;
+    if (this.st === 'wait') this.trigger(this.snd); // 動き出す前に撃たれた
     if (head && --this.hp > 0) {
       this.stun = 0.36;
       this.pain = 1.4;
@@ -250,6 +484,7 @@ export class Mob extends Actor {
       P = this.g.position;
     this.t += dt;
     this.tm += dt;
+    this.snd = G?.snd || this.snd;
     const t = this.t,
       D = abs(P.z + pl.s),
       kind = this.kind;
@@ -268,7 +503,8 @@ export class Mob extends Actor {
       C = null,
       at = 0;
     if (this.st === 'enter') {
-      if (kind === 'run') {
+      if (ENTER[this.in]) want = ENTER[this.in](this, pl, G, dt, D) ?? 0;
+      else if (kind === 'run') {
         // 飛び出す → 向かいの壁にぶつかる → 押し返して走り出す
         const a = 0.4,
           k = clamp(this.tm / a);
@@ -425,10 +661,18 @@ export class Mob extends Actor {
     }
     this.v = lerp(this.v, want, min(1, dt * (want > this.v ? 5 : 7)));
     if (this.st === 'go') P.z += min(this.v * dt, max(0, D - 0.9));
+    if (this.rev && this.st !== 'wait' && (D < 3.3 || this.dead || this.st === 'atk')) {
+      // 目の前まで来たら、首はこちらを見たまま、体だけがぐるりと向き直る
+      this.yaw = max(0, this.yaw - dt * 13);
+      this.neck = this.yaw;
+      if (!this.yaw) this.rev = 0;
+      if (this.st === 'go') this.cool = max(this.cool, 0.2);
+    }
+    this.quirk(dt, t, G);
     const j = a => (Math.random() - 0.5) * a * (this.twitch + this.pain * 0.6),
       dead = this.dead ? this.dead + dt : 0;
     if (bi) {
-      this.ph += (this.v * dt) / g.S;
+      this.ph += ((this.v * dt) / g.S) * (this.rev ? -1 : 1);
       g.A = smooth(0.02, 0.45, this.v);
       g.S *= lerp(0.8, 1, g.A);
       if (this.limpT > 0) g.bad = 1;
@@ -449,7 +693,8 @@ export class Mob extends Actor {
         p.R[1] += 0.4 * sin(t * 21);
         p.hr += 0.5 * sin(t * 27);
       }
-      if (this.st === 'enter' && kind === 'run' && this.tm < 0.42)
+      this.wild(p, t);
+      if (this.st === 'enter' && this.in === 'burst' && this.tm < 0.42)
         p = pose({ be: 0.55, L: [0.5, 0.05, 0.8], R: [0.5, 0.15, 0.8], hy: 0, cr: 0.1, cl: 0 });
       if (C && at) p = clipAt(C, at, this.flip, p);
       this.stiff = C ? 1.7 : 1;
@@ -493,6 +738,17 @@ export class Mob extends Actor {
       }
       biped(this, p, g, dt);
       this.root.position.set(0, -this.lo, 0);
+      if (!dead) this.root.rotation.set(-1.44 * (this.lie || 0), 0, PI * (this.flipZ || 0));
+      if (this.lie && !dead) {
+        _a.set(0, this.lo, 0).applyEuler(this.root.rotation);
+        this.root.position.copy(_a).multiplyScalar(-1);
+        this.root.position.y += 0.13 * this.lie;
+      }
+      if (this.flipZ && !dead) {
+        // 体の真ん中を軸に、逆さから起き直る
+        _a.set(0, this.lo + 0.92, 0).applyEuler(this.root.rotation);
+        this.root.position.set(-_a.x, 0.92 - _a.y, -_a.z);
+      }
       if (dead) {
         _a.set(0, this.lo, 0).applyEuler(this.root.rotation);
         this.root.position.copy(_a).multiplyScalar(-1);
@@ -500,11 +756,16 @@ export class Mob extends Actor {
       } // 足元を軸に倒す
     } else if (kind === 'drop') this.crawl(dt, C ? this.act : '', at, j, dead, D, G);
     else this.riser(dt, C ? this.act : '', at, j, dead, G);
-    this.g.rotation.y = this.yaw + (bi ? clamp(P.x * -0.25, -0.3, 0.3) : 0);
+    this.g.rotation.set(0, this.yaw + (bi && !this.rev ? clamp(P.x * -0.25, -0.3, 0.3) : 0), this.roll);
     r.apply();
     this.g.updateMatrixWorld(true);
     r.solve();
     this.headAt(this.head);
+    this.live(t, this.fit + this.pain + (this.st === 'atk' ? 0.6 : 0));
+    if (this.g.visible && !this.dead && (this.drip = (this.drip ?? 0) - dt) < 0) {
+      this.drip = rnd(0.12, 0.5);
+      G?.bleed?.(this.worldP(pick(['head', 'spine_01', 'hand_l', 'hand_r']), _a.set(0, -0.05, 0.05), new V()), 1);
+    }
     if (this.dead) {
       this.dead += dt;
       const k = this.dead;
@@ -514,8 +775,108 @@ export class Mob extends Actor {
     }
     this.post(dt);
     this.blob.material.opacity =
-      (kind === 'rise' ? 0 : 1) * (this.dead ? max(0, 1 - max(0, this.dead - 0.7) * 1.4) : 1) * (P.y > 0.1 ? 0.4 : 1);
-    if (this.st === 'wait' && kind !== 'walk') this.blob.material.opacity = 0;
+      (kind === 'rise' || this.lie > 0.5 ? 0 : 1) *
+      (this.dead ? max(0, 1 - max(0, this.dead - 0.7) * 1.4) : 1) *
+      (P.y > 0.1 ? 0.4 : 1);
+    if (this.st === 'wait' && !this.see) this.blob.material.opacity = 0;
+  }
+  /** 動きのくせ。snap 首が折れるように跳ねる / shake 顔だけが激しくふるえる / flail 腕がでたらめに暴れる */
+  quirk(dt, t, G) {
+    if ((this.snapT -= dt) < 0 && !this.dead) {
+      this.snapT = this.odd === 'snap' ? rnd(0.35, 1.3) : rnd(0.9, 2.2);
+      const on = Math.random() < 0.62;
+      this.snap = on ? [rnd(-0.5, 0.6), rnd(-0.7, 0.7), rnd(-1.5, 1.5)] : [0, 0, 0];
+      if (on && this.g.visible && this.st !== 'wait' && Math.random() < 0.5)
+        G?.snd.play('crack', 0.45, { rate: rnd(0.85, 1.25) });
+      if (this.odd !== 'snap' && Math.random() < 0.7) this.fit = 1;
+    }
+    this.fit = max(0, this.fit - dt * (this.odd === 'flail' ? 0.9 : 1.7));
+  }
+  wild(p, t) {
+    const s = this.snap,
+      f = this.fit,
+      still = this.st === 'wait';
+    p.hy += this.neck;
+    if (this.in === 'figure') {
+      p.hr = 0.75;
+      p.hp = 0.1;
+      p.L = [0.16, -0.97, 0.05];
+      p.R = [0.16, -0.97, 0.05];
+      p.be = 0.02;
+      p.si = 0;
+      return;
+    }
+    if (!still || this.in === 'far') {
+      p.hr += s[2] * 0.8;
+      p.hp += s[0] * 0.6;
+      p.tw += s[1] * 0.5;
+      p.si += s[2] * 0.12;
+    }
+    if (this.odd === 'shake' && f > 0.2) {
+      p.hr += sin(t * 61) * 0.55 * f;
+      p.hy += sin(t * 47) * 0.4 * f;
+    }
+    if (this.odd === 'flail' && f > 0) {
+      for (const [a, k] of [
+        [p.L, 0],
+        [p.R, 2.4],
+      ]) {
+        a[0] += (0.5 + 0.4 * sin(t * 15 + k)) * f;
+        a[1] += (0.7 + 0.9 * sin(t * 19 + k)) * f;
+        a[2] += 0.8 * sin(t * 13 + k) * f;
+      }
+      p.be -= 0.35 * f;
+      p.si += 0.3 * sin(t * 17) * f;
+    }
+    if (this.in === 'back') {
+      if (still || this.neck) {
+        p.be = 0.3;
+        p.L = [0.1, -0.95, 0.1];
+        p.R = [0.12, -0.95, 0.06];
+        p.si = 0.05 * sin(t * 1.1);
+      }
+      if (still) {
+        p.hp = 0.7;
+        p.hr = 0.2 + 0.05 * sin(t * 40) * (sin(t * 0.8) > 0.3 ? 1 : 0);
+        p.hy = 0;
+      }
+    }
+    if (this.lie > 0.02) {
+      p.be = -0.1;
+      p.hp = lerp(-0.1, -1.15 + 0.2 * sin(this.tm * 30), smooth(0, 0.3, this.st === 'enter' ? this.tm : 0));
+      p.hy = 0;
+      p.L = [0.72, -0.62, -0.05];
+      p.R = [0.35, 0.2, 0.05];
+      p.tw = p.si = 0;
+    }
+    if (this.flipZ > 0.4) {
+      const e = this.st === 'enter' ? smooth(0, 0.35, this.tm) : 0;
+      p.be = 0.05 + 0.2 * e;
+      p.L = [0.18 + 0.6 * e, 0.92 - 0.5 * e, 0.1 + 0.6 * e];
+      p.R = [0.22 + 0.55 * e, 0.88 - 0.4 * e, 0.05 + 0.65 * e];
+      p.hp = 0.35 - 0.7 * e;
+      p.hr = still ? 0.25 : sin(t * 53) * 0.5;
+      p.si = 0.1 * sin(t * 0.9);
+      p.cl = 0.2;
+    }
+    if (this.in === 'through' && this.st === 'enter') {
+      const e = smooth(0.2, 1.4, this.tm);
+      p.be = 0.35;
+      p.L = [0.3 + 0.2 * sin(t * 5), 0.15 + 0.3 * sin(t * 3.1), 0.95];
+      p.R = [0.3, 0.05 + 0.4 * sin(t * 2.7 + 1), 0.95];
+      p.hy = this.sx * 1.35 * e;
+      p.hr = 0.4 * sin(t * 6.3);
+      p.cl = 0.05 + 0.4 * abs(sin(t * 4));
+    }
+    if (this.in === 'dark' && this.st === 'enter') {
+      const near = this.beat > 2;
+      p.be = near ? 0.35 : 0.05;
+      p.hr = near ? sin(t * 60) * 0.4 : [0, 0.9, -1.2][this.beat] || 0;
+      p.hp = 0.05;
+      p.L = near ? [0.3, 0.1, 0.95] : [0.16, -0.97, 0.05];
+      p.R = near ? [0.35, 0.3, 0.9] : [0.16, -0.97, 0.05];
+      p.cl = near ? 0 : 0.6;
+    }
   }
   /** 四つんばい */
   crawl(dt, act, at, j, dead, D, G) {
@@ -525,7 +886,8 @@ export class Mob extends Actor {
       t = this.t,
       sp = this.sp,
       Z = (k, x, f, z) => sp.to(k, x, f, z, dt),
-      hang = this.st === 'enter' || this.st === 'wait',
+      hang = this.in === 'drop' && (this.st === 'enter' || this.st === 'wait'),
+      bl = this.look.belly ? -1 : 1, // あお向けのまま、手足を裏返して這う
       fall = hang && this.tm > 0.42,
       ld = this.st === 'land' ? 1 - smooth(0.05, 0.55, this.tm) : 0,
       T = new V(),
@@ -584,11 +946,12 @@ export class Mob extends Actor {
     r.reset();
     r.off.set(sin(ph * 2 * PI) * 0.03 * A, hy, -0.15 - squat * 0.16 + ld * -0.05);
     r.turn('pelvis', be, yw, rl);
-    r.turn('spine_01', -0.12 + squat * 0.15, -yw * 0.9, -rl * 0.7);
-    r.turn('spine_03', -0.18 - max(0, -sw) * 0.3 - fly * 0.35 + squat * 0.12, -yw * 0.7, 0);
+    if (bl < 0) r.turn('pelvis', 0, PI, 0);
+    r.turn('spine_01', bl * (-0.12 + squat * 0.15), -yw * 0.9, -rl * 0.7);
+    r.turn('spine_03', bl * (-0.18 - max(0, -sw) * 0.3 - fly * 0.35 + squat * 0.12), -yw * 0.7, 0);
     for (const [s, m, k] of [
-      ['l', 1, 0],
-      ['r', -1, 0.5],
+      ['l', bl, 0],
+      ['r', -bl, 0.5],
     ]) {
       const me = sw && m > 0 === (s2 ? !this.flip : this.flip) ? sw : 0,
         [lz, ly] = step(ph + k, 0.56, 0.74 * 0.56 * A, 0.13 * A),
@@ -653,9 +1016,17 @@ export class Mob extends Actor {
                 4,
                 0.45,
               ) + j(0.6),
-              j(0.9),
-              Z('hr', this.tilt * 2 + (this.mood === 'stop' ? 0.7 * sign(this.tilt) : 0) + sin(t * 1.7) * 0.2, 5, 0.4) +
-                j(1),
+              j(0.9) + this.snap[1] * 0.6 + this.neck,
+              Z(
+                'hr',
+                this.tilt * 2 +
+                  (bl < 0 ? PI * 0.86 : 0) +
+                  (this.mood === 'stop' ? 0.7 * sign(this.tilt) : 0) +
+                  sin(t * 1.7) * 0.2 +
+                  this.snap[2],
+                5,
+                0.4,
+              ) + j(1),
               'YXZ',
             ),
           ),
@@ -754,7 +1125,7 @@ export class Mob extends Actor {
           _e.set(
             Z('hp', 0.1 - max(0, -N) * 0.45 + max(0, N) * 0.3 + lay * 0.9 - hide * 0.5, 4.4, 0.4) + j(0.6),
             j(0.8),
-            Z('hr', lx * -0.6 + this.tilt + max(0, -N) * 0.6 * f, 3, 0.35) + j(0.8),
+            Z('hr', lx * -0.6 + this.tilt + max(0, -N) * 0.6 * f + this.snap[2] * 1.4, 5, 0.35) + j(0.8),
             'YXZ',
           ),
         ),

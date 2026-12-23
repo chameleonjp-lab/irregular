@@ -5,6 +5,10 @@ import { cap } from '../ui/caption.js';
 /** 戦いながらのぼやき。1周目だけ、1つの台詞は1回だけ。ほかの字幕が出ている間は待つ
  *  [名前, 出す条件, 台詞]。上にあるものほど先に出る。ev は、できごとが起きた時刻（5秒たつと流す） */
 export const QUIPS = [
+  ['blackout', q => q.ev('blackout')],
+  ['shade', q => q.ev('figure')],
+  ['steps', q => q.ev('steps')],
+  ['tally', q => q.ev('tally')],
   ['reload', q => q.ev('reload')],
   ['old', q => q.did('world')],
   ['old2', q => q.did('old')],
@@ -18,38 +22,36 @@ export const QUIPS = [
   ['drop', q => q.ev('drop') && q.did('old2')],
   ['save', q => q.ev('save') && q.did('old2')],
 ];
-/** 怪物を倒すたびに言う、ゲームの出来への文句。[名前, 言ってよい条件]。1つの台詞は1回だけ。
- *  条件は、見ていないことを言わないため（n: 倒した数、kind: 倒した怪物の種類） */
+const SOON = ['blackout', 'shade', 'steps', 'tally', 'reload', 'hurt', 'world', 'save']; // できごとの直後に言う台詞。ほかは、間を空ける
+const FAST = ['reload', 'hp', 'hurt']; // 戦っている最中に言ってよい、短い台詞
+/** 怪物を倒すたびに言う台詞。強がりの文句で始まり、奥へ進むほど、おびえていく。[名前, 言ってよい条件]。
+ *  1つの台詞は1回だけ。条件は、見ていないことを言わないため（n: 倒した数、kind: 倒した怪物の種類） */
 export const KILLS = [
-  ['fall'],
+  ['fall', () => st.stage === 'first'],
+  ['near', n => n >= 9],
+  ['hand', n => n >= 8],
+  ['how', n => n >= 7],
   ['child', n => n >= 4 && st.said.old2],
-  ['bgm', n => n >= 3 && snd.vol > 0],
   ['ps1', () => st.said['k.child']],
-  ['drop', (n, kind) => kind === 'drop'],
-  ['rise', (n, kind) => kind === 'rise'],
-  ['same', n => n >= 2],
-  ['vanish'],
-  ['scream', n => n >= 2],
+  ['bgm', n => n >= 3 && snd.vol > 0],
+  ['look', n => n >= 2],
+  ['warm'],
+  ['smell', n => n >= 2],
+  ['test', n => n >= 5],
   ['hall'],
-  ['shadow', (n, kind) => kind === 'run' || kind === 'walk'],
-  ['exp'],
-  ['dumb', (n, kind) => kind === 'run' || kind === 'walk'],
-  ['blood'],
-  ['test'],
-  ['cloth'],
-  ['stars'],
-  ['story'],
-  ['bugs'],
 ];
 let next = null; // 長い台詞の途中で次を倒した時は、言い終わるまで待つ
 export function killLine(m) {
+  if (st.loop > 1 || (st.stage === 'ten' && st.kills >= 10)) return; // 思い出した後は、初回と同じことを言わない
   if (st.out || st.force || !(st.stage === 'first' || st.stage === 'ten')) return;
   const q = KILLS.find(([k, f]) => !st.said['k.' + k] && (!f || f(st.kills, m.kind)));
   if (!q || next) return;
   next = q[0];
   st.said['k.' + next] = 1;
-  if (!(game.capEnd - st.t > 0.7 && quip.kill)) speak();
+  if (!game.capEnd) speak(); // ほかの台詞の途中なら、言い終わるまで待つ
 }
+/** 台詞が出ているか、これから出る */
+export const talking = () => !!game.capEnd || !!next;
 function speak() {
   const s = tx('kill.' + next);
   next = null;
@@ -62,10 +64,16 @@ export function hush() {
   next = null;
   quip.kill = false;
 }
-export const quip = { ten: 0, next: 0, ev: n => st.ev[n] && st.t - st.ev[n] < 5, did: n => st.said[n] };
+export const quip = {
+  ten: 0,
+  next: 0,
+  idle: 0,
+  ev: n => st.t >= st.ev[n] && st.t - st.ev[n] < 5,
+  did: n => st.said[n],
+};
 export function mutter(dt) {
   if (!game.capEnd) quip.kill = false;
-  if (next && !quip.kill) speak();
+  if (next && !game.capEnd) speak();
   if (
     st.loop > 1 ||
     !(st.stage === 'first' || st.stage === 'ten') ||
@@ -79,10 +87,14 @@ export function mutter(dt) {
   if (st.stage === 'ten') quip.ten += dt;
   if (game.capEnd) {
     quip.next = max(quip.next, game.capEnd + 0.6);
+    quip.idle = max(quip.idle, game.capEnd + 3.4);
     return;
   }
   if (st.t < quip.next) return;
-  const q = QUIPS.find(([n, f]) => !st.said[n] && f(quip));
+  const foe = game.mobs.some(m => m.active),
+    q = QUIPS.find(
+      ([n, f]) => !st.said[n] && (!foe || FAST.includes(n)) && (st.t >= quip.idle || SOON.includes(n)) && f(quip),
+    );
   if (!q) return;
   st.said[q[0]] = 1;
   const s = tx('quip.' + q[0]);

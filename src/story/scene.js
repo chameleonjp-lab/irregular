@@ -1,7 +1,9 @@
+import { calmDown } from './dread.js';
 import { hush } from './quips.js';
 import { decals } from '../battle/gun.js';
 import { until } from '../core/flow.js';
 import { letGo } from '../core/input.js';
+import { seen } from '../core/save.js';
 import { $, doc, EYE, MAG, REST, w, snd, fx, st, game } from '../core/state.js';
 import { setU } from '../render/world.js';
 import { capP, cap, hint, capOff } from '../ui/caption.js';
@@ -9,6 +11,9 @@ import { freeMouse, vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
 
 export function reset(s) {
+  calmDown();
+  game.voice = false;
+  st.goAt = 0;
   st.title = false;
   for (const m of game.mobs) if (!m.gone) m.remove();
   game.mobs = [];
@@ -90,15 +95,16 @@ export function reset(s) {
 export let skipF = false;
 export const skippable = v => {
   skipF = false;
-  if (v) doc.dataset.skip = '';
+  if (v && seen()) doc.dataset.skip = '';
   else delete doc.dataset.skip;
 };
 $('#skip').onclick = () => {
-  skipF = true;
+  skipF = seen();
 };
 export async function film(src, sound, len, caps) {
   // 寝室の映像。再生できない端末でも、時間が来れば先へ進む
   screen('video');
+  doc.classList.toggle('first', !seen()); // 初めて見る間は、早送りを出さない
   freeMouse();
   skipF = false;
   vid.muted = true;

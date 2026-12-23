@@ -1,10 +1,10 @@
 // 音: すべて WebAudio で鳴らす。鳴らせない環境でもゲームは止めない
 const NAMES =
-  'shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum wake b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 d1 d1b d1c d2 e1 sys1 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak'.split(
+  'shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum wake b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 d1 d1b d1c d2 e1 sys1 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
     ' ',
   );
 // 曲。くり返す長さ（秒）。tools/music.py の長さと合わせる
-const LOOP = { title: 32, hall: 40, boss: 25.6, boss2: 25.6 };
+const LOOP = { title: 32, hall: 40, hall2: 40, boss: 25.6, boss2: 25.6 };
 export class Audio {
   constructor() {
     this.buf = {};
@@ -114,9 +114,10 @@ export class Audio {
   }
   /** 曲を切り替える。前の曲は f 秒で消える。n が空なら止めるだけ */
   music(n, v = 0.5, f = 1.5) {
-    for (const k in LOOP) if (k !== n && !(n === 'boss' && k === 'boss2') && this.loops[k]) this.unloop(k, f);
+    const over = { boss: 'boss2', hall: 'hall2' }[n]; // 後から重ねる曲
+    for (const k in LOOP) if (k !== n && k !== over && this.loops[k]) this.unloop(k, f);
     if (!n || !this.c) return;
-    if (n === 'boss' && !this.loops.boss2) this.loop('boss2', 0.0001, 0.1, 0.5 + LOOP.boss2); // 同時に始めて、拍をそろえておく
+    if (over && !this.loops[over]) this.loop(over, 0.0001, 0.1, 0.5 + LOOP[over]); // 同時に始めて、拍をそろえておく
     this.loop(n, v, f, 0.5 + LOOP[n]);
   }
   /** もう鳴っている曲の大きさを変える */

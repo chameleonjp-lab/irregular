@@ -1,5 +1,6 @@
 // 描画の土台: 廊下・床の映り込み・人物用の照明・画面全体の仕上げ
 import * as THREE from 'three';
+import { Marks } from './marks.js';
 import { GLTFLoader } from '../../vendor/GLTFLoader.js';
 
 export const L = 8,
@@ -29,6 +30,8 @@ const LAMP = `
     amb+=on/(r2+1.6); }
   irradiance+=uTint*amb*mix(vec3(.80,.86,.78),vec3(1.15,1.2,1.1),wn.y*.5+.5)*1.5;
 }`;
+const ROT = `
+float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); vec2 e=vec2(0.,1.); return mix(mix(mix(h31(i),h31(i+e.yxx),f.x),mix(h31(i+e.xyx),h31(i+e.yyx),f.x),f.y),mix(mix(h31(i+e.xxy),h31(i+e.yxy),f.x),mix(h31(i+e.xyy),h31(i+e.yyy),f.x),f.y),f.z); }`;
 /** 材質に「蛍光灯の光」「消えていく演出」「ゲーム風の粗さ」を足す */
 export function patch(m, o = {}) {
   m.userData.u = {
@@ -41,6 +44,15 @@ export function patch(m, o = {}) {
     uOwn: { value: o.own ?? 0 },
     uAmp: { value: o.amp ?? 0.35 },
   };
+  if (o.gore) {
+    // 皮膚や服の傷み: 裂けて濡れた肉、浮いた血管、染みた血
+    Object.assign(m.userData.u, {
+      uRot: { value: o.rot ?? 0.8 },
+      uSeed: { value: o.gore },
+      uTone: { value: new THREE.Color(o.tone ?? 0xffffff) },
+    });
+    m.defines = { ...m.defines, GORE: 1 };
+  }
   if (o.lamps) {
     m.userData.u.uLamp = o.lamps; // 体に付いた明かり（ボスの弱点）が、自分の体を照らす
     m.defines = { ...m.defines, LAMPS: 1 };
@@ -71,6 +83,10 @@ export function patch(m, o = {}) {
       varying vec3 vWp; varying vec3 vRest; uniform float uGame,uTime,uDis,uFlash,uScan,uOwn; uniform vec3 uEdge,uTint,uRim; uniform float uLit[16]; uniform float uBase; ${HASH}
       #ifdef LAMPS
       uniform vec4 uLamp[4];
+      #endif
+      #ifdef GORE
+      uniform float uRot,uSeed; uniform vec3 uTone; float gW,gN;
+      ${ROT}
       #endif`,
       )
       .replace(
@@ -87,12 +103,34 @@ export function patch(m, o = {}) {
         `
       #if defined(USE_COLOR) || defined(USE_COLOR_ALPHA)
         diffuseColor.rgb*=mix(vec3(.28),vec3(1.),vColor.rgb);
+      #endif
+      #ifdef GORE
+        vec3 gp=vRest+uSeed*3.7; gN=vn(gp*30.); float gb=vn(gp*7.5)*.62+vn(gp*17.)*.38;
+        float gt=.72-.17*uRot; gW=smoothstep(gt,gt+.045,gb+.05*(gN-.5));
+        float gv=1.-abs(2.*vn(gp*vec3(15.,8.,15.))-1.); gv=smoothstep(.90,1.,gv);
+        diffuseColor.rgb*=uTone; diffuseColor.rgb*=1.-.55*smoothstep(gt-.13,gt+.01,gb);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.030,.012,.022),gv*.62*uRot);
+        diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.018,.004,.004),vec3(.105,.015,.011),gN*gN*1.4),gW);
+      #endif`,
+      )
+      .replace(
+        '#include <roughnessmap_fragment>',
+        `#include <roughnessmap_fragment>
+      #ifdef GORE
+        roughnessFactor=mix(roughnessFactor,.17+.25*gN,gW);
       #endif`,
       )
       .replace(
         '#include <normal_fragment_begin>',
         `#include <normal_fragment_begin>
       if(uGame>.01){ float fk=smoothstep(.4,.9,uGame); vec3 fn=normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))); if(dot(fn,normal)<0.) fn=-fn; fn=normalize(floor(mix(normal,fn,.5)*3.2+.5)+normal*.35); normal=normalize(mix(normal,fn,fk)); }`,
+      )
+      .replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+      #ifdef GORE
+        { vec3 px=dFdx(vViewPosition),py=dFdy(vViewPosition),r1=cross(py,normal),r2=cross(normal,px); float dt=dot(px,r1),gh=(gN*.0035-.006)*gW; normal=normalize(abs(dt)*normal+sign(dt)*(dFdx(gh)*r1+dFdy(gh)*r2)); }
+      #endif`,
       )
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${LAMP}`)
       .replace(
@@ -211,6 +249,7 @@ export class World {
       sign: { color: 0xdfe0da, roughness: 0.5 },
       red: { color: 0x9a3830, roughness: 0.4 },
     };
+    this.marks = new Marks(W);
     const src = [];
     g.scene.traverse(o => o.isMesh && src.push(o));
     for (let i = 0; i < 9; i++) {
@@ -243,6 +282,8 @@ export class World {
         grp.add(o);
       }
       grp.userData.mats = mats;
+      grp.userData.marks = this.marks.mesh();
+      grp.add(grp.userData.marks);
       this.scene.add(grp);
       this.mods.push(grp);
     }
@@ -294,18 +335,26 @@ export class World {
       g.children.forEach(o => {
         o.matrixWorld.copy(g.matrixWorld);
       });
+      this.marks.set(g.userData.marks, k);
       g.visible = this.behind || k >= c;
     });
   }
   setLights(fn) {
     // fn(区画番号) -> 明るさ
+    let near = 0;
     this.mods.forEach((g, i) => {
       const v = fn(g.userData.k);
+      if (i > 1 && i < 5) near = Math.max(near, v);
       U.lit.value[i] = v;
       for (const m of g.userData.mats)
         if (m.lightMap) m.lightMapIntensity = v * 11.5;
-        else m.color.setScalar(0.04 + v * 5.2);
+        else m.color.setScalar(0.012 + v * 5.2);
     });
+    // 近くの明かりが全部消えたら、まわりの照り返しと遠くのかすみも消して、本当の暗闇にする
+    const a = 0.03 + 0.97 * Math.min(1, near * 1.7);
+    this.scene.environmentIntensity = 0.8 * a;
+    this.fog.color.setHex(0x070a09).multiplyScalar(a);
+    this.scene.background.copy(this.fog.color);
   }
   post() {
     const o = { type: THREE.HalfFloatType, depthBuffer: false },
@@ -357,11 +406,11 @@ export class World {
         if(blur>.01){ col=vec3(0.); for(int i=0;i<12;i++){ float a=float(i)*2.4, q=sqrt(float(i)+.5)*.0095*blur; col+=texture2D(t,p+vec2(cos(a)/asp,sin(a))*q).rgb; } col/=12.; }
         else col=vec3(texture2D(t,p+dr).r,texture2D(t,p).g,texture2D(t,p-dr).b);
         col+=texture2D(b,p).rgb*(.42+blur*.5);
-        col*=1.75; col=aces(col); col=pow(col,vec3(1./2.2));
-        col=mix(col,col*col*(3.-2.*col),.22); float lum=dot(col,vec3(.3,.59,.11)); col=mix(col,vec3(lum)*vec3(.92,1.02,1.),.10+mono*.8);
-        col*=1.-smoothstep(.10,.62,r2)*.62; col=mix(col,vec3(.42,.01,.01)*(.4+lum),hurt*smoothstep(.05,.42,r2)*.95);
+        col*=1.62; col=aces(col); col=pow(col,vec3(1./2.2));
+        col=mix(col,col*col*(3.-2.*col),.42); float lum=dot(col,vec3(.3,.59,.11)); col=mix(col,vec3(lum)*vec3(.90,1.03,.98),.24*(1.-smoothstep(.02,.2,col.r-max(col.g,col.b)))+mono*.76);
+        col*=1.-smoothstep(.05,.52,r2)*.80; col=mix(col,vec3(.42,.01,.01)*(.4+lum),hurt*smoothstep(.05,.42,r2)*.95);
         if(gl>0.) col+=(h(floor(p*vec2(90.*asp,90.))+floor(time*20.))-.5)*gl*.25*vec3(.4,1.,1.1);
-        col+=(h(gl_FragCoord.xy+fract(time)*911.)-.5)*.045;
+        col+=(h(gl_FragCoord.xy+fract(time)*911.)-.5)*.060;
         if(p.x<0.||p.x>1.||p.y<0.||p.y>1.) col*=off>0.?0.:.25;
         col=mix(col,vec3(1.),white); if(off>0.) col=mix(col,vec3(.62,.68,.72),smoothstep(.05,.5,off))*(1.-smoothstep(.93,1.,off));
         if(lid>0.){ float e=abs(v.y-.5)*2.+.28*(v.x-.5)*(v.x-.5)*4.; float o=1.-lid; col*=1.-smoothstep(o*1.5-.27,o*1.5,e); }

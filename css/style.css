@@ -776,7 +776,7 @@ input[type='checkbox'] {
   min-height: 46px;
   padding: 8px 18px;
 }
-[data-screen='video'] #skip,
+[data-screen='video']:not(.first) #skip,
 [data-skip] #skip {
   display: block;
 }
