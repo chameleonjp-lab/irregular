@@ -30,7 +30,7 @@ export default {
   'me.walk2': 'Berhenti, kubilang berhenti! Ini tubuhku sendiri, kenapa tidak bisa kugerakkan sesukaku...? Sial!',
   'me.dejavu': 'Rasanya pernah lihat... tapi aku tak bisa ingat.',
   'me.dejavu2': 'Rasanya pernah lihat...',
-  'me.game': 'Aku seperti tersesat ke dalam dunia game...',
+  'me.game': 'Misi...? Jadi ini benar-benar game...?',
   'me.coming': '...Hei, ada yang datang... Apa itu...!',
   'me.body': 'Ditembak di badan pun tidak berhenti...!',
   'me.headache': 'Ugh...! Kepalaku...',

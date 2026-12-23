@@ -147,6 +147,7 @@ async function arrive() {
   // 4. すべて消える。どこにいるのか、わからない
   A.near = 0;
   A.lit = -9;
+  fx.fade = 1; // 蛍光灯の管も、火の粉も、銃の光も見えない、本当の真っ暗
   fear = 0.9;
   await wait(0.9);
   cap(tx('me.dread4'), 3.4);
@@ -155,6 +156,7 @@ async function arrive() {
   await wait(2.4);
   // 5. 目の前
   put(1.75);
+  fx.fade = 0;
   B.g.visible = true;
   B.play('rage');
   A.all = 0.75;
@@ -169,10 +171,12 @@ async function arrive() {
   fx.glitch = 0;
   await wait(1.1);
   A.all = 0;
+  fx.fade = 1;
   await wait(0.45);
   // 6. 数歩先に立ち、明かりは弱く残る。戦いが始まるまで、廊下は暗いまま
   put(3.9);
   st.red = 0.12;
+  fx.fade = 0;
   snd.play('buzz', 0.6);
   await anim(1.2, k => (A.all = 0.5 * smooth(0, 1, k)));
   game.lamp = dim;
@@ -195,7 +199,7 @@ function arrived() {
   st.red = 0.12;
   st.dark = st.yaw = 0;
   st.pitch = 0.04;
-  fx.glitch = 0;
+  fx.glitch = fx.fade = 0;
   st.canLook = true;
   snd.lift('hum', 0.0001, 0.3);
 }

@@ -43,7 +43,7 @@ export const coreUI = () => {
         .join('')
     : '';
 };
-// 体力はハート3つ。3体目と7体目で、記録と回復
+// 体力はハート3つ。3・6・9体目で、記録と回復
 export const HEART = (() => {
   const g = ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'],
     d = f => g.map((r, y) => [...r].map((c, x) => (f(c, x, y) ? `M${x} ${y}h1v1h-1z` : '')).join('')).join('');

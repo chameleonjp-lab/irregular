@@ -30,7 +30,7 @@ export default {
   'me.walk2': 'Dừng lại, tôi bảo dừng lại! Cơ thể của chính mình mà sao không cử động theo ý mình được...? Chết tiệt!',
   'me.dejavu': 'Cảm giác quen quen... mà không nhớ ra được.',
   'me.dejavu2': 'Cảm giác quen quen...',
-  'me.game': 'Cứ như mình lạc vào thế giới game vậy...',
+  'me.game': 'Nhiệm vụ...? Đây thật sự là game sao...?',
   'me.coming': '...Này, có gì đó đang tới... Cái gì vậy...!',
   'me.body': 'Bắn vào người mà nó không dừng...!',
   'me.headache': 'Ư...! Đầu mình...',

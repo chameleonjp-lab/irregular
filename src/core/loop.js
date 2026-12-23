@@ -1,3 +1,4 @@
+import { SPEED } from '../config.js';
 import { dragged, worse } from './save.js';
 import { clamp, smooth, lerp, rnd } from '../actors/math.js';
 import { G, deadNoise } from '../battle/damage.js';
@@ -33,8 +34,10 @@ export function lights(k) {
   else if (h < (bad ? 0.27 : 0.2)) v = 0.1; // 切れた明かり
   if (k < 1) v = 0.9;
   else v *= 1 - hunt * (0.25 + 0.4 * ((h * 7.3) % 1)); // 奥へ進むほど暗い
+  if (st.gun && hunt) v *= 1 - 0.88 * smooth(0.5, 2.6, k - c); // 奥は黒くつぶれていて、進むと明かりがつく
   if (game.flick?.k === k) v = min(v, game.flick.v * flutter(st.t * 1.3, k));
   if (game.glow?.k === k) v = game.glow.v;
+  if (game.face && (k === game.face.k || k === c)) v = max(v, game.face.v); // 近い怪物の姿がわかる明るさ
   if (st.dark) v *= 1 - st.dark * smooth(-1, 5, k - c) * 0.96;
   return v * red * out;
 }
@@ -43,7 +46,9 @@ function rules() {
   const story = st.stage === 'first' || st.stage === 'ten',
     walk = st.stage === 'ten' || st.bug, // 10体のミッションの間は、敵がいない時も、台詞の間も撃てる
     foe = st.fight ? !!game.boss : game.mobs.some(m => m.target(st.s));
-  if (story && (talking() || game.mobs.some(m => m.active) || st.black > 0.3)) st.goAt = st.t + 0.45;
+  const drag = dragged(), // 999回目は、台詞の間も足が止まらない。止まるのは、怪物がいる間と、長い停電の間だけ
+    dark = drag ? st.t < (st.ev.blackout ?? -9) + 2.5 : st.black > 0.3;
+  if (story && ((!drag && talking()) || game.mobs.some(m => m.active) || dark)) st.goAt = st.t + 0.45;
   // 1000回目は、いつでも進める（怪物は、すり抜けられない）
   st.canGo = st.canMove && (st.loop === 2 || !(story && st.t < (st.goAt || 0)));
   if (foe) st.foeAt = st.t;
@@ -73,7 +78,7 @@ export function step(dt) {
     !st.spin &&
     (dragged() || keys.has('go') || st.auto || keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp'));
   st.move = lerp(st.move, wantGo ? 1 : 0, min(1, dt * 8));
-  let v = st.move * 1.95 * dt * (dragged() ? st.pace : 1),
+  let v = st.move * SPEED * dt * (dragged() ? st.pace : 1),
     stop = 1e9;
   for (const m of game.mobs)
     if (!m.dead) {
@@ -83,7 +88,7 @@ export function step(dt) {
   if (st.wall) stop = min(stop, st.wall);
   const s0 = st.s;
   st.s = max(st.s, min(st.s + v, stop));
-  const real = clamp((st.s - s0) / (1.95 * dt + 1e-6));
+  const real = clamp((st.s - s0) / (SPEED * dt + 1e-6));
   st.walked = (st.walked || 0) + (st.s - s0);
   if (st.walked > 0.82) {
     st.walked = 0;

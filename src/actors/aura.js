@@ -57,8 +57,9 @@ export class Aura {
   step(dt) {
     const B = this.body,
       heat = clamp(0.35 + (4 - B.left) * 0.14 + B.cast * 0.4 + B.up * 0.6 + B.rush * 0.5 + B.stag * 0.6, 0, 1.6),
-      seen = B.shown;
+      seen = B.shown && B.g.visible; // 体が見えない間は、火の粉も霧も出さない
     this.sparks.forEach((q, i) => {
+      if (!B.g.visible) q.l = 0;
       if ((q.l -= dt) <= 0 && seen && Math.random() < heat * 0.16) {
         const c = B.cores[(Math.random() * 4) | 0];
         q.p.copy(c.hp > 0 ? c.p : B.g.position);

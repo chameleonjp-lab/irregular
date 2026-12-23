@@ -30,7 +30,7 @@ export default {
   'me.walk2': 'Dur, dur dedim! Bu benim bedenim, niye istediğim gibi hareket ettiremiyorum...? Lanet olsun!',
   'me.dejavu': 'Bir yerden tanıdık geliyor... ama hatırlayamıyorum.',
   'me.dejavu2': 'Bir yerden tanıdık geliyor...',
-  'me.game': 'Sanki bir oyun dünyasına düşmüşüm...',
+  'me.game': 'Görev mi...? Bu gerçekten bir oyun mu yani...?',
   'me.coming': '...Bir şey geliyor... O da ne...!',
   'me.body': 'Gövdesine vursam da durmuyor...!',
   'me.headache': 'Ah...! Başım...',

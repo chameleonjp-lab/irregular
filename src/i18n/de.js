@@ -30,7 +30,7 @@ export default {
   'me.walk2': 'Halt, halt, sag ich! Das ist mein eigener Körper, wieso kann ich ihn nicht frei bewegen ...? Verdammt!',
   'me.dejavu': 'Das kommt mir bekannt vor... aber ich kann mich nicht erinnern.',
   'me.dejavu2': 'Das kommt mir bekannt vor...',
-  'me.game': 'Als wäre ich in ein Videospiel geraten...',
+  'me.game': 'Eine Mission...? Das ist wirklich ein Spiel...?',
   'me.coming': '...He, da kommt was... Was ist das für ein Ding...!',
   'me.body': 'Körpertreffer halten es nicht auf...!',
   'me.headache': 'Ngh...! Mein Kopf...',

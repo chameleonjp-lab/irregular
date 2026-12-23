@@ -17,6 +17,8 @@ export const U = {
   refl: { value: null },
   reflM: { value: new THREE.Matrix4() },
   wave: { value: 0 },
+  err: { value: 0 }, // 1000回目から、壁や床の表示が壊れる強さ
+  errT: { value: 0 },
 };
 const HASH = `float h31(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}`;
 
@@ -45,6 +47,7 @@ export function patch(m, o = {}) {
     uRim: { value: new THREE.Color(o.rim ?? 0x000000) },
     uOwn: { value: o.own ?? 0 },
     uAmp: { value: o.amp ?? 0.35 },
+    uErr: { value: 0 },
   };
   if (o.gore) {
     // 皮膚や服の傷み: 裂けて濡れた肉、浮いた血管、染みた血
@@ -66,7 +69,7 @@ export function patch(m, o = {}) {
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec3 vWp; varying vec3 vRest; uniform float uGame,uTime,uDis,uAmp; ${HASH}`,
+      varying vec3 vWp; varying vec3 vRest; uniform float uGame,uTime,uDis,uAmp,uErr; ${HASH}`,
       )
       .replace(
         '#include <begin_vertex>',
@@ -76,6 +79,7 @@ export function patch(m, o = {}) {
       .replace(
         '#include <project_vertex>',
         `if(uDis>.02){ float k=h31(floor(vRest*34.)+floor(uTime*9.)); if(k>1.-uDis*.22) transformed+=(vec3(h31(vRest*3.),h31(vRest*5.+1.),h31(vRest*7.+2.))-.5)*uDis*uAmp; }
+      if(uErr>0.){ float bn=floor(vRest.y*9.+vRest.z*2.),tk=floor(uTime*7.); if(h31(vec3(bn,tk,3.))>1.-.17*uErr) transformed.x+=(h31(vec3(bn,tk,5.))-.5)*.5*uErr; }
       #include <project_vertex>
       vWp=(modelMatrix*vec4(transformed,1.)).xyz;`,
       );
@@ -83,7 +87,7 @@ export function patch(m, o = {}) {
       .replace(
         '#include <common>',
         `#include <common>
-      varying vec3 vWp; varying vec3 vRest; uniform float uGame,uTime,uDis,uFlash,uScan,uOwn; uniform vec3 uEdge,uTint,uRim; uniform float uLit[16]; uniform float uBase; ${HASH}
+      varying vec3 vWp; varying vec3 vRest; uniform float uGame,uTime,uDis,uFlash,uScan,uOwn,uErr; uniform vec3 uEdge,uTint,uRim; uniform float uLit[16]; uniform float uBase; ${HASH}
       #ifdef LAMPS
       uniform vec4 uLamp[4];
       #endif
@@ -145,6 +149,8 @@ export function patch(m, o = {}) {
       if(uDis>0.){ float d=hv-uDis; if(d<0.) discard; outgoingLight+=uEdge*smoothstep(.07,0.,d)*2.2; }
       if(uGame>0.){ float sc=smoothstep(.022,0.,abs(vRest.y-uScan)); vec3 gg=abs(fract(vRest*46.)-.5); float ln=smoothstep(.44,.5,max(gg.x,max(gg.y,gg.z))); outgoingLight+=uEdge*(sc*1.6+ln*smoothstep(.10,0.,abs(vRest.y-uScan))*.9); }
       outgoingLight+=uRim*pow(1.-saturate(dot(normal,normalize(vViewPosition))),3.)*(.55+.45*normal.y);
+      if(uErr>0.){ vec3 eb=floor(vRest*vec3(9.,15.,9.)); float et=floor(uTime*5.+h31(eb)*4.),eh=h31(eb+et*.31);
+        if(eh>1.-.13*uErr){ float gl=step(.55,h31(floor(vRest*120.)+et)); outgoingLight=h31(eb+7.)<.55?vec3(.002):mix(outgoingLight*.2,uEdge*.75,gl); } }
       #ifdef LAMPS
       vec3 wN=inverseTransformDirection(normal,viewMatrix);
       for(int i=0;i<4;i++){ vec3 l=uLamp[i].xyz-vWp; float r2=dot(l,l); outgoingLight+=(diffuseColor.rgb*.5+.012)*vec3(1.,.27,.07)*uLamp[i].w*clamp(dot(wN,l)/sqrt(r2)*.75+.25,0.,1.)*min(.035/(r2*r2+.004),4.); }
@@ -273,6 +279,7 @@ export class World {
           });
           if (d.ns) q.normalScale.set(d.ns, d.ns);
           if (n === 'floor') this.floorMat(q);
+          this.errMat(q);
         }
         q.name = n;
         mats.push(q);
@@ -299,6 +306,43 @@ export class World {
     this.scene.environmentIntensity = 0.8;
     this.scene.fog = this.fog;
     p.dispose();
+  }
+  /** 壁・床・天井の表示の壊れ: 四角く抜け落ちた穴、引きのばされた模様、文字のかけら */
+  errMat(m) {
+    const base = m.onBeforeCompile,
+      key = m.name === 'floor' || m.customProgramCacheKey() === 'floor' ? 'floor-e' : 'hall-e';
+    m.onBeforeCompile = (s, r) => {
+      if (key === 'floor-e') base.call(m, s, r);
+      s.uniforms.uErr = U.err;
+      s.uniforms.uErrT = U.errT;
+      s.vertexShader = s.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vWe;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWe=(modelMatrix*vec4(position,1.)).xyz;');
+      s.fragmentShader = s.fragmentShader
+        .replace(
+          '#include <common>',
+          `#include <common>\nvarying vec3 vWe; uniform float uErr,uErrT; float eA=0.,eG=0.; ${HASH}`,
+        )
+        .replace(
+          '#include <map_fragment>',
+          `#include <map_fragment>
+        if(uErr>0.){ vec2 sp=vec2(-vWe.z,(vWe.y<.03||vWe.y>${(H - 0.06).toFixed(2)})?vWe.x+9.:vWe.y);
+          float cl=h31(vec3(floor(sp*vec2(.42,.8)),floor(uErrT*.45)));
+          vec2 b=floor(sp*vec2(2.4,6.)); float tk=floor(uErrT*2.2+h31(vec3(b,1.))*5.), q=h31(vec3(b,tk));
+          float on=step(1.-.62*uErr,cl)*step(1.-.5*uErr,q);
+          if(on>0.){ float kd=h31(vec3(b,9.)); float g=step(.56,h31(vec3(floor(sp*vec2(34.,30.)),tk)))*step(.3,fract(sp.y*7.5));
+            if(kd<.42) eA=1.; else if(kd<.72){ eA=.75; eG=g; }
+            #ifdef USE_MAP
+            else diffuseColor.rgb=texture2D(map,vec2(vMapUv.x,floor(vMapUv.y*5.)/5.)).rgb*vec3(1.5,.45,.4);
+            #endif
+          } }`,
+        )
+        .replace(
+          '#include <opaque_fragment>',
+          'outgoingLight=mix(outgoingLight,vec3(0.),eA)+vec3(.62,.035,.03)*eG;\n#include <opaque_fragment>',
+        );
+    };
+    m.customProgramCacheKey = () => key;
   }
   floorMat(m) {
     m.onBeforeCompile = s => {
