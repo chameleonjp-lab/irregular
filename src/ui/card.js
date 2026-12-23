@@ -1,7 +1,7 @@
 // 成績の画像を作る。落ちた機械の画面のように見せる（1200×630）
 import { tx, wide } from '../i18n/text.js';
 import { mangle } from './glitch.js';
-import { PAGE } from '../config.js';
+import { asset, PAGE } from '../config.js';
 
 export const W = 1200,
   H = 630;
@@ -79,7 +79,7 @@ async function base(text, tone, alpha) {
   cv.height = H;
   const c = cv.getContext('2d'),
     [bg] = await Promise.all([
-      picture('assets/images/card-bg.jpg'),
+      picture(asset('assets/images/card-bg.jpg')),
       Promise.race([
         document.fonts?.load(`40px ${family('--dot')}`, text).catch(() => {}),
         new Promise(ok => setTimeout(ok, 4000)),

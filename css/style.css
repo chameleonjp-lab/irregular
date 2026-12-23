@@ -635,6 +635,78 @@ input[type='checkbox'] {
   color: #7fa6ac !important;
   background: #06161999 !important;
 }
+/* 1000回目からの「進む」。壊れかけたエラーの窓のように見せる */
+#go.err:not(.held, .lock, .off) {
+  color: #ffd9d4 !important;
+  background: repeating-linear-gradient(0deg, #ff2f3f4d 0 2px, #0000 2px 6px), #3a0a10e6 !important;
+}
+#go.err {
+  clip-path: polygon(
+    50% 0,
+    100% 25%,
+    100% 38%,
+    91% 38%,
+    91% 47%,
+    100% 47%,
+    100% 75%,
+    50% 100%,
+    0 75%,
+    0 64%,
+    8% 64%,
+    8% 55%,
+    0 55%,
+    0 25%
+  );
+  animation: goerr 2.7s steps(1) infinite;
+}
+#go.err span {
+  position: relative;
+  isolation: isolate;
+  text-shadow: 0 0 3px #1a0004;
+}
+#go.err span::before,
+#go.err span::after {
+  content: attr(data-t);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: #ff2f3f;
+  text-shadow: none;
+  transform: translate(-0.13em, -0.05em);
+}
+#go.err span::after {
+  color: #35e4ff;
+  transform: translate(0.13em, 0.05em);
+}
+#go.err.bad svg {
+  transform: translateX(5px) skewX(-18deg);
+}
+@keyframes goerr {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  31% {
+    translate: -3px 1px;
+    clip-path: polygon(44% 0, 94% 25%, 94% 30%, 100% 30%, 100% 75%, 56% 100%, 6% 75%, 6% 44%, 0 44%, 0 25%);
+  }
+  35% {
+    translate: 4px 0;
+  }
+  38% {
+    translate: 0 0;
+  }
+  74% {
+    translate: 2px -2px;
+    clip-path: polygon(50% 0, 100% 25%, 100% 60%, 88% 60%, 88% 75%, 50% 100%, 0 75%, 0 34%, 12% 34%, 12% 25%);
+  }
+  78% {
+    translate: 0 0;
+  }
+}
+.calm #go.err {
+  animation: none;
+}
 .round.held:not(.off),
 .round.lock:not(.off) {
   background: var(--sys) !important;
@@ -750,7 +822,7 @@ input[type='checkbox'] {
 #cap.waist p {
   top: var(--waist, 56%);
 }
-/* 2匹目からは、主人公の言葉をいちばん下に出す。照準と敵に重ねない */
+/* 1000回目からは、主人公の言葉をいちばん下に出す。照準と敵に重ねない */
 #cap.low p {
   top: auto;
   bottom: max(12px, env(safe-area-inset-bottom));
@@ -842,6 +914,26 @@ input[type='checkbox'] {
 }
 [data-screen='video']:not(.first) #skip,
 [data-skip] #skip {
+  display: block;
+}
+/* 音が止まった時の知らせ */
+#mute {
+  position: absolute;
+  z-index: 6;
+  top: calc(max(14px, env(safe-area-inset-top)) + 56px);
+  right: max(14px, env(safe-area-inset-right));
+  max-width: min(17em, 52vw);
+  padding: 8px 12px;
+  font-family: var(--dot);
+  font-size: 14px;
+  line-height: 1.45;
+  color: #ffd9d4;
+  background: #2a0a10e6;
+  border-left: 3px solid #ff3b45;
+  pointer-events: none;
+  display: none;
+}
+#mute.on {
   display: block;
 }
 #menu {

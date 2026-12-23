@@ -44,6 +44,7 @@
 <div id="cap" role="status" aria-live="polite"><p></p></div>
 <div id="sink" aria-hidden="true"></div>
 <div id="crash" role="alert"><pre aria-hidden="true"></pre><p class="gl"></p><p class="gl"></p><p class="gl"></p></div>
+<div id="mute" role="status" data-tx="ui.lost">音が止まっています。画面に触れると戻ります。</div>
 <button id="skip" class="pill" type="button"><span data-tx="ui.skip">早送り</span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 1l9 6-9 6zM11 1l9 6-9 6z"/></svg></button>
 <button id="menu" type="button" aria-label="一時停止" data-al="ui.menu"><i></i><i></i></button>
 
@@ -81,7 +82,7 @@
   <label for="vol"><span data-tx="ui.volume">音の大きさ</span><input id="vol" type="range" min="0" max="100" value="80"></label>
   <label for="sens"><span data-tx="ui.speed">視点の速さ</span><input id="sens" type="range" min="40" max="200" value="100"></label>
   <label for="calm" class="row"><input id="calm" type="checkbox"><span data-tx="ui.calm">ゆれと点滅を弱くする</span></label>
-  <div class="btns"><button id="back" class="main" type="button"><span data-tx="ui.back">時間を動かす</span><small data-tx="ui.back2">つづける</small></button><button id="toTitle2" type="button"><span data-tx="ui.close">まぶたを閉じる</span><small data-tx="ui.close2">タイトルへ</small></button></div>
+  <div class="btns"><button id="back" class="main" type="button"><span data-tx="ui.back">時間を動かす</span><small data-tx="ui.back2">つづける</small></button><button id="fix" type="button"><span data-tx="ui.sound">音を直す</span><small data-tx="ui.sound2">音が出ない時</small></button><button id="toTitle2" type="button"><span data-tx="ui.close">まぶたを閉じる</span><small data-tx="ui.close2">タイトルへ</small></button></div>
 </section>
 <script type="module" src="src/main.js"></script>
 </body>

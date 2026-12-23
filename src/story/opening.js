@@ -1,3 +1,4 @@
+import { asset } from '../config.js';
 import { smooth, lerp } from '../actors/math.js';
 import { until, wait, anim } from '../core/flow.js';
 import { gameNo, seen } from '../core/save.js';
@@ -14,7 +15,7 @@ import { vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
 
 export const tall = () => (innerWidth < innerHeight ? '_tall.mp4' : '.mp4'),
-  wakeSrc = () => 'assets/video/wake' + tall();
+  wakeSrc = () => asset('assets/video/wake' + tall());
 export const sysSay = async () => {
   const h = snd.play('sys1', 1, { key: 1 });
   await wait(0.7);
@@ -101,7 +102,7 @@ export async function opening(escaped = 0) {
   Object.assign(st, { loop: 1, cp: 0, met: 0, lost: 0, mem: 0, said: {} });
   await film(wakeSrc(), 'wake', 19.4, [
     // 時刻は tools/flow_wake.py の延ばし方に合わせてある。6.1〜10.3秒は、手をかざした所で映像が止まっている
-    [0.22, tx('wake.breath'), 2.9, 'breath'],
+    [2.08, tx('wake.breath'), 2.1, 'breath'], // 目が開いて部屋が見えてから、手が映るまで（4.2秒）
     [5.3, tx('wake.dream'), 4.6],
     [11.8, tx('wake.what'), 2.6],
     [15.5, tx('wake.hand'), 3.5, 'err'],

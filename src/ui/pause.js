@@ -1,6 +1,6 @@
 import { letGo } from '../core/input.js';
 import { $, KEY, snd, st, game } from '../core/state.js';
-import { screen } from './screen.js';
+import { on, screen } from './screen.js';
 
 export let locked = false;
 export const freeMouse = () => {
@@ -48,6 +48,17 @@ $('#back').onclick = () => {
   snd.unlock();
   unpause();
 };
+// 音が出ない時の、手での直し方。音の出口を作り直し、少しだけ鳴らして確かめてもらう
+let test = 0;
+$('#fix').onclick = () => {
+  snd.held = false;
+  snd.rebuild();
+  snd.play('hearton', 1, { key: 1 });
+  clearTimeout(test);
+  test = setTimeout(() => st.scr === 'pause' && snd.pause(true), 1600);
+};
+snd.onlost = v => on('#mute', v);
+snd.watch();
 $('#vol').oninput = e => {
   snd.setVol(e.target.value / 100);
   keep();
