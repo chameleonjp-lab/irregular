@@ -6,6 +6,8 @@ export const FIRST = 999; // 最初に遊ぶ回が、何回目のゲームか
 export const SPEED = 1.95; // 歩く速さ（1秒に進むメートル）
 export const SAVES = [3, 6, 9]; // 記録と回復をする、倒した数
 export const HASHTAG = '#イレギュラー';
+export const postText = (...lines) => [...lines, PAGE, HASHTAG].join('\n');
+export const xLink = text => 'https://x.com/intent/tweet?' + new URLSearchParams({ text });
 
 /** 素材の場所。このファイルから見た位置で決めるので、作品のフォルダごと別の名前の場所に置いても動く */
 export const asset = p => new URL('../' + p, import.meta.url).href.split('?')[0] + (VER[p] ? '?v=' + VER[p] : '');

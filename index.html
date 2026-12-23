@@ -21,7 +21,7 @@
 <script>
 /* 読み込みの%と題名の曲。ほかの何も待たずに始める。残りのプログラム（#rest）は、曲が届いた後に src/boot.js が読む。all（合計のバイト数）は tools/stamp.py が書き込む */
 window.loading = {
-  all: 15783321, got: 0, top: 0,
+  all: 15782796, got: 0, top: 0,
   bgm: fetch('assets/sounds/title.mp3?v=fb63cd37', { priority: 'high' }).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b && loading.add(b.byteLength), b)).catch(() => null),
   add(n) { this.got += n; this.show(); },
   show(v) {
@@ -42,16 +42,16 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=4b5125a6">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=910b6bfe","./src/actors/arms.js":"./src/actors/arms.js?v=7c5654f6","./src/actors/aura.js":"./src/actors/aura.js?v=f8484a0e","./src/actors/bits.js":"./src/actors/bits.js?v=dee3ab24","./src/actors/boss.js":"./src/actors/boss.js?v=652b986a","./src/actors/gore.js":"./src/actors/gore.js?v=0fa402e1","./src/actors/math.js":"./src/actors/math.js?v=9467ed81","./src/actors/mob.js":"./src/actors/mob.js?v=ce3e798c","./src/actors/motion.js":"./src/actors/motion.js?v=681cbd65","./src/actors/rig.js":"./src/actors/rig.js?v=3d3453df","./src/battle/damage.js":"./src/battle/damage.js?v=9474127c","./src/battle/gun.js":"./src/battle/gun.js?v=8d8b525c","./src/battle/orbs.js":"./src/battle/orbs.js?v=f0911dd3","./src/battle/turning.js":"./src/battle/turning.js?v=0f81d496","./src/boot.js":"./src/boot.js?v=0eb7167a","./src/config.js":"./src/config.js?v=5266c1ae","./src/core/audio.js":"./src/core/audio.js?v=ece29046","./src/core/flow.js":"./src/core/flow.js?v=114a4c03","./src/core/input.js":"./src/core/input.js?v=6370bbf8","./src/core/loop.js":"./src/core/loop.js?v=baa01037","./src/core/net.js":"./src/core/net.js?v=7392e539","./src/core/record.js":"./src/core/record.js?v=547153c9","./src/core/save.js":"./src/core/save.js?v=f6060156","./src/core/sound.js":"./src/core/sound.js?v=58ccbcb4","./src/core/state.js":"./src/core/state.js?v=8ac2c755","./src/i18n/de.js":"./src/i18n/de.js?v=802e2d46","./src/i18n/en.js":"./src/i18n/en.js?v=ca35ef08","./src/i18n/es.js":"./src/i18n/es.js?v=d4a851cc","./src/i18n/fr.js":"./src/i18n/fr.js?v=4839a008","./src/i18n/id.js":"./src/i18n/id.js?v=c77ae758","./src/i18n/it.js":"./src/i18n/it.js?v=b50d949a","./src/i18n/ja.js":"./src/i18n/ja.js?v=ba72b11d","./src/i18n/ko.js":"./src/i18n/ko.js?v=18093d1d","./src/i18n/phrase.js":"./src/i18n/phrase.js?v=25abdca0","./src/i18n/pt-BR.js":"./src/i18n/pt-BR.js?v=ace1832a","./src/i18n/ru.js":"./src/i18n/ru.js?v=7b9bb1e0","./src/i18n/text.js":"./src/i18n/text.js?v=0303bc1c","./src/i18n/th.js":"./src/i18n/th.js?v=e04194dd","./src/i18n/tr.js":"./src/i18n/tr.js?v=9e77f2b2","./src/i18n/vi.js":"./src/i18n/vi.js?v=d27a1a61","./src/i18n/zh-Hans.js":"./src/i18n/zh-Hans.js?v=036dea5d","./src/i18n/zh-Hant.js":"./src/i18n/zh-Hant.js?v=a558c2c0","./src/main.js":"./src/main.js?v=b42ad366","./src/render/blood.js":"./src/render/blood.js?v=be91f739","./src/render/marks.js":"./src/render/marks.js?v=50bcfad9","./src/render/world.js":"./src/render/world.js?v=cc87ab9d","./src/story/boss.js":"./src/story/boss.js?v=6e6da2ec","./src/story/dread.js":"./src/story/dread.js?v=7036024b","./src/story/ending.js":"./src/story/ending.js?v=aa6babeb","./src/story/memory.js":"./src/story/memory.js?v=cf27d5de","./src/story/opening.js":"./src/story/opening.js?v=c91ea989","./src/story/quips.js":"./src/story/quips.js?v=e91f36f6","./src/story/scene.js":"./src/story/scene.js?v=a1f73e56","./src/story/start.js":"./src/story/start.js?v=af4037ac","./src/story/ten.js":"./src/story/ten.js?v=3a9dee10","./src/story/wake.js":"./src/story/wake.js?v=32acab78","./src/story/window.js":"./src/story/window.js?v=e7324257","./src/ui/caption.js":"./src/ui/caption.js?v=59693ccd","./src/ui/card.js":"./src/ui/card.js?v=0c929ddf","./src/ui/crash.js":"./src/ui/crash.js?v=f9aa4036","./src/ui/glitch.js":"./src/ui/glitch.js?v=5bf5afa5","./src/ui/hud.js":"./src/ui/hud.js?v=e87a767b","./src/ui/pause.js":"./src/ui/pause.js?v=06a38711","./src/ui/screen.js":"./src/ui/screen.js?v=2b142952","./src/ui/share.js":"./src/ui/share.js?v=e0a7d5a6","./src/ui/touch.js":"./src/ui/touch.js?v=0a80ba51","./src/versions.js":"./src/versions.js?v=2cd6ced9","./vendor/GLTFLoader.js":"./vendor/GLTFLoader.js?v=cf29e170","./vendor/budoux/html_spec.js":"./vendor/budoux/html_spec.js?v=d2a591de","./vendor/budoux/ja.js":"./vendor/budoux/ja.js?v=24240c4c","./vendor/budoux/parser.js":"./vendor/budoux/parser.js?v=b537161e","./vendor/budoux/th.js":"./vendor/budoux/th.js?v=0fc378d2","./vendor/budoux/zh-hans.js":"./vendor/budoux/zh-hans.js?v=925f6621","./vendor/budoux/zh-hant.js":"./vendor/budoux/zh-hant.js?v=c8041195","./vendor/three.core.js":"./vendor/three.core.js?v=f84ae785","./vendor/three.module.js":"./vendor/three.module.js?v=910b6bfe","./vendor/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js?v=fd5a27dc","./vendor/utils/SkeletonUtils.js":"./vendor/utils/SkeletonUtils.js?v=b1632a70"}}</script>
+<link rel="stylesheet" href="css/style.css?v=ed2d40c0">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=910b6bfe","./src/actors/arms.js":"./src/actors/arms.js?v=7c5654f6","./src/actors/aura.js":"./src/actors/aura.js?v=f8484a0e","./src/actors/bits.js":"./src/actors/bits.js?v=dee3ab24","./src/actors/boss.js":"./src/actors/boss.js?v=652b986a","./src/actors/gore.js":"./src/actors/gore.js?v=0fa402e1","./src/actors/math.js":"./src/actors/math.js?v=9467ed81","./src/actors/mob.js":"./src/actors/mob.js?v=ce3e798c","./src/actors/motion.js":"./src/actors/motion.js?v=681cbd65","./src/actors/rig.js":"./src/actors/rig.js?v=3d3453df","./src/battle/damage.js":"./src/battle/damage.js?v=9474127c","./src/battle/gun.js":"./src/battle/gun.js?v=8d8b525c","./src/battle/orbs.js":"./src/battle/orbs.js?v=f0911dd3","./src/battle/turning.js":"./src/battle/turning.js?v=0f81d496","./src/boot.js":"./src/boot.js?v=0eb7167a","./src/config.js":"./src/config.js?v=138be1ac","./src/core/audio.js":"./src/core/audio.js?v=ece29046","./src/core/flow.js":"./src/core/flow.js?v=114a4c03","./src/core/input.js":"./src/core/input.js?v=6370bbf8","./src/core/loop.js":"./src/core/loop.js?v=baa01037","./src/core/net.js":"./src/core/net.js?v=7392e539","./src/core/record.js":"./src/core/record.js?v=547153c9","./src/core/save.js":"./src/core/save.js?v=f6060156","./src/core/sound.js":"./src/core/sound.js?v=58ccbcb4","./src/core/state.js":"./src/core/state.js?v=8ac2c755","./src/i18n/de.js":"./src/i18n/de.js?v=2adaa3f7","./src/i18n/en.js":"./src/i18n/en.js?v=1b06a92f","./src/i18n/es.js":"./src/i18n/es.js?v=91c2a487","./src/i18n/fr.js":"./src/i18n/fr.js?v=e5f44f34","./src/i18n/id.js":"./src/i18n/id.js?v=0826894c","./src/i18n/it.js":"./src/i18n/it.js?v=b36410d8","./src/i18n/ja.js":"./src/i18n/ja.js?v=65b58188","./src/i18n/ko.js":"./src/i18n/ko.js?v=6230a2b4","./src/i18n/phrase.js":"./src/i18n/phrase.js?v=25abdca0","./src/i18n/pt-BR.js":"./src/i18n/pt-BR.js?v=d9edcc6d","./src/i18n/ru.js":"./src/i18n/ru.js?v=e010c10a","./src/i18n/text.js":"./src/i18n/text.js?v=3ef1e3ed","./src/i18n/th.js":"./src/i18n/th.js?v=06cd4afd","./src/i18n/tr.js":"./src/i18n/tr.js?v=d872e899","./src/i18n/vi.js":"./src/i18n/vi.js?v=7d0ccc26","./src/i18n/zh-Hans.js":"./src/i18n/zh-Hans.js?v=fb31c219","./src/i18n/zh-Hant.js":"./src/i18n/zh-Hant.js?v=f8a8cd21","./src/main.js":"./src/main.js?v=b42ad366","./src/render/blood.js":"./src/render/blood.js?v=be91f739","./src/render/marks.js":"./src/render/marks.js?v=50bcfad9","./src/render/world.js":"./src/render/world.js?v=cc87ab9d","./src/story/boss.js":"./src/story/boss.js?v=6e6da2ec","./src/story/dread.js":"./src/story/dread.js?v=7036024b","./src/story/ending.js":"./src/story/ending.js?v=aa6babeb","./src/story/memory.js":"./src/story/memory.js?v=cf27d5de","./src/story/opening.js":"./src/story/opening.js?v=c91ea989","./src/story/quips.js":"./src/story/quips.js?v=e91f36f6","./src/story/scene.js":"./src/story/scene.js?v=a1f73e56","./src/story/start.js":"./src/story/start.js?v=af4037ac","./src/story/ten.js":"./src/story/ten.js?v=3a9dee10","./src/story/wake.js":"./src/story/wake.js?v=32acab78","./src/story/window.js":"./src/story/window.js?v=e7324257","./src/ui/caption.js":"./src/ui/caption.js?v=59693ccd","./src/ui/card.js":"./src/ui/card.js?v=0c929ddf","./src/ui/crash.js":"./src/ui/crash.js?v=f9aa4036","./src/ui/glitch.js":"./src/ui/glitch.js?v=5bf5afa5","./src/ui/hud.js":"./src/ui/hud.js?v=e87a767b","./src/ui/pause.js":"./src/ui/pause.js?v=06a38711","./src/ui/screen.js":"./src/ui/screen.js?v=2b142952","./src/ui/share.js":"./src/ui/share.js?v=09473cf3","./src/ui/touch.js":"./src/ui/touch.js?v=0a80ba51","./src/versions.js":"./src/versions.js?v=2cd6ced9","./vendor/GLTFLoader.js":"./vendor/GLTFLoader.js?v=cf29e170","./vendor/budoux/html_spec.js":"./vendor/budoux/html_spec.js?v=d2a591de","./vendor/budoux/ja.js":"./vendor/budoux/ja.js?v=24240c4c","./vendor/budoux/parser.js":"./vendor/budoux/parser.js?v=b537161e","./vendor/budoux/th.js":"./vendor/budoux/th.js?v=0fc378d2","./vendor/budoux/zh-hans.js":"./vendor/budoux/zh-hans.js?v=925f6621","./vendor/budoux/zh-hant.js":"./vendor/budoux/zh-hant.js?v=c8041195","./vendor/three.core.js":"./vendor/three.core.js?v=f84ae785","./vendor/three.module.js":"./vendor/three.module.js?v=910b6bfe","./vendor/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js?v=fd5a27dc","./vendor/utils/SkeletonUtils.js":"./vendor/utils/SkeletonUtils.js?v=b1632a70"}}</script>
 <link rel="modulepreload" href="src/boot.js?v=0eb7167a">
 <link rel="modulepreload" href="src/core/sound.js?v=58ccbcb4">
 <link rel="modulepreload" href="src/core/audio.js?v=ece29046">
 <link rel="modulepreload" href="src/core/net.js?v=7392e539">
-<link rel="modulepreload" href="src/config.js?v=5266c1ae">
+<link rel="modulepreload" href="src/config.js?v=138be1ac">
 <link rel="modulepreload" href="src/versions.js?v=2cd6ced9">
-<link rel="modulepreload" href="src/i18n/text.js?v=0303bc1c" fetchpriority="low">
-<link rel="modulepreload" href="src/i18n/ja.js?v=ba72b11d" fetchpriority="low">
+<link rel="modulepreload" href="src/i18n/text.js?v=3ef1e3ed" fetchpriority="low">
+<link rel="modulepreload" href="src/i18n/ja.js?v=65b58188" fetchpriority="low">
 <link rel="modulepreload" href="src/i18n/phrase.js?v=25abdca0" fetchpriority="low">
 <link rel="modulepreload" href="vendor/budoux/parser.js?v=b537161e" fetchpriority="low">
 </head>
@@ -85,29 +85,46 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
   <h1 class="gl" data-tx="ui.title" data-t="イレギュラー">イレギュラー</h1>
   <p id="load" role="status"><em><b data-tx="ui.loading">読み込み中</b> <span>0</span>%<i></i></em><small id="tap" data-tx="ui.tap">画面に触れると、曲が流れます</small></p>
   <div class="btns"><button id="start" class="main" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span data-tx="ui.start">開始</span></button><button id="resume" type="button" hidden disabled><span data-tx="ui.resume">夢のつづきへ</span><small></small></button></div>
+  <div class="title-links">
+    <a id="moreGames" href="https://chameleonjp.com/chameleonjp_lab/" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      <span data-tx="ui.moreGames">その他のゲーム</span>
+    </a>
+    <a id="shareTitle" data-post="ui.title" href="https://x.com/intent/tweet?url=https%3A%2F%2Fchameleonjp.com%2Firregular%2F" target="_blank" rel="noopener noreferrer">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 12H3v9h18v-9h-2"/></svg>
+      <span data-tx="ui.shareX">Xにシェア</span>
+    </a>
+  </div>
   <p class="note" data-tx="ui.warning">音が出ます。怖い表現、画面のゆれ、点滅があります。</p>
   <p class="note credit" data-tx="ui.credit">ボスの声と案内音声：HTS Voice "Mei"（© 2009-2013 名古屋工業大学、<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>）を加工。人体と服：MakeHuman（CC0）。描画：three.js（MIT）。</p>
 </section>
-<section id="over" class="screen sys"><h2 class="gl" data-tx="ui.over" data-t="GAME OVER">GAME OVER</h2><div class="btns"><button id="cont" class="main" type="button" data-tx="ui.restart">始めからコンティニュー</button><button id="toTitle4" type="button"><span data-tx="ui.home">ホームに戻る</span></button></div></section>
+<section id="over" class="screen sys">
+  <h2 class="gl" data-tx="ui.over" data-t="GAME OVER">GAME OVER</h2>
+  <div class="btns">
+    <button id="cont" class="main" type="button" data-tx="ui.restart">始めからコンティニュー</button>
+    <a id="shareOver" data-post="ui.over" target="_blank" rel="noopener noreferrer"><span data-tx="ui.shareX">Xにシェア</span></a>
+    <button id="toTitle4" type="button"><span data-tx="ui.home">ホームに戻る</span></button>
+  </div>
+</section>
 <section id="end" class="screen sys">
   <h2 class="gl" data-tx="end.title" data-t="俺は人間か？　データか？">俺は人間か？　データか？</h2>
   <img id="card" width="1200" height="630" alt="">
   <div class="btns">
-    <a id="shareX" class="main" rel="noopener" href="https://x.com/"><span data-tx="end.share">Xに書き残す</span></a>
+    <a id="shareX" class="main" target="_blank" rel="noopener noreferrer"><span data-tx="ui.shareX">Xにシェア</span></a>
     <button id="again" type="button"><span data-tx="end.again">もう一度、目を開ける</span></button>
     <button id="toTitle3" type="button"><span data-tx="ui.close">まぶたを閉じる</span><small data-tx="ui.close2">タイトルへ</small></button>
   </div>
-  <p class="note"><span id="shareNote" role="status"></span> <a id="saveCard" download="irregular.png" data-tx="end.save">画像を保存</a></p>
+  <p class="note"><span id="shareNote" role="status"></span> <button id="sendCard" type="button" hidden data-tx="end.shareImage">画像を共有</button> <a id="saveCard" download="irregular.png" data-tx="end.save">画像を保存</a></p>
 </section>
 <section id="dead" class="screen sys">
   <h2 class="gl cut" data-tx="ui.dead" data-t="存在が途切れた">存在が途切れた</h2>
   <img id="deadCard" width="1200" height="630" alt="">
   <div class="btns">
     <button id="retry" class="main" type="button"><span data-tx="ui.continue">コンティニュー</span><small></small></button>
-    <a id="shareDead" rel="noopener" href="https://x.com/"><span data-tx="ui.shareX">Xにシェア</span></a>
+    <a id="shareDead" target="_blank" rel="noopener noreferrer"><span data-tx="ui.shareX">Xにシェア</span></a>
     <button id="toTitle1" type="button"><span data-tx="ui.home">ホームに戻る</span></button>
   </div>
-  <p class="note"><span id="deadNote" role="status"></span> <a id="saveDead" download="irregular.png" data-tx="end.save">画像を保存</a></p>
+  <p class="note"><span id="deadNote" role="status"></span> <button id="sendDead" type="button" hidden data-tx="end.shareImage">画像を共有</button> <a id="saveDead" download="irregular.png" data-tx="end.save">画像を保存</a></p>
 </section>
 <section id="pause" class="screen sys">
   <h2 data-tx="ui.paused">時間停止中</h2>
@@ -158,7 +175,7 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 <link rel="modulepreload" href="src/ui/hud.js?v=e87a767b">
 <link rel="modulepreload" href="src/ui/pause.js?v=06a38711">
 <link rel="modulepreload" href="src/ui/screen.js?v=2b142952">
-<link rel="modulepreload" href="src/ui/share.js?v=e0a7d5a6">
+<link rel="modulepreload" href="src/ui/share.js?v=09473cf3">
 <link rel="modulepreload" href="src/ui/touch.js?v=0a80ba51">
 <link rel="modulepreload" href="vendor/GLTFLoader.js?v=cf29e170">
 <link rel="modulepreload" href="vendor/three.core.js?v=f84ae785">
