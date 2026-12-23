@@ -1585,17 +1585,17 @@ input[type='checkbox'] {
 /* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
-  src: url(../assets/fonts/dot-zh-Hans.woff2?v=980f4bfa) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hans.woff2?v=ce2fa0fb) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot TC';
-  src: url(../assets/fonts/dot-zh-Hant.woff2?v=c9df102d) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hant.woff2?v=28c44ebf) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot KR';
-  src: url(../assets/fonts/dot-ko.woff2?v=7702c83a) format('woff2');
+  src: url(../assets/fonts/dot-ko.woff2?v=2fa066ff) format('woff2');
   font-display: swap;
 }
 :root:lang(zh-Hans) {
