@@ -27,8 +27,25 @@ export function resumeButton() {
 addEventListener('storage', e => {
   if (st.scr === 'title' && (e.key === KEY || e.key === null)) resumeButton();
 });
+let busy = false;
+export const picking = () => busy;
+/** 選んだボタンを点滅させる。ほかのボタンは暗い色にして、どれを選んだかを見せてから始める */
+export async function pick(b) {
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  unpick();
+  b.parentElement.classList.add('picked');
+  b.classList.add('pick');
+  busy = true;
+  const blink = b.getAnimations().find(a => a.animationName === 'pick');
+  await Promise.race([blink ? blink.finished.catch(() => {}) : sleep(700), sleep(1400)]);
+  busy = false;
+}
+function unpick() {
+  for (const e of document.querySelectorAll('.picked, .pick')) e.classList.remove('picked', 'pick');
+}
 export function toTitle() {
   st.run++;
+  unpick();
   tickWaits();
   $('#resume').hidden = $('#resumeLost').hidden = true;
   reset(2, 'title'); // もう鳴っている題名の曲は、止めない
