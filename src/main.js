@@ -16,7 +16,7 @@ import { readRecord, resetRecord } from './core/record.js';
 import { $, KEY, w, snd, st, game } from './core/state.js';
 import { tx, applyText, langReady, setLang } from './i18n/text.js';
 import { wakeSrc, opening, logout } from './story/opening.js';
-import { resumeButton, toTitle, STAGE, startAt } from './story/start.js';
+import { countStart, resumeButton, toTitle, STAGE, startAt } from './story/start.js';
 import { heal } from './ui/glitch.js';
 import { coreUI } from './ui/hud.js';
 import { vid, pause } from './ui/pause.js';
@@ -48,6 +48,7 @@ $('#start').onclick = async () => {
   $('#resume').hidden = $('#resumeLost').hidden = true;
   go(() => {
     $('.title-links').hidden = false; // 次にホームへ戻った時から出す
+    countStart();
     return opening();
   });
 };
@@ -65,13 +66,16 @@ $('#resume').onclick = async () => {
   st.mem = q.mem;
   st.torn = q.torn;
   st.said = q.said;
-  startAt(q.stage);
+  startAt(q.stage, { fromPlayer: true });
 };
 $('#cont').onclick = () => {
+  if (st.scr !== 'over' || !$('#over').classList.contains('ready')) return;
   st.loop = 3;
-  startAt('wake');
+  startAt('wake', { fromPlayer: true });
 };
-$('#retry').onclick = () => startAt(STAGE[st.stage] ? st.stage : 'wake');
+$('#retry').onclick = () => {
+  if (st.scr === 'dead') startAt(STAGE[st.stage] ? st.stage : 'wake', { fromPlayer: true });
+};
 for (const n of [1, 2, 3, 4]) $('#toTitle' + n).onclick = toTitle;
 cv.addEventListener('webglcontextlost', e => {
   e.preventDefault();

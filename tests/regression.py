@@ -12,13 +12,22 @@ ROOT = TESTS.parent
 
 
 @contextmanager
-def game(browser, *, mobile=False, ui_only=False, fail='', webgl=True):
+def game(browser, *, mobile=False, ui_only=False, fail='', webgl=True, lab=False):
+    host = 'chameleonjp.com' if lab else 'game.test'
     ctx = browser.new_context(locale='ja-JP', is_mobile=mobile, has_touch=mobile,
                               viewport={'width': 390, 'height': 700}, service_workers='block')
 
     def serve(route):
         url = urlsplit(route.request.url)
-        if url.hostname != 'game.test' or not url.path.startswith('/irregular/'):
+        if lab and url.hostname == host and url.path == '/chameleonjp_lab/play-start.js':
+            assert url.query == 'v=b6915d96a876'
+            return route.fulfill(content_type='text/javascript', body='''
+                window.starts = [];
+                export function recordPlayStart(slug, start) {
+                    window.starts.push({slug, ...start});
+                    return true;
+                }''')
+        if url.hostname != host or not url.path.startswith('/irregular/'):
             return route.fulfill(body='', content_type='text/css')
         name = unquote(url.path[len('/irregular/'):]) or 'index.html'
         if name == fail:
@@ -42,7 +51,7 @@ def game(browser, *, mobile=False, ui_only=False, fail='', webgl=True):
               return type.startsWith('webgl') ? null : get.call(this, type, ...args);
             };""")
     try:
-        page.goto('https://game.test/irregular/', wait_until='domcontentloaded')
+        page.goto(f'https://{host}/irregular/', wait_until='domcontentloaded')
         yield page
         assert not errors, errors
     finally:
@@ -70,8 +79,15 @@ def check(browser):
             assert page.evaluate((TESTS / 'layout.js').read_text()) == 75
     print('画面配置 750条件 OK', flush=True)
 
-    with game(browser) as page:
-        page.wait_for_function('!!window.__irregular')
+    with game(browser, ui_only=True) as page:
+        print(page.evaluate((TESTS / 'starts.js').read_text()), flush=True)
+        page.goto('https://game.test/irregular/?lang=fr')
+        assert page.evaluate("async () => {const m = await import('./src/i18n/text.js'); "
+                             "m.applyText(); return document.documentElement.lang}") == 'fr'
+        assert page.evaluate("localStorage.getItem('irregular.lang')") is None
+
+    with game(browser, lab=True) as page:
+        page.wait_for_function('!!window.__irregular && Array.isArray(window.starts)')
         page.evaluate('__irregular.st.manual = true')
         page.wait_for_function("!document.querySelector('#start').disabled")
         print(page.evaluate((TESTS / 'play.js').read_text()), flush=True)
