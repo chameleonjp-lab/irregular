@@ -53,7 +53,6 @@ export default {
   'quip.aim2': 'No sé por qué, pero sé lo que hay que hacer. ¿Fui vaquero en otra vida? ¿O soldado?',
   'quip.hurt': '¡Ay...! ¿Por qué solo el dolor es real...?',
   'quip.drop': 'Desde arriba... ¿También tengo que vigilar el techo...?',
-  'quip.steps': '...Hay un paso de más.',
   'quip.shade': '...¿No había alguien de pie ahí al fondo?',
   'quip.blackout': '...Se apagó todo. No veo... nada...',
   'boss.b1': 'Tú no eres de este mundo, ¿verdad? ¿Quién eres?',

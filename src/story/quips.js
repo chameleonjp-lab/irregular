@@ -9,7 +9,6 @@ const brave = () => dragged() && st.kills < 6; // 強がっていられるのは
 export const QUIPS = [
   ['blackout', q => q.ev('blackout')],
   ['shade', q => q.ev('figure')],
-  ['steps', q => q.ev('steps')],
   ['hurt', q => q.ev('hurt')],
   ['drop', q => q.ev('drop')],
   ['reload', q => brave() && q.ev('reload')],
@@ -23,7 +22,7 @@ export const QUIPS = [
   ['aim', q => brave() && q.did('ai') && st.kills >= 3],
   ['aim2', q => brave() && q.did('aim')],
 ];
-const SOON = ['blackout', 'shade', 'steps', 'reload', 'hurt', 'drop', 'world', 'old2', 'aim2']; // できごとの直後や、続きの台詞。ほかは、間を空ける
+const SOON = ['blackout', 'shade', 'reload', 'hurt', 'drop', 'world', 'old2', 'aim2']; // できごとの直後や、続きの台詞。ほかは、間を空ける
 const FAST = ['reload', 'hurt']; // 戦っている最中に言ってよい、短い台詞
 /** 怪物を倒すたびに言う台詞。生々しさに驚き、ゲームの話で強がり、奥へ進むほど、おびえていく。[名前, 倒した数の始まり, 終わり, ほかの条件]。
  *  1つの台詞は1回だけ */

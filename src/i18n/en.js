@@ -53,7 +53,6 @@ export default {
   'quip.aim2': 'Somehow I just know what to do. Was I a cowboy in a past life? A soldier?',
   'quip.hurt': 'Ow...! Why is the pain the only real thing here...!',
   'quip.drop': 'From above...? Now I have to watch the ceiling, too...',
-  'quip.steps': "...There's one footstep too many.",
   'quip.shade': "...Wasn't someone standing down there just now?",
   'quip.blackout': "...They're out. I can't see... anything...",
   'boss.b1': "You're not from this world, are you? Who are you?",

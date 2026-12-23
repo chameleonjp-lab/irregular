@@ -53,7 +53,6 @@ export default {
   'quip.aim2': 'Irgendwie weiß ich genau, was zu tun ist. War ich mal Cowboy? Oder Soldat?',
   'quip.hurt': 'Au...! Warum ist nur der Schmerz echt...!',
   'quip.drop': 'Von oben... Muss ich jetzt auch die Decke im Auge behalten...?',
-  'quip.steps': '... Da ist ein Schritt zu viel.',
   'quip.shade': '... Stand da hinten nicht gerade jemand?',
   'quip.blackout': '... Aus. Ich sehe ... gar nichts ...',
   'boss.b1': 'Du bist nicht von dieser Welt, oder? Wer bist du?',

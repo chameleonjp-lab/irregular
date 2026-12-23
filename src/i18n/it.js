@@ -53,7 +53,6 @@ export default {
   'quip.aim2': "Non so come, ma so cosa fare. Ero un cowboy in un'altra vita? O un soldato?",
   'quip.hurt': 'Ahi...! Perché solo il dolore è vero...!',
   'quip.drop': "Dall'alto... Devo tenere d'occhio anche il soffitto...?",
-  'quip.steps': "...C'è un passo di troppo.",
   'quip.shade': "...Non c'era qualcuno in piedi là in fondo, adesso?",
   'quip.blackout': '...Si è spento tutto. Non vedo... niente...',
   'boss.b1': 'Tu non sei di questo mondo, vero? Chi sei?',

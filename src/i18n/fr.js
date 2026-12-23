@@ -54,7 +54,6 @@ export default {
   'quip.aim2': "Je sais d'instinct quoi faire. J'étais cow-boy dans une vie antérieure ? Ou soldat ?",
   'quip.hurt': "Aïe... ! Pourquoi il n'y a que la douleur de vraie... !",
   'quip.drop': 'Par le haut... Il faut aussi que je surveille le plafond... ?',
-  'quip.steps': '... Il y a un bruit de pas en trop.',
   'quip.shade': "... Il n'y avait pas quelqu'un debout là-bas, à l'instant ?",
   'quip.blackout': "... Tout s'est éteint. Je n'y vois... rien...",
   'boss.b1': "Tu n'es pas de ce monde, toi. Qui es-tu ?",

@@ -53,7 +53,6 @@ export default {
   'quip.aim2': 'Nedense ne yapacağımı biliyorum. Önceki hayatımda kovboy muydum? Yoksa asker mi?',
   'quip.hurt': 'Ah...! Neden sadece acı gerçek...!',
   'quip.drop': 'Yukarıdan mı...? Tavanı da mı kollamam gerekiyor...?',
-  'quip.steps': '...Bir ayak sesi fazla.',
   'quip.shade': '...Az önce orada biri durmuyor muydu?',
   'quip.blackout': '...Söndü. Hiçbir şey... göremiyorum...',
   'boss.b1': 'Sen bu dünyadan değilsin, değil mi? Kimsin sen?',

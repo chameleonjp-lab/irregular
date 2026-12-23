@@ -53,7 +53,6 @@ export default {
   'quip.aim2': 'Tự nhiên cứ biết phải làm gì. Kiếp trước mình là cao bồi hay lính nhỉ?',
   'quip.hurt': 'Á...! Sao chỉ có cơn đau là thật...!',
   'quip.drop': 'Từ trên xuống... Phải canh cả trần nhà nữa sao...?',
-  'quip.steps': '...Thừa một tiếng bước chân.',
   'quip.shade': '...Vừa nãy có ai đứng ở đằng kia phải không?',
   'quip.blackout': '...Tắt rồi. Không thấy... gì cả...',
   'boss.b1': 'Ngươi không thuộc về thế giới này, phải không? Ngươi là ai?',

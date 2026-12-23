@@ -53,7 +53,6 @@ export default {
   'quip.aim2': 'Sei lá como, mas eu sei o que fazer. Fui caubói em outra vida? Ou soldado?',
   'quip.hurt': 'Ai...! Por que só a dor é de verdade...?!',
   'quip.drop': 'Vindo de cima... Agora tenho que vigiar o teto também...?',
-  'quip.steps': '...Tem um passo a mais.',
   'quip.shade': '...Não tinha alguém parado lá no fundo agora?',
   'quip.blackout': '...Apagou. Não vejo... nada...',
   'boss.b1': 'Você não é deste mundo, é? Quem é você?',

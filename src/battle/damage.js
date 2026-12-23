@@ -100,6 +100,12 @@ export function die() {
       noise(st.t, 0.15 + 0.85 * k, still());
       if (k > 0.3 + beat * 0.3 && beat < 2) snd.play(beat++ ? 'warp' : 'glitch', 0.7, { rate: 0.7 });
     });
+    // のみこまれた後も、続きの画面へ行く前に2秒、壊れ続ける画面を見せる
+    let late = 0;
+    await anim(2, k => {
+      noise(st.t, 1, still());
+      if (k > 0.45 && !late++) snd.play('glitch', 0.6, { rate: 0.6 });
+    });
     snd.silence(0.5);
     game.bmusic = false;
     freeMouse();

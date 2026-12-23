@@ -53,7 +53,6 @@ export default {
   'quip.aim2': 'Entah kenapa aku tahu harus apa. Dulu aku koboi, ya? Atau tentara?',
   'quip.hurt': 'Aduh...! Kenapa cuma sakitnya yang nyata...!',
   'quip.drop': 'Dari atas... Aku harus mengawasi langit-langit juga...?',
-  'quip.steps': '...Ada satu langkah kaki lebih.',
   'quip.shade': '...Barusan ada orang berdiri di ujung sana, kan?',
   'quip.blackout': '...Padam. Aku tidak bisa... lihat apa-apa...',
   'boss.b1': 'Kau bukan dari dunia ini, ya? Siapa kau?',
