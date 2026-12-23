@@ -4,6 +4,7 @@
 | --- | --- |
 | 台詞、ボタンなど画面に出る言葉 | `src/i18n/ja.js`（ほかの言語は `src/i18n/` の同じ鍵） |
 | 物語の順番 | `src/story/`（opening 跳ね起きる・警報、wake 目覚め、ten 10体、boss ボス、memory 思い出す場面、ending 成績） |
+| 3回振り返って抜け出せる間 | `src/story/window.js`、`src/battle/turning.js` |
 | 敵を倒すたびの文句、戦いの間のひとりごと | `src/story/quips.js` |
 | 撃つ、当たる、体力、振り返り | `src/battle/` |
 | 停電、余分な足音、奥の人影、心臓の音 | `src/story/dread.js` |

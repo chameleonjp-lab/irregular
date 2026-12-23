@@ -39,6 +39,7 @@ export default {
   'me.twice': '……두 번.',
   'me.saw': '……방금, 뒤가 보였나?',
   'me.weaker': '힘이 약해지고 있어…… 한 번 더.',
+  'me.noturn': '뒤돌아볼 수 없어.',
   'quip.reload': '재장전은 자동인가.',
   'quip.world': '뭐야 이 세계……',
   'quip.old': '옛날에 이런 게임을 해 본 것 같은데.',

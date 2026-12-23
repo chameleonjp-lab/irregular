@@ -1,5 +1,4 @@
 import { until, wait } from '../core/flow.js';
-import { seen } from '../core/save.js';
 import { $, V, max, min, snd, st, w, game } from '../core/state.js';
 import { lines, phrase, room, split, weight } from '../i18n/phrase.js';
 import { tx, size as letters } from '../i18n/text.js';
@@ -47,15 +46,6 @@ function nextCap() {
     show(text, who);
   }
 }
-/** 画面を軽く押した時、次の区切りへ進める。残りがなければ false */
-function skipCap() {
-  if (!queue.length) return false;
-  const gap = queue[0][0] - st.t;
-  for (const q of queue) q[0] -= gap;
-  game.capEnd -= gap;
-  nextCap();
-  return true;
-}
 /** 場面が変わる時に、残りの字幕を消す */
 export function capOff() {
   queue = [];
@@ -90,18 +80,11 @@ export function clear() {
   const y = capP.classList.contains('on') ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop) : 0;
   if (h.lift !== y) h.style.translate = `-50% ${(h.lift = y)}px`;
 }
+/** 主人公の台詞。言い終わるまで待つ。タップで先へは送れない（ボスの台詞も同じ） */
 export async function say(text, d) {
   const need = split(text).reduce((n, p) => n + 0.75 + letters(p) * 0.105, 0.3);
   cap(text, max(d ?? 0, need));
-  let a = st.t;
-  await until(() => {
-    if (seen() && game.tapped > a + 0.35) {
-      a = game.tapped;
-      if (!skipCap()) return true;
-    }
-    return st.t >= game.capEnd - 0.15;
-  });
-  game.tapped = 0;
+  await until(() => st.t >= game.capEnd - 0.15);
 }
 export async function bossSay(id) {
   const text = tx('boss.' + id),
@@ -114,16 +97,19 @@ export async function bossSay(id) {
   game.voice = true; // ボスが話している間は、台詞を送れず、撃てない
   if (game.boss) game.boss.talk = 1;
   await until(() => st.t >= a + d + 0.15).finally(() => (game.voice = false));
-  game.tapped = 0;
   if (game.boss) game.boss.talk = 0.15;
   await wait(0.2);
 }
-let hinted = '';
-export const hint = t => {
+let hinted = '',
+  usable = null;
+/** 操作の案内。ok を渡すと、その操作ができる間だけ見せる（押せないボタンを案内しない） */
+export const hint = (t, ok) => {
   hinted = t || '';
+  usable = ok;
   $('#hint').textContent = phrase(hinted);
-  on('#hint', !!t);
+  on('#hint', !!t && (!ok || ok()));
 };
+export const hintStep = () => usable && hinted && on('#hint', !!usable());
 export const hintIs = t => hinted === t;
 export async function mission(text, count) {
   decode($('#toast b'), text, 0.55);

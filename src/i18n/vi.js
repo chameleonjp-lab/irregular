@@ -39,6 +39,7 @@ export default {
   'me.twice': '...Hai.',
   'me.saw': '...Vừa rồi, mình thấy phía sau à?',
   'me.weaker': 'Lực đang yếu đi... Thêm lần nữa.',
+  'me.noturn': 'Không quay lại được.',
   'quip.reload': 'Ra là tự nạp đạn.',
   'quip.world': 'Thế giới gì thế này...?',
   'quip.old': 'Hình như ngày xưa mình từng chơi game kiểu này.',

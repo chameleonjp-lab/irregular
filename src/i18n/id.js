@@ -39,6 +39,7 @@ export default {
   'me.twice': '...Dua.',
   'me.saw': '...Barusan aku melihat ke belakang?',
   'me.weaker': 'Kekuatannya melemah... Sekali lagi.',
+  'me.noturn': 'Aku tidak bisa berbalik.',
   'quip.reload': 'Oh, isi ulangnya otomatis.',
   'quip.world': 'Dunia apa ini...?',
   'quip.old': 'Rasanya dulu aku pernah main game kayak begini.',

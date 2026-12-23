@@ -39,6 +39,7 @@ export default {
   'me.twice': '...İki.',
   'me.saw': '...Az önce arkamı mı gördüm?',
   'me.weaker': 'Güç zayıflıyor... Bir daha.',
+  'me.noturn': 'Arkamı dönemiyorum.',
   'quip.reload': 'Demek kendi kendine doluyor.',
   'quip.world': 'Nasıl bir dünya bu...?',
   'quip.old': 'Eskiden böyle bir oyun oynamıştım galiba.',

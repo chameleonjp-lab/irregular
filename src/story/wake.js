@@ -179,7 +179,7 @@ export async function takeGun() {
   st.canMove = true;
   st.wall = -game.arms.pick.position.z - 0.95;
   st.pickOk = true;
-  hint(T(tx('hint.gun'), tx('hint.gun.pc')));
+  hint(T(tx('hint.gun'), tx('hint.gun.pc')), () => st.canGo);
   let ok = false;
   await until(() => {
     game.near = -game.arms.pick.position.z - st.s < 1.5;

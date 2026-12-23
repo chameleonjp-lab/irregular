@@ -10,7 +10,7 @@ import { tx } from '../i18n/text.js';
 import { U, L } from '../render/world.js';
 import { dread, flutter } from '../story/dread.js';
 import { mutter, talking } from '../story/quips.js';
-import { capStep, clear, hint, hintIs } from '../ui/caption.js';
+import { capStep, clear, hint, hintIs, hintStep } from '../ui/caption.js';
 import { tickText, flickerTitles } from '../ui/glitch.js';
 import { on } from '../ui/screen.js';
 
@@ -165,6 +165,7 @@ export function step(dt) {
   on('#hearts', st.gun && !st.safe);
   on('#ammo', st.ready || (st.gun && st.reload > 0 && st.canFire));
   on('#go', st.canGo);
+  hintStep();
   on('#pick', game.near && !!st.pickOk);
   capStep();
   tickWaits();

@@ -39,6 +39,7 @@ export default {
   'me.twice': '...Due.',
   'me.saw': '...Ho appena visto dietro di me?',
   'me.weaker': 'La forza si sta indebolendo... Ancora una volta.',
+  'me.noturn': 'Non riesco a voltarmi.',
   'quip.reload': 'Ah, si ricarica da sola.',
   'quip.world': 'Ma che mondo è questo...?',
   'quip.old': 'Mi sa che tempo fa ho giocato a qualcosa del genere.',

@@ -44,6 +44,8 @@ export const st = {
   forced: 0,
   bug: false,
   turns: 0,
+  noTurn: 0,
+  noAt: -9,
   shake: 0,
   kills: 0,
   lost: 0, // ボスに負けた回数
@@ -68,7 +70,6 @@ export const game = {
   ready: false,
   bmusic: false,
   capEnd: 0,
-  tapped: 0,
   near: false,
   pipEnd: 0,
   last: performance.now(),

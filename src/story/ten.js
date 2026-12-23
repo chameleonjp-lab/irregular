@@ -8,8 +8,8 @@ import { tx } from '../i18n/text.js';
 import { L } from '../render/world.js';
 import { bossIn } from './boss.js';
 import { flashback } from './memory.js';
-import { logout } from './opening.js';
 import { quip, talking } from './quips.js';
+import { howTo, openBug } from './window.js';
 import { cap, say, bossSay, hint, mission } from '../ui/caption.js';
 import { on, T } from '../ui/screen.js';
 
@@ -39,18 +39,19 @@ export async function first() {
   st.wall = 0;
   st.body = 0;
   cap(again ? tx('me.again') : tx('me.coming'), 2.4);
-  hint(T(tx('hint.shoot'), tx('hint.shoot.pc')));
+  hint(T(tx('hint.shoot'), tx('hint.shoot.pc')), () => st.ready);
   let h = 0;
   await until(() => {
     if (!h && st.body > 2) {
       h = 1;
-      hint(tx('hint.head'));
+      hint(tx('hint.head'), () => st.ready);
       cap(tx('me.body'), 2.4);
     }
     if (m.dead && st.shots) return true;
     return m.dead;
   });
   hint('');
+  openBug();
   snd.play('clear', 0.6);
   on('#mission', false);
   await wait(1.0);
@@ -115,19 +116,19 @@ export async function ten() {
   quip.ten = 0;
   st.canMove = st.canLook = true;
   if (!st.gun) giveGun();
-  st.bug = true;
-  st.turns = 0;
   const list = spawnTen();
+  if (!st.cp) openBug(); // 4体目・8体目からの続きでは、もう抜け出せない
   await mission(tx('mission.ten'), `${st.cp} / 10`);
-  const how = () => hint(tx(T('hint.turn', 'hint.turn.pc'), { n: st.turns }));
   if (again) {
-    cap(tx('me.turn'), 3.4);
-    how();
+    if (st.bug) {
+      cap(tx('me.turn'), 3.4);
+      howTo();
+    }
   } else {
     const s0 = st.s;
     until(() => st.canGo)
       .then(() => {
-        hint(T(tx('hint.go'), tx('hint.go.pc')));
+        hint(T(tx('hint.go'), tx('hint.go.pc')), () => st.canGo);
         return until(() => st.s > s0 + 2);
       })
       .then(
@@ -135,26 +136,14 @@ export async function ten() {
         () => {},
       );
   }
-  let n = 0,
-    gr = st.t + 5;
-  const lines = again ? [tx('me.once'), tx('me.twice')] : [tx('me.saw'), tx('me.weaker')];
+  let gr = st.t + 5;
   await until(() => {
-    if (st.turns > n && !st.spin) {
-      n = st.turns;
-      if (n < 3) {
-        cap(lines[n - 1], 2.2);
-        if (again) how();
-      }
-    }
     if (st.t > gr) {
       gr = st.t + rnd(6, 11);
       snd.play('growl' + ((Math.random() * 3) | 0), 0.16, { rate: 0.8, pan: rnd(-0.8, 0.8) });
     }
-    return st.out || runTen(list);
+    return runTen(list);
   });
-  if (st.out) return logout(); // 何周目でも、三回振り返れば抜け出せる
-  st.bug = false;
-  fx.warp = 0;
   st.canFire = st.canMove = false;
   snd.play('clear', 0.7);
   on('#mission', false);

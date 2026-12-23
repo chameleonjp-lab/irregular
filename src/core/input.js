@@ -13,7 +13,6 @@ export let press = null;
 cv.addEventListener('pointerdown', e => {
   if (st.scr !== 'play') return;
   e.preventDefault();
-  game.tapped = st.t;
   st.touch = e.pointerType !== 'mouse';
   pickup();
   if (e.pointerType === 'mouse') {
@@ -89,7 +88,6 @@ addEventListener('keydown', e => {
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
     if (e.code === 'KeyE') pickup();
     if (e.code === 'KeyR') reload();
-    if (e.code === 'Enter') game.tapped = st.t;
   }
   if (e.code === 'Escape' || e.code === 'KeyP') st.scr === 'pause' ? unpause() : st.scr === 'play' && pause();
 });

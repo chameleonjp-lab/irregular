@@ -39,6 +39,7 @@ export default {
   'me.twice': '……兩次。',
   'me.saw': '……剛才，是不是看到後面了？',
   'me.weaker': '那股力量變弱了……再一次。',
+  'me.noturn': '沒辦法回頭。',
   'quip.reload': '換彈是自動的啊。',
   'quip.world': '這是什麼世界……',
   'quip.old': '感覺以前玩過這種遊戲。',

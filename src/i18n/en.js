@@ -39,6 +39,7 @@ export default {
   'me.twice': '...Two.',
   'me.saw': '...Did I just see behind me?',
   'me.weaker': 'Its grip is getting weaker... One more time.',
+  'me.noturn': "I can't turn around.",
   'quip.reload': 'So it reloads by itself.',
   'quip.world': 'What is this place...?',
   'quip.old': 'I feel like I played a game like this ages ago.',

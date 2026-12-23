@@ -63,6 +63,8 @@ export function reset(s) {
     forced: 0,
     bug: false,
     turns: 0,
+    noTurn: 0,
+    noAt: -9,
     out: false,
     kills: 0,
     count: false,
