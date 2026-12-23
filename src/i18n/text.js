@@ -1,5 +1,6 @@
 // 画面に出る言葉。言葉そのものは、このフォルダの <言語>.js にある
 import ja from './ja.js';
+import { postText, xLink } from '../config.js';
 import { loadPhrase, phrase } from './phrase.js';
 export const LANGS = [
   ['ja', '日本語'],
@@ -88,6 +89,8 @@ export function applyText() {
   const p = document.querySelector('#lang');
   if (!p.options.length) p.append(...LANGS.map(([v, n]) => Object.assign(new Option(n, v), { lang: v })));
   p.value = lang;
+  // ホームはゲーム本体を読み込んでいる間にもシェアできる。
+  for (const a of document.querySelectorAll('a[data-post]')) a.href = xLink(postText(tx(a.dataset.post)));
   for (const e of document.querySelectorAll('[data-al]')) e.setAttribute('aria-label', tx(e.dataset.al));
   for (const e of document.querySelectorAll('[data-tx]')) {
     const s = tx(e.dataset.tx),
