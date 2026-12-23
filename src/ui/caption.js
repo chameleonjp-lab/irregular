@@ -97,7 +97,8 @@ function bugStep() {
   }
   const hard = k > 0.2;
   for (const [n, s] of bug.nodes) n.data = k ? spoil(s, calm ? min(k, 0.12) : k) : s;
-  capP.classList.toggle('jolt', hard && !calm);
+  if (k && capP.offsetWidth > innerWidth - 12) for (const [n, s] of bug.nodes) n.data = s; // 化けた字が広くて、画面からはみ出す時は戻す
+  capP.classList.toggle('jolt', hard && !calm && capP.offsetWidth < innerWidth - 24);
   capP.classList.toggle('quiet', !k);
   if (hard) capP.style.setProperty('--j', (Math.random() - 0.5).toFixed(2));
 }
