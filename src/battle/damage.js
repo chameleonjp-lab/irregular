@@ -4,7 +4,7 @@ import { count, record } from '../core/record.js';
 import { save } from '../core/save.js';
 import { $, sin, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
-import { killLine } from '../story/quips.js';
+import { killLine, quip, talking } from '../story/quips.js';
 import { label } from '../story/start.js';
 import { capOff, hint } from '../ui/caption.js';
 import { noise, noiseAt } from '../ui/crash.js';
@@ -21,7 +21,7 @@ export function heal(n) {
 }
 export function killed(m) {
   st.kills++;
-  killLine(m);
+  killLine();
   if (!st.count) return;
   $('#mCount').textContent = `${min(10, st.kills)} / 10`;
   if (st.kills === 3 || st.kills === 7) {
@@ -30,10 +30,13 @@ export function killed(m) {
     const r = st.run;
     wait(0.7, r)
       .then(() => {
-        on('#save');
-        st.ev.save = st.t;
-        snd.play('save', 0.7);
         heal(3);
+        return until(() => !talking(), r); // 台詞を読んでいる間は、知らせを重ねない
+      })
+      .then(() => {
+        on('#save');
+        snd.play('save', 0.7);
+        quip.next = max(quip.next, st.t + 2.6);
         return wait(2.4, r);
       })
       .then(

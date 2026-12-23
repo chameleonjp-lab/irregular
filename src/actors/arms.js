@@ -49,6 +49,7 @@ export class Arms {
     this.sway = new THREE.Vector2();
     this.bob = 0;
     this.gunOn = false;
+    this.see = 0;
     this.show(false);
     this.muz = new V();
     const c = document.createElement('canvas');
@@ -124,6 +125,14 @@ export class Arms {
     this.dip = lerp(this.dip || 0, this.low && this.cur === 'hold' ? 1 : 0, min(1, dt * 7));
     h.position.y -= this.dip * 0.04;
     h.rotation.x -= this.dip * 0.13;
+    // see: 銃を構えたまま、両手が画面の中ほどに大きく写る所まで持ち上げる
+    const v = this.cur === 'hold' ? this.see : 0;
+    if (v) {
+      h.position.x = lerp(h.position.x, -0.012 + sin(tt * 41) * 0.0014, v);
+      h.position.y = lerp(h.position.y, 0.042 + sin(tt * 37) * 0.0014, v);
+      h.position.z = lerp(h.position.z, -0.12, v);
+      h.rotation.x = lerp(h.rotation.x, 0.1, v);
+    }
     this.slide.position.copy(this.sl0);
     if (this.kick > 0) this.slide.position.z -= sin(this.kick * PI) * 0.03;
     this.flT = (this.flT || 0) - dt;

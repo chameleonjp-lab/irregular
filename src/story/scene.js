@@ -88,6 +88,7 @@ export function reset(s, keep) {
     shake: 0,
   });
   game.near = false;
+  game.arms.see = 0;
   game.arms.show(false, false);
   game.arms.pick.visible = false;
   setU(game.arms.root, 'uDis', 0);
