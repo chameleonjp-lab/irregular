@@ -86,6 +86,19 @@ export function turning(dt) {
   st.yaw -= dx;
   st.pitch = clamp(st.pitch - dy, -1.15, 1.15);
   over = max(0, abs(st.yaw) - FREE);
+  if (over && (st.stage === 'ten' || st.downed || st.fight)) {
+    // 抜け出せない間は、横を見る所で動かなくなる。回りかけて戻される動きも見せない（振り返れたと思わせない）
+    st.yaw = sign(st.yaw) * FREE;
+    st.push = out ? (st.push || 0) + abs(dx) : st.push;
+    if (st.push > 0.5) {
+      st.push = 0;
+      if (st.t > st.noAt + 4) {
+        snd.play('force', 0.5, { key: 1 });
+        st.noTurn = st.t;
+      }
+    }
+    return;
+  }
   if (over) {
     fx.glitch = max(fx.glitch * 0.9, min(0.7, over * 1.1));
     if (!st.calm) st.shake = max(st.shake, over * 0.16);
@@ -93,7 +106,6 @@ export function turning(dt) {
     if (over > 0.34 || (st.push = (st.push || 0) + dt) > 0.45) {
       st.push = 0;
       shove(false);
-      if ((st.stage === 'ten' || st.downed || st.fight) && st.t > st.noAt + 4) st.noTurn = st.t;
     }
   } else {
     st.push = 0;

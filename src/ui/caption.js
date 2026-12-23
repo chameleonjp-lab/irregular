@@ -15,17 +15,28 @@ room.line = () => {
   return (parseFloat(c.maxWidth) - parseFloat(c.paddingLeft) * 2) / px || 16;
 };
 const TIMES = /(?:999|1[.,\s]?000)(?:\u200b?(?:回目?|次|번째?)|-?[a-zà-ÿа-яº°ª]+)?/g;
-/** ボスの台詞の「999回目」「1000回目」を、大きく赤くする */
+const el = (tag, ...c) => {
+  const e = document.createElement(tag);
+  e.append(...c);
+  return e;
+};
+/** ボスの台詞の「999回目」「1000回目」を、大きく赤くする。前後の字とひとまとまりにして、「1000回目」と「の」の間で改行させない */
 function stress() {
   const s = capP.textContent;
   let i = 0;
   const l = [];
   for (const m of s.matchAll(TIMES)) {
-    l.push(s.slice(i, m.index), Object.assign(document.createElement('em'), { textContent: m[0] }));
-    i = m.index + m[0].length;
+    const end = m.index + m[0].length,
+      a = i + s.slice(i, m.index).match(/[^\u200b\s]*$/).index,
+      b = end + s.slice(end).match(/^[^\u200b\s]*/)[0].length;
+    const box = el('span', s.slice(a, m.index), el('em', m[0]), s.slice(end, b));
+    box.style.whiteSpace = 'nowrap';
+    l.push(s.slice(i, a), box);
+    i = b;
   }
   if (l.length) capP.replaceChildren(...l, s.slice(i));
 }
+const LEAST = 1.2;
 let queue = []; // これから出す字幕 [出す時刻, 文]
 
 // 案内の文字は化けた字から直って出る。主人公の言葉は、体がエラーになっている間だけ化ける（ボスの言葉は化けない）
@@ -46,11 +57,11 @@ export function cap(text, d = 2.6, who = '') {
   let t = st.t;
   queue = part.map(p => {
     const q = [t, p, who];
-    t += (weight(p) / all) * d;
+    t += max((weight(p) / all) * d, who === 'boss' ? 0 : LEAST); // 声のない字幕は、短い文でも読める長さだけ出す
     return q;
   });
   const times = queue.map(q => q[0]);
-  game.capEnd = st.t + d;
+  game.capEnd = max(st.t + d, text ? t : 0);
   nextCap();
   return times;
 }
@@ -78,7 +89,7 @@ export function capStep() {
   const B = game.boss,
     late = st.scr === 'play' && !st.title && worse(), // 1000回目からは、主人公の言葉をいちばん下に出す
     low = late && !capP.classList.contains('boss'),
-    talk = !!B && !st.fight && !low && st.scr === 'play' && !st.title,
+    talk = !!B && !st.fight && !low && !(st.eras && !capP.classList.contains('boss')) && st.scr === 'play' && !st.title,
     box = $('#cap');
   if (box.classList.contains('waist') !== talk) box.classList.toggle('waist', talk);
   if (box.classList.contains('low') !== low) box.classList.toggle('low', low);
@@ -87,7 +98,7 @@ export function capStep() {
   if ('low' in doc.dataset !== late) late ? (doc.dataset.low = '') : delete doc.dataset.low;
   if (talk && B.g.visible) {
     B.worldP('pelvis', _p.set(0, 0.06, 0), _p).project(w.cam);
-    const y = min(0.64, max(0.46, 0.5 - _p.y / 2));
+    const y = min(0.6, max(0.46, 0.5 - _p.y / 2));
     if (!capP.classList.contains('on') || !box.y0) box.y0 = y;
     else box.y0 += (y - box.y0) * 0.06; // 読んでいる間は、ゆっくりだけ動かす
     box.style.setProperty('--waist', (box.y0 * 100).toFixed(1) + '%');

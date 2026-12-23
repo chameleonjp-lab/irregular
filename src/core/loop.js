@@ -165,7 +165,7 @@ export function step(dt) {
   on('#cross', st.ready);
   on('#hearts', st.gun && !st.safe);
   on('#ammo', st.ready || (st.gun && st.reload > 0 && st.canFire));
-  const always = st.loop === 2 && !st.title && st.hp > 0; // 1000回目は、進むボタンをいつも出しておく
+  const always = st.loop === 2 && st.armed && !st.title && st.hp > 0; // 1000回目は、銃が出た後、進むボタンをいつも出しておく
   on('#go', !dragged() && (st.canGo || always)); // 999回目は、自分の意思では進めないので出さない
   $('#go').classList.toggle('off', always && !st.canGo && !game.pass);
   goErr(dt);

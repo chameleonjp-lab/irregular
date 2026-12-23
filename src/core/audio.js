@@ -4,7 +4,7 @@ import { asset } from '../config.js';
 import { pull } from './net.js';
 
 const NAMES =
-  'wake sys1 shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c4a d1 d2 d3 d4 d5 f2 f3 f4 e1 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
+  'wake sys1 shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum b1 b2 b3 c1 c2 c3 c4 c5 c5a c6 c7 c8 c9 c10 c4a d1 d2 d3 d4 d5 f2 f3 f4 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
     ' ',
   );
 // 曲。くり返す長さ（秒）。tools/music.py の長さと合わせる

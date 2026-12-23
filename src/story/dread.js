@@ -4,7 +4,6 @@ import { Mob } from '../actors/mob.js';
 import { worse } from '../core/save.js';
 import { V, max, min, sin, w, snd, st, game } from '../core/state.js';
 import { H, L } from '../render/world.js';
-import { nearTally } from '../render/marks.js';
 import { talking } from './quips.js';
 import { on } from '../ui/screen.js';
 
@@ -90,7 +89,6 @@ export function dread(dt) {
   }
   while (follow.length && st.t >= follow[0][0])
     snd.play('step' + (follow.length % 3), follow.shift()[1], { rate: 0.74, pan: rnd(-0.25, 0.25) });
-  if (nearTally(st.s, L) && !st.said.tally && quiet()) st.ev.tally = st.t;
   // 怪物がいない間も、何かの気配がする
   if (st.t > next && quiet() && !shade) {
     next = st.t + rnd(7, 13);

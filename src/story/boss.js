@@ -493,23 +493,39 @@ export async function defeat(D) {
       setU(game.arms.slide, 'uDis', 0);
     }).catch(() => {});
   }; // 崩れるのは、この世界の物ではない体だけ。銃はゲームの物なので無傷で残る
-  snd.play('erase', 0.8);
-  fx.glitch = 0.5;
-  er(0.3, 3.6);
+  // 力が抜けた後、構えた銃の先で、自分の手が崩れ始めているのに気づく。ボスはまだ動いているので、銃は下ろさない
+  await say(tx('me.won'), 3);
   st.eras = true;
-  if (!st.calm) st.shake = 0.4;
+  snd.play('glitch', 0.6, { rate: 0.8 });
+  fx.glitch = st.calm ? 0.15 : 0.4;
+  er(0.05, 1.2);
+  anim(2.2, k => (game.arms.see = smooth(0, 1, k))).catch(() => {});
   await wait(0.5);
   fx.glitch = 0;
-  await say(tx('me.vanish'), 2.8);
+  await say(tx('me.hand2'), 1.6);
+  snd.play('erase', 0.8);
+  snd.play('gasp', 0.8);
+  if (!st.calm) st.shake = 0.4;
+  er(0.24, 9);
+  await wait(1.2);
+  snd.play('heart', 0.9);
+  await say(tx('me.vanish'), 3.8);
   st.red = 0.3;
-  await say(tx('me.gunok'), 2.2);
+  await wait(0.6);
+  snd.play('heart', 1);
+  await say(tx('me.stop'), 3.4);
+  await wait(0.7);
+  er(0.32, 9);
+  anim(1.4, k => (game.arms.see = 1 - 0.5 * smooth(0, 1, k))).catch(() => {}); // ボスが話す間は、少し下げる
   await bossSay('c1');
   await bossSay('c2');
-  er(0.42, 5);
+  snd.play('heart', 0.9);
+  await say(tx('me.die'), 3.4);
+  er(0.42, 8);
   await bossSay('c3');
   await wait(0.5);
   await bossSay(bug ? 'c4' : 'c4a');
-  await bossSay('c5');
+  await bossSay(bug ? 'c5' : 'c5a'); // 記憶が残るかもしれないのは、1000回目の後だけ
   er(0.48, 5);
   if (bug) {
     await bossSay('c6');
@@ -522,6 +538,7 @@ export async function defeat(D) {
   await sendGun();
   await c8;
   st.gun = false;
+  game.arms.see = 0;
   er(0.84, 6);
   cap('', 0.1);
   await bossSay('c9');

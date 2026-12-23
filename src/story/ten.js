@@ -165,7 +165,7 @@ export async function ten() {
   if (!again) return bossIn();
   st.canFire = st.canMove = st.canLook = false;
   await anim(1.4, k => (fx.fade = k));
-  await bossSay('e1');
+  await bossSay('c6'); // 思い出した会話が、もう一度よみがえる
   st.cp = 0;
   await anim(1, k => (fx.fade = 1 - k));
   st.canFire = true;

@@ -545,9 +545,10 @@ input[type='checkbox'] {
   grid-template-columns: auto auto;
   column-gap: calc(14 * var(--px));
   align-items: baseline;
-  text-shadow:
-    0 0 calc(10 * var(--px)) #000,
-    0 1px 3px #000;
+  /* 蛍光灯の前でも読めるように、字を黒く縁取る */
+  -webkit-text-stroke: calc(5 * var(--px)) #04090b;
+  paint-order: stroke fill;
+  text-shadow: 0 0 calc(8 * var(--px)) #000;
 }
 #mission small {
   grid-column: 1/-1;
@@ -1011,8 +1012,10 @@ input[type='checkbox'] {
   display: flex;
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  #pips {
-    top: calc(50% - 46px); /* 低い画面では、印を照準の上に出して、字幕と重ねない */
+  #pips#pips {
+    top: calc(
+      50% - 46px
+    ); /* 後ろにある #pips の決まりに負けないようにする。 低い画面では、印を照準の上に出して、字幕と重ねない */
   }
   #cap p {
     max-width: min(34em, 100vw - calc(236 * var(--px)));
@@ -1492,17 +1495,17 @@ input[type='checkbox'] {
 /* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
-  src: url(../assets/fonts/dot-zh-Hans.woff2?v=664b331c) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hans.woff2?v=e16acb3a) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot TC';
-  src: url(../assets/fonts/dot-zh-Hant.woff2?v=ffba67a2) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hant.woff2?v=719c43a1) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot KR';
-  src: url(../assets/fonts/dot-ko.woff2?v=7ff19a89) format('woff2');
+  src: url(../assets/fonts/dot-ko.woff2?v=620ea8b9) format('woff2');
   font-display: swap;
 }
 :root:lang(zh-Hans) {
@@ -1520,7 +1523,7 @@ input[type='checkbox'] {
 }
 @font-face {
   font-family: 'Irregular Dot RU';
-  src: url(../assets/fonts/dot-ru.woff2?v=7b62984e) format('woff2');
+  src: url(../assets/fonts/dot-ru.woff2?v=28f8db2e) format('woff2');
   font-display: swap;
 }
 :root:lang(ru) {
