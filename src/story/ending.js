@@ -7,6 +7,7 @@ import { decode } from '../ui/glitch.js';
 import { freeMouse } from '../ui/pause.js';
 import { screen } from '../ui/screen.js';
 import { showCard } from '../ui/share.js';
+import { countStart } from './start.js';
 
 let choice = '';
 $('#again').onclick = () => (choice = 'again');
@@ -28,6 +29,7 @@ export async function ending(no) {
   box.classList.add('ready');
   $('#again').focus({ preventScroll: true });
   await until(() => choice === 'again');
+  countStart();
   resetRecord();
   try {
     localStorage.removeItem(KEY);

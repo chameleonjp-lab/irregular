@@ -29,10 +29,19 @@ async () => {
     await wait(20);
     await advance(4);
   };
+  const count = n => {
+    const events = window.starts;
+    check(events.length === n && new Set(events.map(e => e.id)).size === n, '実験場の開始数 ' + n);
+    check(events.every(e => e.slug === 'irregular' && Number.isSafeInteger(e.startedAt) &&
+      Object.keys(e).sort().join() === 'id,slug,startedAt'), '開始報告の内容');
+  };
+  count(0);
   await resume(2, 10);
+  count(0);
   check(st.scr === 'title' && $('#resume').hidden && !load(), '範囲外の記録');
   localStorage.setItem('irregular.rec', JSON.stringify({ shots: 4, hits: 2 }));
   await resume(2, 6);
+  count(1);
   check(st.cp === 6 && record().accuracy === 50, '正常な記録');
   toTitle();
   localStorage.removeItem(KEY);
@@ -40,6 +49,7 @@ async () => {
   check($('#resume').hidden && !$('#resumeLost').hidden, '他のタブで記録削除');
 
   // 後から完了した音声読み込みで、新規ゲームがボス戦に戻らないこと。
+  count(1);
   const original = snd.rest;
   let finish;
   snd.rest = new Promise(resolve => (finish = resolve));
@@ -50,12 +60,31 @@ async () => {
   await wait(20);
   await advance(5);
   snd.rest = original;
+  count(2);
   check(st.scr === 'video' && !load() && !record().shots, 'ボス戦再開と新規開始の競合');
   check(getComputedStyle($('#menu')).display !== 'none', '映像中の停止ボタン');
   key('Escape');
   key('Escape', false);
   check(st.scr === 'pause' && $('#vid').paused, '映像中の一時停止');
 
+  $('#back').click();
+  await advance(2);
+  count(2);
+  const { startAt } = await import('./src/story/start.js');
+  startAt('wake');
+  await advance(4);
+  count(2);
+  screen('over');
+  $('#over').classList.add('ready');
+  $('#cont').click();
+  $('#cont').click();
+  await advance(4);
+  count(3);
+  screen('dead');
+  $('#retry').click();
+  $('#retry').click();
+  await advance(4);
+  count(4);
   await resume(2, 6);
   await advance(55);
   pointer('#go', 'pointerdown');
@@ -127,5 +156,10 @@ async () => {
   await showCard({ deaths: 0, hurt: 0, accuracy: null, no: 1001 });
   check($('#saveCard').hidden && !$('#shareX').classList.contains('wait') && $('#shareNote').textContent,
     '画像生成失敗時のテキスト共有');
-  return { play: 'OK', blackouts: measurements };
+  const beforeAgain = window.starts.length;
+  $('#again').click();
+  $('#again').click();
+  await advance(5);
+  count(beforeAgain + 1);
+  return { play: 'OK', blackouts: measurements, starts: window.starts.length };
 }

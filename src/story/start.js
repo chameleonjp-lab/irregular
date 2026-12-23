@@ -1,6 +1,7 @@
 import { giveGun } from '../battle/gun.js';
 import { anim, chk, tickWaits, go } from '../core/flow.js';
 import { load } from '../core/save.js';
+import { setupStarts } from '../core/starts.js';
 import { $, KEY, snd, fx, st } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { bossIn } from './boss.js';
@@ -9,6 +10,9 @@ import { first, ten } from './ten.js';
 import { wake } from './wake.js';
 import { vid } from '../ui/pause.js';
 import { screen } from '../ui/screen.js';
+
+// ゲーム中の自動遷移や時間停止の解除は、実験場への開始報告に含めない。
+export const countStart = setupStarts(window);
 
 export function resumeButton() {
   const q = load();
@@ -50,7 +54,7 @@ export const label = (g, cp) =>
     boss: tx('from.boss'),
   })[g] || tx('from.start');
 export const STAGE = { wake, first, ten, boss: bossIn };
-export function startAt(stage) {
+export function startAt(stage, { fromPlayer = false } = {}) {
   snd.unlock();
   go(async () => {
     if (stage === 'boss') {
@@ -65,6 +69,7 @@ export function startAt(stage) {
     st.cp = cp;
     st.redo = (stage === 'first' && !!st.mem) || (stage === 'boss' && !!st.met);
     screen('play');
+    if (fromPlayer) countStart(); // ボス戦の保留が取り消された場合はここに来ない
     $('#over h2').style.opacity = '';
     if (stage === 'wake') return wake();
     st.s = 10;

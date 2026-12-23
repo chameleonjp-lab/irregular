@@ -24,8 +24,10 @@ const KEY = 'irregular.lang',
 let words = ja,
   lang = 'ja',
   ticket = 0;
-/** 保存した言語 → 端末の言語 → 英語 の順に決める */
+/** 実験場から渡された言語 → 保存した言語 → 端末の言語 → 英語の順。リンクだけでは保存値を変えない。 */
 function detect() {
+  const requested = new URLSearchParams(location.search).get('lang');
+  if (ids.includes(requested)) return requested;
   let s;
   try {
     s = localStorage.getItem(KEY);
