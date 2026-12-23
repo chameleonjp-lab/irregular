@@ -56,6 +56,7 @@ export default {
   'quip.blackout': '...Si è spento tutto. Non vedo... niente...',
   'boss.b1': 'Tu non sei di questo mondo, vero? Chi sei?',
   'me.answer': 'N-non lo so bene nemmeno io...! Mi sono svegliato in questo videogioco...!',
+  'me.answer2': 'Non... ti ricordi...? Non riesco a uscire da questo videogioco...!',
   'me.dread5': 'Aah...!!',
   'me.dread4': "D-dove... Dov'è finito...?",
   'me.dread3': "S-sta' lontano... Sta' lontano, sta' lontano...!",
@@ -67,6 +68,7 @@ export default {
   'me.vanish': 'Le mie mani... Le mie mani stanno scomparendo...!',
   'me.stop': 'No...! Fermati, ti prego, fermati...!',
   'me.die': 'Sparire...? Vuol dire che... morirò...? Io...?',
+  'me.die2': "Scompaio di nuovo... Di nuovo, dall'inizio...",
   'me.won': "Ah... ah... Ce... l'ho fatta?",
   'boss.c1':
     'Sconfiggermi significherebbe finire il gioco e vedere il finale. Ma tu sei un umano venuto da fuori del gioco.',
@@ -91,6 +93,7 @@ export default {
   'boss.f3':
     'Dopo 1000 scontri, il sistema del gioco ha superato il limite, e per la prima volta è emerso il bug che forza la disconnessione.',
   'boss.f4': 'Ahahah, interessante.',
+  'boss.g2': 'Capisco... Abbiamo già combattuto tante volte, e questa era proprio la numero {n}?',
   'ui.mission': 'Missione',
   'mission.first': 'Sconfiggi il nemico davanti a te',
   'mission.ten': 'Sconfiggi 10 mostri',

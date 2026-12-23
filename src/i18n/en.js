@@ -56,6 +56,7 @@ export default {
   'quip.blackout': "...They're out. I can't see... anything...",
   'boss.b1': "You're not from this world, are you? Who are you?",
   'me.answer': "I-I don't really know either...! I woke up, and I was in this video game...!",
+  'me.answer2': "You don't... remember me...? I can't get out of this video game...!",
   'me.dread5': 'Aah...!!',
   'me.dread4': 'W-where... Where did it go...?',
   'me.dread3': 'S-stay back... Stay back, stay back...!',
@@ -67,6 +68,7 @@ export default {
   'me.vanish': 'My hands... My hands are disappearing...!',
   'me.stop': 'No...! Stop, please stop...!',
   'me.die': "Fade away... You mean I'm... going to die...?",
+  'me.die2': "I'm disappearing again... Back to the start, again...",
   'me.won': 'Hah... hah... Did I... do it?',
   'boss.c1':
     'Defeating me would normally clear the game and roll the ending. But you are a human from outside the game.',
@@ -92,6 +94,7 @@ export default {
   'boss.f3':
     'After 1,000 battles, the game system was pushed past its limit, and the forced logout bug was found for the first time.',
   'boss.f4': 'Ahaha. Interesting.',
+  'boss.g2': 'I see... He and I have fought many times before, and this was exactly the {n}th?',
   'ui.mission': 'Mission',
   'mission.first': 'Defeat the enemy in front of you',
   'mission.ten': 'Defeat 10 monsters',

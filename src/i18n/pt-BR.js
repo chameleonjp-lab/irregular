@@ -56,6 +56,7 @@ export default {
   'quip.blackout': '...Apagou. Não vejo... nada...',
   'boss.b1': 'Você não é deste mundo, é? Quem é você?',
   'me.answer': 'E-eu também não sei direito...! Acordei e estava neste mundo de videogame...!',
+  'me.answer2': 'Você não... se lembra...? Eu não consigo sair deste videogame...!',
   'me.dread5': 'Aah...!!',
   'me.dread4': 'O-onde... Pra onde foi...?',
   'me.dread3': 'N-não chega perto... Não chega, não chega...!',
@@ -67,6 +68,7 @@ export default {
   'me.vanish': 'Minhas mãos... Minhas mãos estão sumindo...!',
   'me.stop': 'Não...! Para, por favor, para...!',
   'me.die': 'Sumir...? Quer dizer que eu... vou morrer...?',
+  'me.die2': 'Vou sumir de novo... E de novo, do começo...',
   'me.won': 'Ah... ah... Eu... consegui?',
   'boss.c1': 'Me derrotar seria zerar o jogo e ver o final. Mas você é um humano vindo de fora do jogo.',
   'boss.c2': 'As regras do jogo não valem para você. Você vai simplesmente sumir.',
@@ -89,6 +91,7 @@ export default {
   'boss.f3':
     'Depois de 1000 batalhas, o sistema do jogo passou do limite, e pela primeira vez surgiu o bug que força o logout.',
   'boss.f4': 'Ahaha, que interessante.',
+  'boss.g2': 'Entendo... Já lutamos muitas vezes antes, e esta foi exatamente a de número {n}?',
   'ui.mission': 'Missão',
   'mission.first': 'Derrote o inimigo à sua frente',
   'mission.ten': 'Derrote 10 monstros',

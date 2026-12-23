@@ -5,15 +5,14 @@ import { damage } from '../battle/damage.js';
 import { giveGun } from '../battle/gun.js';
 import { orb } from '../battle/orbs.js';
 import { until, wait, anim } from '../core/flow.js';
-import { save, seen, worse } from '../core/save.js';
+import { knows, save, seen, worse } from '../core/save.js';
 import { $, V, sin, PI, min, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { L, setU } from '../render/world.js';
 import { flutter } from './dread.js';
-import { passable } from './scene.js';
 import { startAt } from './start.js';
 import { cap, say, bossSay, mission } from '../ui/caption.js';
-import { decode } from '../ui/glitch.js';
+import { decode, junk } from '../ui/glitch.js';
 import { coreUI, hearts } from '../ui/hud.js';
 import { freeMouse } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
@@ -187,36 +186,21 @@ async function arrive() {
 }
 /** ボスが立った後の、弱い明かり */
 const dim = n => 0.5 * (n > 1 ? 0.35 : 1) * flutter(st.t * 0.6, n);
-/** 登場を「進む」で飛ばした時。目の前に立った所へそろえる */
-function arrived() {
-  const B = game.boss;
-  B.g.position.z = -(st.s + 3.9);
-  B.z0 = null;
-  B.walk = 0;
-  B.act = null;
-  B.g.visible = true;
-  game.lamp = dim;
-  st.red = 0.12;
-  st.dark = st.yaw = 0;
-  st.pitch = 0.04;
-  fx.glitch = fx.fade = 0;
-  st.canLook = true;
-  snd.lift('hum', 0.0001, 0.3);
-}
 export async function bossIn() {
   const redo = st.redo;
   st.redo = false;
   st.stage = 'boss';
   save('boss');
   st.canMove = false;
+  st.noGo = true; // ここからは「進む」を出さず、会話も送れない
   st.canLook = true;
   if (!st.gun) giveGun();
   st.canFire = false;
   snd.music('', 0, 4);
   if (redo) return bossAgain();
-  await passable(arrive, arrived);
+  await arrive();
   await bossSay('b1');
-  await passable(() => say(tx('me.answer'), 4.6));
+  await say(tx(knows() ? 'me.answer2' : 'me.answer'), 4.6); // 思い出した後は、ボスだけが忘れている
   await bossSay('b2');
   await bossLast();
 }
@@ -524,7 +508,7 @@ export async function defeat(D) {
   await bossSay('c1');
   await bossSay('c2');
   snd.play('heart', 0.9);
-  await say(tx('me.die'), 3.4);
+  await say(tx(knows() ? 'me.die2' : 'me.die'), 3.4);
   er(0.42, 8);
   await bossSay('c3');
   await wait(0.5);
@@ -554,15 +538,18 @@ export async function defeat(D) {
   });
   fx.glitch = 0;
   st.stage = 'over';
+  const lost = knows(); // 振り返らずに、1001回目も倒してしまった
+  st.was = st.loop;
   st.loop = min(3, st.loop + 1);
   st.lost = st.met = 0;
   save('wake');
   snd.silence(0.3);
-  await gameOver();
+  await gameOver(lost);
 }
-/** 暗い画面でのひとりごと。999回目の後は、ボタンを待たずに1000回目が始まる */
-export async function gameOver() {
-  const auto = st.loop === 2; // 倒した時に、次のゲームの数へ進めてある
+/** 暗い画面でのひとりごと。999回目の後は、ボタンを待たずに1000回目が始まる。
+ *  lost: 1001回目に振り返らず、倒してしまった時。数はもう数えられず、読めない記号になって、また1001回目が始まる */
+export async function gameOver(lost) {
+  const auto = lost || st.loop === 2; // 倒した時に、次のゲームの数へ進めてある
   seen(true);
   if (!auto) freeMouse();
   await wait(0.8);
@@ -573,11 +560,12 @@ export async function gameOver() {
   $('#over h2').style.opacity = 0;
   await wait(0.9);
   $('#cap').style.display = 'block';
-  for (const id of auto ? ['d1', 'd2', 'd3', 'd4', 'd5'] : ['d1', 'f2', 'f3', 'f4']) {
-    await bossSay(id);
+  for (const id of lost ? ['d1', 'g2'] : auto ? ['d1', 'd2', 'd3', 'd4', 'd5'] : ['d1', 'f2', 'f3', 'f4']) {
+    await bossSay(id, { n: junk() });
     await wait(0.4);
   }
-  await wait(0.6);
+  if (lost) snd.play('off', 1, { key: 1 });
+  else await wait(0.6);
   $('#cap').style.display = '';
   if (auto) return startAt('wake');
   $('#over').classList.add('ready');

@@ -1,54 +1,127 @@
 import { until, wait } from '../core/flow.js';
-import { worse } from '../core/save.js';
+import { era, worse } from '../core/save.js';
 import { $, V, doc, max, min, snd, st, w, game } from '../core/state.js';
 import { lines, phrase, room, split, weight } from '../i18n/phrase.js';
 import { tx, size as letters } from '../i18n/text.js';
-import { decode, clean } from './glitch.js';
+import { decode, clean, junk, spoil } from './glitch.js';
 import { on } from './screen.js';
 
 export const capP = $('#cap p');
 /** 1行に入る字数。画面の向きや大きさが変わっても、その時の幅に合わせる */
 room.line = () => {
-  capP.classList.remove('sys');
+  capP.classList.remove('sys', 'bug');
   const c = getComputedStyle(capP),
     px = parseFloat(c.fontSize);
   return (parseFloat(c.maxWidth) - parseFloat(c.paddingLeft) * 2) / px || 16;
 };
-const TIMES = /(?:999|1[.,\s]?000)(?:\u200b?(?:回目?|次|번째?)|-?[a-zà-ÿа-яº°ª]+)?/g;
+const TIMES = /(?:999|1[.,\s]?000|(?:[▓▒░█＃％＆#%&@]\u200b?){4})(?:\u200b?(?:回目?|次|번째?)|-?[a-zà-ÿа-яº°ª]+)?/g,
+  JUNK = /^(?:[▓▒░█＃％＆#%&@]\u200b?){4}/;
 const el = (tag, ...c) => {
   const e = document.createElement(tag);
   e.append(...c);
   return e;
 };
-/** ボスの台詞の「999回目」「1000回目」を、大きく赤くする。前後の字とひとまとまりにして、「1000回目」と「の」の間で改行させない */
+let noise = null; // 読めない回数。出ている間、記号が変わり続ける
+let noiseAt = 0;
+/** ボスの台詞の「999回目」「1000回目」と、読めなくなった回数を、大きく赤くする。前後の字とひとまとまりにして、「1000回目」と「の」の間で改行させない */
 function stress() {
   const s = capP.textContent;
   let i = 0;
   const l = [];
+  noise = null;
   for (const m of s.matchAll(TIMES)) {
     const end = m.index + m[0].length,
       a = i + s.slice(i, m.index).match(/[^\u200b\s]*$/).index,
       b = end + s.slice(end).match(/^[^\u200b\s]*/)[0].length;
-    const box = el('span', s.slice(a, m.index), el('em', m[0]), s.slice(end, b));
+    const no = m[0].match(JUNK)?.[0];
+    if (no) noise = el('i', no);
+    const box = el(
+      'span',
+      s.slice(a, m.index),
+      no ? el('em', noise, m[0].slice(no.length)) : el('em', m[0]),
+      s.slice(end, b),
+    );
     box.style.whiteSpace = 'nowrap';
     l.push(s.slice(i, a), box);
     i = b;
   }
   if (l.length) capP.replaceChildren(...l, s.slice(i));
+  if (noise) noise.style.width = getComputedStyle(noise).width; // 記号が変わっても、行がゆれないようにする
 }
+// 壊れた字幕。1001回目からは、いつも少しずつ化け、時々大きく乱れる。1000回目で続けた後は、ボスの声が乱れた所だけ化ける
+let bug = null; // { nodes: [[文字の節, もとの文]], next, burst, torn }
+let torn = null; // ボスの声の乱れ { at: 話し始めた時刻, list: [[始まり, 終わり]] }
+const memory = () => doc.classList.contains('memory'); // 思い出している間の言葉は、記憶なので乱れない
+const broken = () => era() === 3 && !st.title && !memory();
+/** 字が化けて幅が変わっても改行の位置が動かないように、いまの改行を固定してから、もとの文を覚えておく */
+function fragile(voice) {
+  const nodes = [],
+    walk = document.createTreeWalker(capP, NodeFilter.SHOW_TEXT),
+    em = parseFloat(getComputedStyle(capP).fontSize) || 20,
+    r = document.createRange();
+  let y = null;
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+    if (noise?.contains(n)) continue;
+    let s = '';
+    for (let i = 0; i < n.length; i++) {
+      const c = n.data[i];
+      if (c !== '\u200b' && c !== '\n') {
+        r.setStart(n, i);
+        r.setEnd(n, i + 1);
+        const b = r.getBoundingClientRect();
+        if (b.width) {
+          const mid = b.top + b.height / 2;
+          if (y !== null && mid - y > em * 0.8 && !s.endsWith('\n')) s += '\n';
+          y = mid;
+        }
+      }
+      s += c;
+    }
+    nodes.push([n, s]);
+  }
+  for (const [n, s] of nodes) n.data = s;
+  capP.classList.add('bug');
+  bug = { nodes, next: 0, burst: st.t + 0.5, voice };
+}
+function bugStep() {
+  if (!bug || st.t < bug.next) return;
+  const calm = st.calm;
+  bug.next = st.t + (calm ? 0.45 : 0.075);
+  let k = 0;
+  if (bug.voice) {
+    const t = st.t - (torn?.at ?? 0);
+    if (torn?.list.some(([a, b]) => t > a - 0.04 && t < b + 0.06)) k = 0.4;
+  } else {
+    if (st.t > bug.burst + 0.22) bug.burst = st.t + 0.7 + Math.random() * 1.3;
+    k = st.t > bug.burst && !calm ? 0.34 : 0.05;
+  }
+  const hard = k > 0.2;
+  for (const [n, s] of bug.nodes) n.data = k ? spoil(s, calm ? min(k, 0.12) : k) : s;
+  if (k && capP.offsetWidth > innerWidth - 12) for (const [n, s] of bug.nodes) n.data = s; // 化けた字が広くて、画面からはみ出す時は戻す
+  capP.classList.toggle('jolt', hard && !calm && capP.offsetWidth < innerWidth - 24);
+  capP.classList.toggle('quiet', !k);
+  if (hard) capP.style.setProperty('--j', (Math.random() - 0.5).toFixed(2));
+}
+let shown = null;
+addEventListener('resize', () => bug && shown && capP.classList.contains('on') && show(...shown));
 const LEAST = 1.2;
 let queue = []; // これから出す字幕 [出す時刻, 文]
 
 // 案内の文字は化けた字から直って出る。主人公の言葉は、体がエラーになっている間だけ化ける（ボスの言葉は化けない）
 function show(s, who) {
-  const text = who === 'sys' || who === 'breath' ? s : lines(s);
+  const text = who === 'sys' || who === 'breath' ? s : lines(s),
+    voice = who === 'boss' && torn && !memory(),
+    bad = who !== 'sys' && (broken() || voice);
+  bug = null;
+  shown = [s, who];
   capP.className = 'on ' + who;
   who === 'sys'
     ? decode(capP, text, 0.55, t => (t < 1.5 ? 0.05 : 0.3))
-    : who === 'err' || (st.eras && !who)
+    : !bad && (who === 'err' || (st.eras && !who))
       ? decode(capP, text, 0.25, 0.07)
       : clean(capP, text);
   if (who === 'boss') stress();
+  if (bad) fragile(voice && !broken());
 }
 /** 字幕を d 秒出す。長い文は短く分けて、声や読む速さに合わせて順に出す。戻り値は、分けた文が出る時刻 */
 export function cap(text, d = 2.6, who = '') {
@@ -74,6 +147,7 @@ function nextCap() {
 /** 場面が変わる時に、残りの字幕を消す */
 export function capOff() {
   queue = [];
+  bug = null;
   game.capEnd = 0;
   capP.classList.remove('on');
 }
@@ -81,6 +155,11 @@ const _p = new V();
 /** 毎回の更新。字幕を進め、ボスと話している間は、ボスの腰の高さへ置く */
 export function capStep() {
   nextCap();
+  bugStep();
+  if (noise?.isConnected && st.t > noiseAt) {
+    noise.textContent = junk();
+    noiseAt = st.t + (st.calm ? 0.6 : 0.07);
+  }
   if (game.capEnd && st.t > game.capEnd) {
     capP.classList.remove('on');
     game.capEnd = 0;
@@ -124,11 +203,13 @@ export async function say(text, d) {
   cap(text, max(d ?? 0, need));
   await until(() => st.t >= game.capEnd - 0.15);
 }
-export async function bossSay(id) {
-  const text = tx('boss.' + id);
-  const h = snd.play(id, 1, { key: 1 }),
+export async function bossSay(id, v) {
+  const text = tx('boss.' + id, v);
+  const worn = era() === 2 && !!st.torn, // 1000回目で倒れて続けた後は、ボスの声がところどころ壊れている
+    h = snd.play(id, 1, { key: 1, torn: worn }),
     d = h ? h.dur - 0.72 : 1.4 + letters(text) * 0.13,
     a = st.t;
+  torn = worn && h ? { at: a, list: h.torn } : null;
   cap(text, d, 'boss');
   game.capEnd += 0.6;
   game.voice = true; // ボスが話している間は、台詞を送れず、撃てない

@@ -33,19 +33,28 @@ LINES = {
  'c4': '私の権限で、コンティニューと、バグを使わせてやる。', 'c4a': '私の権限で、コンティニューを使わせてやる。', 'c5': '貴様の存在は一旦消え、ゲームも始めからになる。記憶が保持されるかは、賭けだがな。', 'c5a': '貴様の存在は一旦消え、ゲームも始めからになる。記憶は残らない。、貴様も、私もな。', 'c6': 'お前が脱出するためのバグは、一体目の敵を倒したら、後ろに向かって、三回振り返るんだ。',
  'c7': '今見つけたバグだから保証はしないが、強制ログアウトのバグになっている。', 'c8': 'おっと、その銃だけは、ゲーム産だな。開始時点に飛ばしておいてやる。手ぶらじゃ何もできんだろう。', 'c9': 'これはゲームなんだ、楽しめよ。', 'c10': 'さあ、体ももうほとんど消えてるな。コンティニューの時間だ。',
  'd1': 'なんだ？このデータは。', 'd2': 'なるほど。、私とあいつは、以前から何度も戦い、今回がちょうど、999回目？', 'd3': '長い付き合いだったわけか。', 'd4': 'ん？このゲームの仕様上、1000回目の戦闘には、耐えられないが。', 'd5': 'ハハハハ。この記憶も消えてしまうが、また会うのが、楽しみだよ。',
- 'f2': 'なるほど。、私とあいつは、以前から何度も戦い、今回がちょうど、1000回目の戦闘だったか。', 'f3': '1000回の戦闘の結果、ゲームシステムの処理が限界を超えて、今回初めて、強制ログアウトのバグが見つかったということだな。', 'f4': 'アハハハ。面白い。'}
-def voices():
+ 'f2': 'なるほど。、私とあいつは、以前から何度も戦い、今回がちょうど、1000回目の戦闘だったか。', 'f3': '1000回の戦闘の結果、ゲームシステムの処理が限界を超えて、今回初めて、強制ログアウトのバグが見つかったということだな。', 'f4': 'アハハハ。面白い。',
+ # #の所は、回数が読めなくなって、声が壊れる
+ 'g2': 'なるほど。、私とあいつは、以前から何度も戦い、今回がちょうど、|#九千八百七十六万五千四百|回目？'}
+def boss_voice(s):
     import pyopenjtalk, pyworld as pw
+    x, sr = pyopenjtalk.tts(s, speed=.93); x = x.astype('f8') / 32768
+    f0, tt = pw.harvest(x, sr, f0_floor=90, f0_ceil=600); sp = pw.cheaptrick(x, f0, tt, sr); ap = pw.d4c(x, f0, tt, sr); m = np.exp(np.log(f0[f0 > 0]).mean())
+    def voice(ratio, form, spread):
+        n = sp.shape[1]; q = np.arange(n) / form; s2 = np.array([np.interp(q, np.arange(n), r) for r in np.log(sp + 1e-16)]); a2 = np.array([np.interp(q, np.arange(n), r) for r in ap]); h = np.where(f0 > 0, m * ratio * (np.maximum(f0, 1) / m) ** spread, 0); return pw.synthesize(h, np.exp(s2), a2, sr)
+    a = voice(.395, .80, 1.05); b = voice(.198, .74, 1.0); n = min(len(a), len(b)); y = a[:n] + .42 * b[:n]
+    y = zoom(y, SR / sr, order=1); y = y / np.abs(y).max(); y = np.tanh(y * 1.5) + .10 * lp(crush(y, 5, 6), 5000); y = hp(y, 60); lo = lp(y, 180) * .5
+    i = np.nonzero(np.abs(y) > .02)[0]; return (y + lo)[max(0, i[0] - 800):i[-1] + 3000]
+def broken(y, seed=5):
+    """声を細かく刻んで、並べ替え、つぶす。回数が読めなくなった所"""
+    r = np.random.default_rng(seed); n = int(.055 * SR); c = [y[k:k + n] for k in range(0, len(y) - n, n)]; r.shuffle(c)
+    c = [(q[::-1] if r.random() < .4 else q) * env(len(q) / SR, .003, 2)[:len(q)] for q in c for _ in range(1 + (r.random() < .35))]; z = np.concatenate(c)[:int(.95 * SR)]
+    return .75 * crush(z, 3, 14) + .35 * z * np.sign(np.sin(2 * np.pi * 73 * np.arange(len(z)) / SR))
+def voices():
     for k, s in LINES.items():
         if only and k not in only: continue
-        x, sr = pyopenjtalk.tts(s, speed=.93); x = x.astype('f8') / 32768
-        f0, tt = pw.harvest(x, sr, f0_floor=90, f0_ceil=600); sp = pw.cheaptrick(x, f0, tt, sr); ap = pw.d4c(x, f0, tt, sr); m = np.exp(np.log(f0[f0 > 0]).mean())
-        def voice(ratio, form, spread):
-            n = sp.shape[1]; q = np.arange(n) / form; s2 = np.array([np.interp(q, np.arange(n), r) for r in np.log(sp + 1e-16)]); a2 = np.array([np.interp(q, np.arange(n), r) for r in ap]); h = np.where(f0 > 0, m * ratio * (np.maximum(f0, 1) / m) ** spread, 0); return pw.synthesize(h, np.exp(s2), a2, sr)
-        a = voice(.395, .80, 1.05); b = voice(.198, .74, 1.0); n = min(len(a), len(b)); y = a[:n] + .42 * b[:n]
-        y = zoom(y, SR / sr, order=1); y = y / np.abs(y).max(); y = np.tanh(y * 1.5) + .10 * lp(crush(y, 5, 6), 5000); y = hp(y, 60); lo = lp(y, 180) * .5
-        i = np.nonzero(np.abs(y) > .02)[0]; y = (y + lo)[max(0, i[0] - 800):i[-1] + 3000]
-        out(k, verb(y, 2.2 if k[0] in 'df' else 1.1, .5 if k[0] in 'df' else .20), 56)
+        y = np.concatenate([broken(boss_voice(q[1:])) if q[0] == '#' else boss_voice(q) for q in s.split('|')])
+        out(k, verb(y, 2.2 if k[0] in 'dfg' else 1.1, .5 if k[0] in 'dfg' else .20), 56)
 def machine(text, speed, flat):
     """抑揚を平らにした、機械の声"""
     import pyopenjtalk, pyworld as pw

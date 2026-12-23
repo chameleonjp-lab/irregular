@@ -17,9 +17,17 @@ const bad = () => {
     el.textContent = s;
     if (el.classList.contains('gl')) el.dataset.t = s;
   };
+/** 読めなくなった回数。4つの記号 */
+export const junk = () => {
+  const b = wide() ? '▓▒░█＃％＆' : '#%&@';
+  return Array.from({ length: 4 }, () => b[(Math.random() * b.length) | 0]).join('');
+};
 /** 文のうち k の割合を、化けた字に変える */
 export const mangle = (s, k) =>
   [...s].map(c => (KEEP.includes(c) || c === ' ' || Math.random() > k ? c : bad())).join('');
+/** 字幕用。結合する記号（タイ語など）は、前の字とひとまとまりにして化けさせる */
+export const spoil = (s, k) =>
+  s.replace(/\P{M}\p{M}*/gu, c => (KEEP.includes(c) || /\s/.test(c) || Math.random() > k ? c : bad()));
 /** el に text を d 秒で打ち出す。err: 直った後に化ける割合（秒数を受け取る関数でもよい）  rot: この秒数の後、全部がくずれていく */
 export function decode(el, text, d = 0.5, err = 0, rot = 0) {
   run.set(el, { text: phrase(text), t0: now, d, err, rot });

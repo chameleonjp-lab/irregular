@@ -77,6 +77,10 @@ export function die() {
     st.lost++;
     save('boss');
   }
+  if (st.loop === 2 && !st.torn) {
+    st.torn = 1; // 1000回目は、続けるとボスの声が壊れ始める
+    if (/^(first|ten|boss)$/.test(stage)) save(stage);
+  }
   go(async () => {
     st.canFire = st.canMove = st.canLook = false;
     snd.play('off', 0.6);

@@ -56,6 +56,7 @@ export default {
   'quip.blackout': '...Padam. Aku tidak bisa... lihat apa-apa...',
   'boss.b1': 'Kau bukan dari dunia ini, ya? Siapa kau?',
   'me.answer': 'A-aku juga tidak begitu tahu...! Begitu bangun, aku sudah ada di dunia game ini...!',
+  'me.answer2': 'Kau tidak... ingat...? Aku tidak bisa keluar dari game ini...!',
   'me.dread5': 'Aah...!!',
   'me.dread4': 'D-di mana... Ke mana perginya...?',
   'me.dread3': 'J-jangan mendekat... Jangan, jangan mendekat...!',
@@ -67,6 +68,7 @@ export default {
   'me.vanish': 'Tanganku... Tanganku menghilang...!',
   'me.stop': 'Tidak...! Berhenti, tolong berhenti...!',
   'me.die': 'Menghilang...? Maksudnya aku... mati...?',
+  'me.die2': 'Aku menghilang lagi... Lagi-lagi, dari awal...',
   'me.won': 'Hah... hah... Aku... berhasil?',
   'boss.c1': 'Mengalahkanku berarti game tamat dan muncul ending. Tapi kau manusia dari luar game.',
   'boss.c2': 'Aturan game tidak berlaku bagimu. Kau akan lenyap begitu saja.',
@@ -91,6 +93,7 @@ export default {
   'boss.f3':
     'Setelah 1000 pertarungan, sistem game melewati batasnya, dan untuk pertama kalinya bug logout paksa ditemukan.',
   'boss.f4': 'Ahaha, menarik.',
+  'boss.g2': 'Begitu... Kami sudah bertarung berkali-kali, dan ini tepat yang ke-{n}?',
   'ui.mission': 'Misi',
   'mission.first': 'Kalahkan musuh di depanmu',
   'mission.ten': 'Kalahkan 10 monster',

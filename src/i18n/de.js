@@ -56,6 +56,7 @@ export default {
   'quip.blackout': '... Aus. Ich sehe ... gar nichts ...',
   'boss.b1': 'Du bist nicht von dieser Welt, oder? Wer bist du?',
   'me.answer': 'I-ich weiß es doch auch nicht ...! Ich bin aufgewacht und war in diesem Videospiel ...!',
+  'me.answer2': 'Du erinnerst dich... nicht...? Ich komme aus diesem Videospiel nicht mehr raus...!',
   'me.dread5': 'Aah ...!!',
   'me.dread4': 'W-wo ... Wo ist es hin ...?',
   'me.dread3': 'B-bleib weg ... Bleib weg, bleib weg ...!',
@@ -67,6 +68,7 @@ export default {
   'me.vanish': 'Meine Hände... Meine Hände verschwinden...!',
   'me.stop': 'Nein...! Hör auf, bitte hör auf...!',
   'me.die': 'Verschwinden... Heißt das, ich... sterbe...?',
+  'me.die2': 'Ich verschwinde schon wieder... Wieder alles von vorn...',
   'me.won': 'Hah... hah... Hab ich... es geschafft?',
   'boss.c1':
     'Mich zu besiegen heißt eigentlich: Spiel geschafft, Abspann. Aber du bist ein Mensch von außerhalb des Spiels.',
@@ -92,6 +94,7 @@ export default {
   'boss.f3':
     'Nach 1000 Kämpfen wurde das Spielsystem über seine Grenze getrieben, und zum ersten Mal wurde der Bug gefunden, der eine Abmeldung erzwingt.',
   'boss.f4': 'Ahaha, interessant.',
+  'boss.g2': 'Verstehe ... Wir haben schon viele Male gekämpft, und das war genau das {n}. Mal?',
   'ui.mission': 'Mission',
   'mission.first': 'Besiege den Gegner vor dir',
   'mission.ten': 'Besiege 10 Monster',

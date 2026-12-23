@@ -54,6 +54,7 @@ $('#resume').onclick = async () => {
   st.met = q.met;
   st.lost = q.lost || 0;
   st.mem = q.mem;
+  st.torn = q.torn;
   st.said = q.said || {};
   startAt(q.stage === 'escape' ? 'ten' : STAGE[q.stage] ? q.stage : 'wake');
 };

@@ -41,6 +41,8 @@ export function lights(k) {
   if (st.dark) v *= 1 - st.dark * smooth(-1, 5, k - c) * 0.96;
   return v * red * out;
 }
+/** 怪物が画面いっぱいに迫っている間。手、銃、照準を隠して、近さを出す */
+const mauled = () => st.t < (st.maul || 0);
 /** 進むボタンと引き金の決まり。台詞の間と、怪物がいる間は進めない（1度見た1000回目だけは、いつでも進める）。1体目とボスは、敵が出ている間だけ撃てる */
 function rules() {
   const story = st.stage === 'first' || st.stage === 'ten',
@@ -57,7 +59,7 @@ function rules() {
   if (!ok) {
     if (press) press.stale = true;
   }
-  st.ready = ok;
+  st.ready = ok && !mauled(); // 食らいつかれている間は、撃てない
   game.arms.low = !ok;
 }
 export function step(dt) {
@@ -156,6 +158,15 @@ export function step(dt) {
   c.updateMatrixWorld();
   for (const m of game.mobs) m.update(dt, st, G);
   game.mobs = game.mobs.filter(m => !m.gone);
+  const maul = mauled();
+  if (maul) {
+    game.arms.dip = 4.5; // 終わったら、下から構え直す
+    game.pipEnd = min(game.pipEnd, st.t);
+    w.muzzle.position.copy(c.position);
+    w.muzzle.intensity = max(w.muzzle.intensity, 0.35);
+  }
+  if (doc.classList.contains('maul') !== maul) doc.classList.toggle('maul', maul);
+  game.arms.hold.visible = !maul;
   if (game.boss) game.boss.update(dt);
   dread(dt);
   orbStep(dt);
@@ -167,10 +178,10 @@ export function step(dt) {
     on('#pips', false);
   }
   $('#ammo b').textContent = st.reload > 0 ? '…' : st.ammo;
-  on('#cross', st.ready);
+  on('#cross', st.ready && !maul);
   on('#hearts', st.gun && !st.safe);
-  on('#ammo', st.ready || (st.gun && st.reload > 0 && st.canFire));
-  const always = st.loop === 2 && st.armed && !st.title && st.hp > 0; // 1000回目は、銃が出た後、進むボタンをいつも出しておく
+  on('#ammo', !maul && (st.ready || (st.gun && st.reload > 0 && st.canFire)));
+  const always = st.loop === 2 && st.armed && !st.title && st.hp > 0 && !st.noGo; // 1000回目は、銃が出てから10体目を倒すまで、進むボタンをいつも出しておく
   on('#go', !dragged() && (st.canGo || always)); // 999回目は、自分の意思では進めないので出さない
   $('#go').classList.toggle('off', always && !st.canGo && !game.pass);
   goErr(dt);
