@@ -138,6 +138,7 @@ export default {
   'ui.restart': 'Продолжить с начала',
   'ui.dead': 'Тебя больше нет',
   'ui.home': 'На главный экран',
+  'ui.moreGames': 'Другие игры',
   'ui.shareX': 'Поделиться в X',
   'dead.card': 'Только не здесь...',
   'dead.post': 'Я ещё могу бороться...',
@@ -178,7 +179,7 @@ export default {
   'end.deaths': 'Смерти',
   'end.hurt': 'Получено ударов',
   'end.accuracy': 'Точность',
-  'end.share': 'Оставить запись в X',
+  'end.shareImage': 'Поделиться картинкой',
   'end.again': 'Снова открыть глаза',
   'end.save': 'Сохранить картинку',
   'end.sheet':
