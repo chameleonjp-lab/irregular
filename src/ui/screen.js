@@ -4,6 +4,7 @@ import { $, doc, st } from '../core/state.js';
 export const screen = n => {
     if (n === 'play' && /^(video|over|end)$/.test(st.scr)) doc.dataset.veil = '';
     st.scr = n;
+    document.activeElement?.blur?.(); // 前に押したボタンが、スペースキーでもう一度押されないように
     doc.dataset.screen = n;
   },
   on = (q, v = true) => $(q).classList.toggle('on', v);

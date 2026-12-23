@@ -82,6 +82,8 @@ export function capStep() {
     box = $('#cap');
   if (box.classList.contains('waist') !== talk) box.classList.toggle('waist', talk);
   if (box.classList.contains('low') !== low) box.classList.toggle('low', low);
+  const lift = st.scr === 'play' && !st.title && !late && !talk && !capP.classList.contains('boss'); // 999回目は、下から3行ぶん上
+  if (box.classList.contains('lift') !== lift) box.classList.toggle('lift', lift);
   if ('low' in doc.dataset !== late) late ? (doc.dataset.low = '') : delete doc.dataset.low;
   if (talk && B.g.visible) {
     B.worldP('pelvis', _p.set(0, 0.06, 0), _p).project(w.cam);
@@ -95,8 +97,12 @@ export function capStep() {
 export function clear() {
   const h = $('#hint');
   if (!h.classList.contains('on')) return;
-  const y =
-    capP.classList.contains('on') && !$('#cap').classList.contains('low')
+  const up = /lift|low/.test($('#cap').className); // 字幕が下にある時は、案内を上へよける
+  const y = up
+    ? capP.classList.contains('on') && !capP.classList.contains('sys')
+      ? min(0, capP.offsetTop - 8 - h.offsetTop - h.offsetHeight)
+      : 0
+    : capP.classList.contains('on')
       ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop)
       : 0;
   if (h.lift !== y) h.style.translate = `-50% ${(h.lift = y)}px`;

@@ -1,6 +1,7 @@
 // 音: すべて WebAudio で鳴らす。鳴らせない環境でもゲームは止めない。
 // 電話、ほかのアプリ、イヤホンの抜き差しなどで音が止まっても、check() が見つけて戻す
 import { asset } from '../config.js';
+import { pull } from './net.js';
 
 const NAMES =
   'wake sys1 shot reload clank pick step0 step1 step2 growl0 growl1 growl2 scream hit head hurt glitch force mission clear spawn burst orb core roar erase warp off over heart gasp hum b1 b2 b3 c1 c2 c3 c4 c5 c6 c7 c8 c9 c10 c4a d1 d2 d3 d4 d5 f2 f3 f4 e1 sys2 heartoff hearton save swipe0 swipe1 fall skit0 skit1 creak sting whisper bang drag buzz crack wet breathe thump'.split(
@@ -8,7 +9,9 @@ const NAMES =
   );
 // 曲。くり返す長さ（秒）。tools/music.py の長さと合わせる
 const LOOP = { title: 32, hall: 40, hall2: 40, boss: 25.6, boss2: 25.6 };
-const ALL = [...Object.keys(LOOP), ...NAMES];
+const ALL = [...Object.keys(LOOP), ...NAMES],
+  LATE = /^(boss2?|over|erase|sys2|core|orb|[bcdef]\d+a?)$/, // ボスより先で使う音。始められるようになった後で読む
+  FIRST = ALL.filter(n => !LATE.test(n) && n !== 'title');
 const SHOW = 1200, // 止まったまま、これだけ過ぎたら知らせる（ミリ秒）
   REBUILD = 1500; // 再開を頼んでも、これだけ戻らなければ、次に触れた時に音の出口を作り直す
 export class Audio {
@@ -19,24 +22,28 @@ export class Audio {
     this.wish = {}; // 鳴っているはずの、くり返しの音。止まった後は、これを見て鳴らし直す
     this.vol = 1;
     this.raw = {};
+    this.busy = {};
+    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+    this.off = O && new O(1, 1, 44100);
     this.held = false; // 一時停止や裏に回った時に、わざと止めている
     this.lost = 0; // 音が止まっているのを見つけた時刻
     this.tries = 0;
     this.onlost = null;
   }
-  /** 読み込みの間に、鳴らせる形まで直しておく。最初に触れた瞬間から、待たずに鳴らせる */
-  async prefetch() {
-    const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    this.off = O && new O(1, 1, 44100);
-    await Promise.all(ALL.map(n => this.get(n)));
+  /** 題名の曲 → 始まりで使う音 → ボスより先の音、の順に読む。鳴らせる形まで直しておくので、触れたらすぐ鳴る */
+  prefetch() {
+    this.title = this.get('title');
+    this.early = this.title.then(() => Promise.all(FIRST.map(n => this.get(n, 'high'))));
+    this.rest = this.early.then(() => Promise.all(ALL.map(n => this.get(n, 'low'))));
   }
-  async get(n) {
-    if (this.buf[n]) return;
+  /** 1つの音を用意する。同じ音を2度読みに行かない */
+  get(n, priority) {
+    if (this.buf[n]) return Promise.resolve();
+    return (this.busy[n] ||= this.fetch(n, priority).finally(() => delete this.busy[n]));
+  }
+  async fetch(n, priority) {
     try {
-      if (!this.raw[n]) {
-        const r = await fetch(asset(`assets/sounds/${n}.mp3`));
-        if (r.ok) this.raw[n] = await r.arrayBuffer();
-      }
+      this.raw[n] = (await this.raw[n]) || (await pull(asset(`assets/sounds/${n}.mp3`), priority));
       const by = this.c && this.c.state !== 'closed' ? this.c : this.off;
       if (!this.raw[n] || !by) return;
       this.buf[n] = await by.decodeAudioData(this.raw[n].slice(0));
@@ -54,14 +61,17 @@ export class Audio {
     c.onstatechange = () => this.c === c && this.check();
     this.at = null;
   }
-  /** 利用者の操作の中で呼ぶ */
-  async unlock() {
+  /** 音の出口を開く。利用者の操作の中で呼ぶ */
+  open() {
     try {
       if (!this.c) this.build();
       if (this.c.state === 'closed') this.rebuild();
       else if (this.c.state !== 'running') this.c.resume().catch(() => {});
-      await Promise.all(ALL.filter(n => !this.buf[n]).map(n => this.get(n))); // 読み込みに失敗した音だけ、もう一度
     } catch {}
+  }
+  unlock() {
+    this.open();
+    this.rest?.then(() => ALL.forEach(n => this.get(n))); // 読み込みに失敗した音だけ、もう一度
   }
   /** 音の出口を作り直し、鳴っているはずの曲を鳴らし直す */
   rebuild() {
@@ -222,8 +232,8 @@ export class Audio {
     if (this.wish[n]) this.wish[n].v = v;
     this.loops[n]?.g.gain.setTargetAtTime(v, this.c.currentTime, f / 3);
   }
-  silence(f = 0.1) {
-    for (const n in this.wish) this.unloop(n, f);
-    for (const h of [...this.live]) h.stop(f);
+  silence(f = 0.1, keep) {
+    for (const n in this.wish) if (n !== keep) this.unloop(n, f);
+    for (const h of [...this.live]) if (!keep || h !== this.loops[keep]) h.stop(f);
   }
 }

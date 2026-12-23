@@ -12,7 +12,7 @@ import { clearNoise } from '../ui/crash.js';
 import { freeMouse, vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
 
-export function reset(s) {
+export function reset(s, keep) {
   calmDown();
   game.voice = false;
   game.pass = null;
@@ -29,7 +29,7 @@ export function reset(s) {
   for (const d of decals) w.scene.remove(d);
   decals.length = 0;
   for (const k in fx) fx[k] = 0;
-  snd.silence(0.1);
+  snd.silence(0.1, keep);
   on('#sink', false);
   clearNoise();
   capOff();

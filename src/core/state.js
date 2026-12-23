@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { Audio } from './audio.js';
+import { snd } from './sound.js';
 import { World } from '../render/world.js';
 
 export const $ = s => document.querySelector(s),
@@ -11,8 +11,8 @@ export const EYE = 1.62,
   MAG = 12,
   KEY = 'irregular.v1',
   REST = 0.28;
+export { snd };
 export const w = new World($('#gl')),
-  snd = new Audio(),
   fx = w.fx;
 export const st = {
   ev: {},

@@ -51,7 +51,6 @@ function rules() {
   // 構える前から押していた指では撃たない。敵が出てから、押し直してもらう
   if (!ok) {
     if (press) press.stale = true;
-    keys.delete('Space');
   }
   st.ready = ok;
   game.arms.low = !ok;
@@ -59,6 +58,7 @@ function rules() {
 export function step(dt) {
   tickText(st.t, st.calm);
   clear();
+  if (doc.classList.contains('mouse') === st.touch) doc.classList.toggle('mouse', !st.touch);
   if (doc.classList.contains('calm') !== !!st.calm) doc.classList.toggle('calm', !!st.calm);
   mutter(dt);
   st.t += dt;
@@ -71,7 +71,7 @@ export function step(dt) {
     !st.force &&
     abs(st.yaw) < FREE + 0.1 &&
     !st.spin &&
-    (dragged() || keys.has('go') || st.auto || keys.has('KeyW') || keys.has('ArrowUp'));
+    (dragged() || keys.has('go') || st.auto || keys.has('Space') || keys.has('KeyW') || keys.has('ArrowUp'));
   st.move = lerp(st.move, wantGo ? 1 : 0, min(1, dt * 8));
   let v = st.move * 1.95 * dt * (dragged() ? st.pace : 1),
     stop = 1e9;
@@ -116,14 +116,7 @@ export function step(dt) {
   }
   st.fireT -= dt;
   if (press && !press.on && st.t - press.still > 0.17) press.on = true;
-  if (
-    st.ready &&
-    ((press?.on && !press.stale) || keys.has('Space')) &&
-    st.fireT <= 0 &&
-    st.reload <= 0 &&
-    !st.force &&
-    !st.spin
-  ) {
+  if (st.ready && press?.on && !press.stale && st.fireT <= 0 && st.reload <= 0 && !st.force && !st.spin) {
     if (st.ammo > 0) fire();
     else reload();
   }

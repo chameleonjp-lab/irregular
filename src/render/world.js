@@ -1,6 +1,7 @@
 // 描画の土台: 廊下・床の映り込み・人物用の照明・画面全体の仕上げ
 import * as THREE from 'three';
 import { asset } from '../config.js';
+import { pull } from '../core/net.js';
 import { Marks } from './marks.js';
 import { GLTFLoader } from '../../vendor/GLTFLoader.js';
 
@@ -188,34 +189,29 @@ export class World {
     this.fx = { lid: 0, fade: 0, white: 0, glitch: 0, warp: 0, hurt: 0, blur: 0, off: 0, mono: 0, gamey: 0 };
     this.post();
   }
-  async load(progress) {
+  async load() {
     const gl = new GLTFLoader(),
       tl = new THREE.TextureLoader();
-    let n = 0;
-    const N = 16,
-      tick = x => (progress(++n / N), x);
     // 模型。.glb を配れない置き場所では、同じ中身を文字にした .glb.txt を読む
     const model = async f => {
-      let r = await fetch(asset(`assets/models/${f}.glb`)).catch(() => null),
-        b;
-      if (r?.ok) b = await r.arrayBuffer();
+      let b = await pull(asset(`assets/models/${f}.glb`)).catch(() => null);
       if (!b || new DataView(b).getUint32(0, true) !== 0x46546c67) {
-        r = await fetch(asset(`assets/models/${f}.glb.txt`));
-        if (!r.ok) throw new Error(f + ' を読み込めません');
-        const t = atob((await r.text()).trim()),
+        const r = await pull(asset(`assets/models/${f}.glb.txt`));
+        if (!r) throw new Error(f + ' を読み込めません');
+        const t = atob(new TextDecoder().decode(r).trim()),
           u = new Uint8Array(t.length);
         for (let i = 0; i < t.length; i++) u[i] = t.charCodeAt(i);
         b = u.buffer;
       }
       return gl.parseAsync(b, '');
     };
-    const g = f => model(f).then(tick),
+    const g = f => model(f),
       t = (f, srgb, rep = true) =>
         tl.loadAsync(asset(`assets/textures/${f}.jpg`)).then(x => {
           if (srgb) x.colorSpace = THREE.SRGBColorSpace;
           if (rep) x.wrapS = x.wrapT = THREE.RepeatWrapping;
           x.anisotropy = 8;
-          return tick(x);
+          return x;
         });
     const [hall, arms, worker, crawler, riser, boss, lm, fc, fn, fr, wc, wn, wr, cc, cn, mr] = await Promise.all([
       g('hall'),

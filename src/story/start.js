@@ -18,7 +18,7 @@ export function resumeButton() {
 export function toTitle() {
   st.run++;
   tickWaits();
-  reset(2);
+  reset(2, 'title'); // もう鳴っている題名の曲は、止めない
   st.title = true;
   vid.classList.remove('on');
   vid.pause();
@@ -45,6 +45,7 @@ export const STAGE = { wake, first, ten, boss: bossIn };
 export function startAt(stage) {
   snd.unlock();
   go(async () => {
+    if (stage === 'boss') await Promise.race([snd.rest, new Promise(r => setTimeout(r, 4000))]); // 声と曲を待つ
     const lp = st.loop,
       cp = st.cp;
     reset(2);
