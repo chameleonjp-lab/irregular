@@ -50,6 +50,8 @@ export const st = {
   shake: 0,
   kills: 0,
   lost: 0, // ボスに負けた回数
+  mode: 'normal', // 難易度。easy / normal / hard
+  cores: [], // 壊れているボスの弱点の番号。負けて続ける時に引き継ぐ
   touch: matchMedia('(pointer:coarse)').matches,
   stage: 'wake',
   shots: 0,

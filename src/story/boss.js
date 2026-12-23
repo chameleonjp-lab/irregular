@@ -12,6 +12,7 @@ import { L, setU } from '../render/world.js';
 import { flutter } from './dread.js';
 import { startAt } from './start.js';
 import { cap, say, bossSay, mission } from '../ui/caption.js';
+import { passable } from './scene.js';
 import { decode, junk } from '../ui/glitch.js';
 import { coreUI, hearts } from '../ui/hud.js';
 import { freeMouse } from '../ui/pause.js';
@@ -197,31 +198,48 @@ export async function bossIn() {
   if (!st.gun) giveGun();
   st.canFire = false;
   snd.music('', 0, 4);
-  if (redo) return bossAgain();
-  await arrive();
-  await bossSay('b1');
-  await say(tx(knows() ? 'me.answer2' : 'me.answer'), 4.6); // 思い出した後は、ボスだけが忘れている
-  await bossSay('b2');
-  await bossLast();
+  if (redo) {
+    // 再挑戦。目の前に立っている所から、最後の台詞だけを聞いて始まる。前に壊した弱点は、壊れたまま
+    game.boss = new Boss(w);
+    game.boss.wounded(st.cores);
+    game.boss.g.position.z = -(st.s + 3.9);
+    st.pitch = 0.06;
+    st.dark = 0.2;
+  }
+  await passable(
+    async () => {
+      if (redo) await wait(1.2);
+      else {
+        await arrive();
+        await bossSay('b1');
+        await say(tx(knows() ? 'me.answer2' : 'me.answer'), 4.6); // 思い出した後は、ボスだけが忘れている
+        await bossSay('b2');
+        st.met = 1;
+        save('boss');
+      }
+      await bossSay('b3');
+    },
+    () => stand(redo),
+  );
+  await fight();
 }
-export const bossLast = async () => {
+/** 登場と会話を飛ばした時。ボスが数歩先に立ち、戦いが始まる直前の状態にする */
+function stand(redo) {
+  const B = (game.boss ||= new Boss(w));
+  B.g.visible = true;
+  B.g.position.z = -(st.s + 3.9);
+  B.x = B.walk = 0;
+  B.z0 = null;
+  st.pitch = 0.05;
+  fx.fade = fx.glitch = 0;
+  if (!redo) {
+    game.lamp = dim;
+    st.dark = 0;
+    st.red = 0.12;
+  }
+  st.canLook = true;
   st.met = 1;
   save('boss');
-  await bossSay('b3');
-  await fight();
-};
-/** 負けが続いた時の手助け。3回負けたら左肩、次に右肩、次に頭の弱点が、始めから壊れている（番号は 0右肩 1左肩 2腹 3頭） */
-const HELP = [1, 0, 3],
-  HELP_FROM = 3;
-/** 再挑戦。目の前に立っている所から、最後の台詞だけを聞いて始まる */
-export async function bossAgain() {
-  game.boss = new Boss(w);
-  game.boss.wounded(HELP.slice(0, max(0, st.lost - HELP_FROM + 1)));
-  game.boss.g.position.z = -(st.s + 3.9);
-  st.pitch = 0.06;
-  st.dark = 0.2;
-  await wait(1.2);
-  await bossLast();
 }
 const place = A => {
   game.boss.g.position.z = -(st.s + A.D);
@@ -454,94 +472,109 @@ export async function defeat(D) {
   const d0 = D,
     x0 = game.boss.x;
   game.boss.walk = 0.6;
-  await anim(1.6, k => {
-    game.boss.g.position.z = -(st.s + lerp(d0, 3.6, k));
-    game.boss.x = lerp(x0, 0, k);
-    game.boss.bow = sin((k * PI) / 2);
-    st.red = 1 - k * 0.55;
+  await passable(async () => {
+    await anim(1.6, k => {
+      game.boss.g.position.z = -(st.s + lerp(d0, 3.6, k));
+      game.boss.x = lerp(x0, 0, k);
+      game.boss.bow = sin((k * PI) / 2);
+      st.red = 1 - k * 0.55;
+    });
+    game.boss.walk = 0;
+    game.boss.unmask();
+    snd.play('core', 0.7, { rate: 1.4 });
+    game.boss.rig.solve();
+    game.bits.add(game.boss.worldP('head', new V(0, 0.1, 0.1), new V()), 90, [0xe8e6de, 0xcfcdc4], {
+      v: 1.8,
+      s: 0.05,
+      r: 0.08,
+    });
+    await wait(1.2);
+    anim(1.4, k => (game.boss.bow = 1 - k)).catch(() => {});
+    let vis = 0;
+    const er = (to, d) => {
+      const a = vis;
+      vis = to;
+      anim(d, k => {
+        setU(game.arms.root, 'uDis', lerp(a, to, k));
+        setU(game.arms.gun, 'uDis', 0);
+        setU(game.arms.slide, 'uDis', 0);
+      }).catch(() => {});
+    }; // 崩れるのは、この世界の物ではない体だけ。銃はゲームの物なので無傷で残る
+    // 力が抜けた後、構えた銃の先で、自分の手が崩れ始めているのに気づく。ボスはまだ動いているので、銃は下ろさない
+    await say(tx('me.won'), 3);
+    st.eras = true;
+    snd.play('glitch', 0.6, { rate: 0.8 });
+    fx.glitch = st.calm ? 0.15 : 0.4;
+    er(0.05, 1.2);
+    anim(2.2, k => (game.arms.see = smooth(0, 1, k))).catch(() => {});
+    await wait(0.5);
+    fx.glitch = 0;
+    await say(tx('me.hand2'), 1.6);
+    snd.play('erase', 0.8);
+    snd.play('gasp', 0.8);
+    if (!st.calm) st.shake = 0.4;
+    er(0.24, 9);
+    await wait(1.2);
+    snd.play('heart', 0.9);
+    await say(tx('me.vanish'), 3.8);
+    st.red = 0.3;
+    await wait(0.6);
+    snd.play('heart', 1);
+    await say(tx('me.stop'), 3.4);
+    await wait(0.7);
+    er(0.32, 9);
+    anim(1.4, k => (game.arms.see = 1 - 0.5 * smooth(0, 1, k))).catch(() => {}); // ボスが話す間は、少し下げる
+    await bossSay('c1');
+    await bossSay('c2');
+    snd.play('heart', 0.9);
+    await say(tx(knows() ? 'me.die2' : 'me.die'), 3.4);
+    er(0.42, 8);
+    await bossSay('c3');
+    await wait(0.5);
+    await bossSay(bug ? 'c4' : 'c4a');
+    await bossSay(bug ? 'c5' : 'c5a'); // 記憶が残るかもしれないのは、1000回目の後だけ
+    er(0.48, 5);
+    if (bug) {
+      await bossSay('c6');
+      await bossSay('c7');
+    }
+    const c8 = bossSay('c8');
+    c8.catch(() => {}); // 銃を送る途中で飛ばされた時
+    game.boss.cast = 0.0;
+    anim(1.1, k => (game.boss.cast = sin(k * PI) * 0.8)).catch(() => {});
+    await wait(1.4);
+    await sendGun();
+    await c8;
+    st.gun = false;
+    game.arms.see = 0;
+    er(0.84, 6);
+    cap('', 0.1);
+    await bossSay('c9');
+    await bossSay('c10');
+    snd.play('erase', 0.5, { rate: 1.8 });
+    await anim(1.5, k => {
+      fx.fade = k;
+      fx.glitch = k * 0.8;
+    });
   });
-  game.boss.walk = 0;
-  game.boss.unmask();
-  snd.play('core', 0.7, { rate: 1.4 });
-  game.boss.rig.solve();
-  game.bits.add(game.boss.worldP('head', new V(0, 0.1, 0.1), new V()), 90, [0xe8e6de, 0xcfcdc4], {
-    v: 1.8,
-    s: 0.05,
-    r: 0.08,
-  });
-  await wait(1.2);
-  anim(1.4, k => (game.boss.bow = 1 - k)).catch(() => {});
-  let vis = 0;
-  const er = (to, d) => {
-    const a = vis;
-    vis = to;
-    anim(d, k => {
-      setU(game.arms.root, 'uDis', lerp(a, to, k));
-      setU(game.arms.gun, 'uDis', 0);
-      setU(game.arms.slide, 'uDis', 0);
-    }).catch(() => {});
-  }; // 崩れるのは、この世界の物ではない体だけ。銃はゲームの物なので無傷で残る
-  // 力が抜けた後、構えた銃の先で、自分の手が崩れ始めているのに気づく。ボスはまだ動いているので、銃は下ろさない
-  await say(tx('me.won'), 3);
-  st.eras = true;
-  snd.play('glitch', 0.6, { rate: 0.8 });
-  fx.glitch = st.calm ? 0.15 : 0.4;
-  er(0.05, 1.2);
-  anim(2.2, k => (game.arms.see = smooth(0, 1, k))).catch(() => {});
-  await wait(0.5);
+  // 飛ばした時も、体が消え、銃を手放した後の暗闇から続ける
+  fx.fade = 1;
   fx.glitch = 0;
-  await say(tx('me.hand2'), 1.6);
-  snd.play('erase', 0.8);
-  snd.play('gasp', 0.8);
-  if (!st.calm) st.shake = 0.4;
-  er(0.24, 9);
-  await wait(1.2);
-  snd.play('heart', 0.9);
-  await say(tx('me.vanish'), 3.8);
-  st.red = 0.3;
-  await wait(0.6);
-  snd.play('heart', 1);
-  await say(tx('me.stop'), 3.4);
-  await wait(0.7);
-  er(0.32, 9);
-  anim(1.4, k => (game.arms.see = 1 - 0.5 * smooth(0, 1, k))).catch(() => {}); // ボスが話す間は、少し下げる
-  await bossSay('c1');
-  await bossSay('c2');
-  snd.play('heart', 0.9);
-  await say(tx(knows() ? 'me.die2' : 'me.die'), 3.4);
-  er(0.42, 8);
-  await bossSay('c3');
-  await wait(0.5);
-  await bossSay(bug ? 'c4' : 'c4a');
-  await bossSay(bug ? 'c5' : 'c5a'); // 記憶が残るかもしれないのは、1000回目の後だけ
-  er(0.48, 5);
-  if (bug) {
-    await bossSay('c6');
-    await bossSay('c7');
-  }
-  const c8 = bossSay('c8');
-  game.boss.cast = 0.0;
-  anim(1.1, k => (game.boss.cast = sin(k * PI) * 0.8)).catch(() => {});
-  await wait(1.4);
-  await sendGun();
-  await c8;
+  st.eras = true;
   st.gun = false;
   game.arms.see = 0;
-  er(0.84, 6);
-  cap('', 0.1);
-  await bossSay('c9');
-  await bossSay('c10');
-  snd.play('erase', 0.5, { rate: 1.8 });
-  await anim(1.5, k => {
-    fx.fade = k;
-    fx.glitch = k * 0.8;
-  });
-  fx.glitch = 0;
+  game.arms.show(false, false);
+  const g = game.arms.pick;
+  g.visible = false;
+  g.scale.setScalar(1);
+  setU(g, 'uFlash', 0);
+  setU(g, 'uScan', -9);
   st.stage = 'over';
   const lost = knows(); // 振り返らずに、1001回目も倒してしまった
   st.was = st.loop;
   st.loop = min(3, st.loop + 1);
   st.lost = st.met = 0;
+  st.cores = [];
   save('wake');
   snd.silence(0.3);
   await gameOver(lost);
@@ -556,14 +589,17 @@ export async function gameOver(lost) {
   screen('over');
   decode($('#over h2'), tx('ui.over'), 0.8, 0.02);
   snd.play('over', 0.9);
-  await wait(3.6);
+  await passable(async () => {
+    await wait(3.6);
+    $('#over h2').style.opacity = 0;
+    await wait(0.9);
+    $('#cap').style.display = 'block';
+    for (const id of lost ? ['d1', 'g2'] : auto ? ['d1', 'd2', 'd3', 'd4', 'd5'] : ['d1', 'f2', 'f3', 'f4']) {
+      await bossSay(id, { n: junk() });
+      await wait(0.4);
+    }
+  });
   $('#over h2').style.opacity = 0;
-  await wait(0.9);
-  $('#cap').style.display = 'block';
-  for (const id of lost ? ['d1', 'g2'] : auto ? ['d1', 'd2', 'd3', 'd4', 'd5'] : ['d1', 'f2', 'f3', 'f4']) {
-    await bossSay(id, { n: junk() });
-    await wait(0.4);
-  }
   if (lost) snd.play('off', 1, { key: 1 });
   else await wait(0.6);
   $('#cap').style.display = '';

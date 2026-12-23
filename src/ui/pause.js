@@ -50,7 +50,8 @@ document.addEventListener('visibilitychange', () => {
     game.last = performance.now();
   }
 });
-$('#menu').onclick = pause;
+// 「スキップ」を続けて押した時に、その場所へ上がってきた一時停止を押してしまわないようにする
+$('#menu').onclick = () => performance.now() - (game.skipAt || -999) > 700 && pause();
 $('#back').onclick = () => {
   snd.unlock();
   unpause();

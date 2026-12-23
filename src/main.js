@@ -22,6 +22,7 @@ import { coreUI } from './ui/hud.js';
 import { vid, pause } from './ui/pause.js';
 import { screen } from './ui/screen.js';
 
+const STARTS = () => document.querySelectorAll('.starts [data-mode]');
 applyText();
 rescue.fn = toTitle;
 $('#lang').onchange = async e => {
@@ -34,7 +35,8 @@ $('#lang').onchange = async e => {
   coreUI();
   if (st.scr === 'title') resumeButton();
 };
-$('#start').onclick = async () => {
+/** 選んだ難易度で、初めから始める */
+const begin = async mode => {
   snd.unlock();
   vid.src = wakeSrc();
   vid.play().catch(() => {});
@@ -45,6 +47,7 @@ $('#start').onclick = async () => {
     localStorage.removeItem(KEY);
   } catch {}
   resetRecord();
+  st.mode = mode;
   $('#resume').hidden = $('#resumeLost').hidden = true;
   go(() => {
     $('.title-links').hidden = false; // 次にホームへ戻った時から出す
@@ -52,6 +55,7 @@ $('#start').onclick = async () => {
     return opening();
   });
 };
+for (const b of STARTS()) b.onclick = () => begin(b.dataset.mode);
 $('#resume').onclick = async () => {
   snd.unlock();
   await langReady();
@@ -60,9 +64,11 @@ $('#resume').onclick = async () => {
   if (!q) return;
   readRecord();
   st.loop = q.loop;
+  st.mode = q.mode;
   st.cp = q.cp;
   st.met = q.met;
   st.lost = q.lost;
+  st.cores = q.cores;
   st.mem = q.mem;
   st.torn = q.torn;
   st.said = q.said;
@@ -133,7 +139,7 @@ requestAnimationFrame(frame);
     p.classList.add('wait');
     await sounding();
     p.hidden = true;
-    $('#start').disabled = $('#resume').disabled = false;
+    for (const b of [...STARTS(), $('#resume')]) b.disabled = false;
   } catch (e) {
     window.loading.fail(e);
   }

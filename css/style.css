@@ -435,6 +435,9 @@ input[type='checkbox'] {
 #cross i.hit {
   animation: hit 0.22s;
 }
+#cross i.chest {
+  opacity: 0.85;
+}
 #cross i.kill {
   --c: var(--red);
   animation: hit 0.4s;
@@ -677,6 +680,14 @@ input[type='checkbox'] {
   font-family: var(--dot);
   text-shadow: 0 1px 4px #000;
 }
+#ammo {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+#ammo svg {
+  display: none;
+}
 #ammo b {
   font-weight: 400;
   font-size: calc(38 * var(--px));
@@ -720,6 +731,48 @@ input[type='checkbox'] {
   fill: none;
   stroke: currentColor;
   stroke-width: 3;
+}
+/* 「撃つ」は右下。弾の数は、その左に置いて、押すと弾を込める */
+#fire {
+  left: auto;
+  bottom: max(calc(14 * var(--px)), env(safe-area-inset-bottom));
+  height: calc(86 * var(--px));
+  right: max(calc(16 * var(--px)), env(safe-area-inset-right));
+}
+html:not(.mouse) #ammo {
+  right: calc(max(calc(16 * var(--px)), env(safe-area-inset-right)) + calc(106 * var(--px)));
+  display: flex;
+  align-items: center;
+  min-height: calc(48 * var(--px));
+  padding: 0 calc(12 * var(--px));
+  color: var(--sys);
+  background: #06262bc9;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+}
+html:not(.mouse) #ammo b {
+  min-width: 1.05em;
+  font-size: calc(30 * var(--px));
+  text-align: right;
+}
+html:not(.mouse) #ammo svg {
+  display: block;
+  width: calc(22 * var(--px));
+  height: calc(22 * var(--px));
+  margin-left: calc(9 * var(--px));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+}
+/* 横の画面では、字幕の横に並べず、「撃つ」の上に離して置く */
+@media (min-aspect-ratio: 1/1) {
+  html:not(.mouse) #ammo {
+    right: max(calc(16 * var(--px)), env(safe-area-inset-right));
+    top: calc(50% - calc(62 * var(--px)));
+    bottom: auto;
+  }
+}
+#ammo.full svg {
+  opacity: 0.3;
 }
 /* いつも出しておく間（1000回目）に、いまは進めないことを示す */
 .round.off {
@@ -857,6 +910,8 @@ input[type='checkbox'] {
   padding: calc(5 * var(--px)) calc(14 * var(--px));
   background: #050a0bbf;
   color: var(--sys);
+  white-space: pre-line;
+  text-wrap: balance;
 }
 #cap p {
   --edge: #04080a; /* 縁の色 */
@@ -1028,9 +1083,43 @@ input[type='checkbox'] {
   min-height: calc(46 * var(--px));
   padding: calc(8 * var(--px)) calc(18 * var(--px));
 }
-[data-screen='video']:not(.first) #skip,
+#skip {
+  z-index: 6; /* 暗い画面や警報の上にも出す */
+  transition: none;
+}
 [data-skip] #skip {
   display: block;
+}
+#skip kbd {
+  display: none;
+  margin-left: calc(9 * var(--px));
+  padding: 0 0.45em;
+  border: 1px solid;
+  font: inherit;
+  font-size: 0.8em;
+}
+.mouse #skip kbd {
+  display: inline-block;
+}
+[data-screen='pause'] #skip {
+  display: none;
+}
+/* 「スキップ」が右上にある間、一時停止はその下に置く */
+[data-screen='play'][data-skip] #menu {
+  top: calc(max(calc(14 * var(--px)), env(safe-area-inset-top)) + calc(56 * var(--px)));
+}
+/* 解説で、いま使うボタンを光らせる */
+.teach {
+  animation: teach 1s steps(2) infinite;
+}
+.calm .teach {
+  animation: none;
+  filter: brightness(1.7);
+}
+@keyframes teach {
+  50% {
+    filter: brightness(2.1);
+  }
 }
 /* 音が止まった時の知らせ */
 #mute {
@@ -1070,7 +1159,7 @@ input[type='checkbox'] {
   left: max(14px, env(safe-area-inset-left));
   right: auto;
 }
-[data-screen='play']:not([data-skip]) #menu {
+[data-screen='play'] #menu {
   display: flex;
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
@@ -1101,7 +1190,7 @@ input[type='checkbox'] {
     flex-wrap: wrap;
   }
   #hint {
-    top: 64%;
+    top: 68%;
   }
   .screen {
     gap: calc(8 * var(--px));
@@ -1157,6 +1246,9 @@ input[type='checkbox'] {
 #pips i.x {
   background: var(--red);
   border-color: var(--red);
+}
+#pips i.h {
+  background: linear-gradient(45deg, var(--red) 50%, #0000 50%);
 }
 /* やられた時の傷あと */
 #hud > #wound {
@@ -1284,6 +1376,7 @@ input[type='checkbox'] {
 .memory #cross,
 .memory #hearts,
 .memory #ammo,
+.memory #fire,
 .memory #go {
   visibility: hidden;
 }
@@ -1619,17 +1712,17 @@ input[type='checkbox'] {
 /* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
-  src: url(../assets/fonts/dot-zh-Hans.woff2?v=ce2fa0fb) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hans.woff2?v=c2b40ca1) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot TC';
-  src: url(../assets/fonts/dot-zh-Hant.woff2?v=28c44ebf) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hant.woff2?v=cd625e23) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot KR';
-  src: url(../assets/fonts/dot-ko.woff2?v=2fa066ff) format('woff2');
+  src: url(../assets/fonts/dot-ko.woff2?v=9b95b82c) format('woff2');
   font-display: swap;
 }
 :root:lang(zh-Hans) {
@@ -1647,7 +1740,7 @@ input[type='checkbox'] {
 }
 @font-face {
   font-family: 'Irregular Dot RU';
-  src: url(../assets/fonts/dot-ru.woff2?v=534bbadf) format('woff2');
+  src: url(../assets/fonts/dot-ru.woff2?v=0fc9be84) format('woff2');
   font-display: swap;
 }
 :root:lang(ru) {
@@ -2090,6 +2183,124 @@ input[type='checkbox'] {
     text-align: center;
   }
 }
+/* 「スキップ」と一時停止が縦に並ぶ間は、題目を右へ伸ばさない */
+[data-skip] #mission {
+  max-width: calc(100vw - 104 * var(--px));
+}
+
+/* 難易度ごとの開始ボタン。横に3つ並べ、続きのボタンは、入りきらなければ下の段へ */
+.lead {
+  margin: 0 0 calc(-6 * var(--px));
+  font: 700 calc(16 * var(--px))/1.2 var(--sans);
+  color: #ffd9a0;
+}
+.starts {
+  gap: calc(8 * var(--px));
+  max-width: 100%;
+}
+#title .starts [data-mode] {
+  display: flex;
+  align-items: center;
+  gap: calc(6 * var(--px));
+  min-width: 0;
+}
+#title .starts button {
+  padding: calc(7 * var(--px)) calc(16 * var(--px)) calc(7 * var(--px)) calc(11 * var(--px));
+  border-radius: calc(22 * var(--px));
+  font-size: calc(17 * var(--px));
+  line-height: 1.2;
+}
+.starts b {
+  display: block;
+}
+.starts small {
+  font-size: calc(12 * var(--px));
+  line-height: 1.25;
+}
+#title .starts svg {
+  flex: none;
+  width: calc(17 * var(--px));
+  height: calc(17 * var(--px));
+  fill: currentColor;
+}
+@media (max-width: 480px) {
+  .starts {
+    width: 100%;
+  }
+  #title .starts [data-mode] {
+    flex: 1 1 30%;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
+    padding: calc(7 * var(--px)) calc(5 * var(--px));
+    font-size: calc(15 * var(--px));
+    text-align: center;
+  }
+  #title .starts svg {
+    display: none;
+  }
+}
+@media (max-width: 480px) {
+  #title .starts #resume {
+    flex: 0 1 auto;
+    display: block;
+    padding-inline: calc(20 * var(--px));
+    text-align: left;
+  }
+}
+#title .starts #resume[hidden] {
+  display: none;
+}
+/* 横向きのスマホは低いので、1段に収める */
+@media (max-height: 420px) and (orientation: landscape) {
+  .lead,
+  #title .starts svg {
+    display: none;
+  }
+  #title .starts button {
+    padding: 4px 13px;
+    font-size: 15px;
+  }
+  .starts small {
+    font-size: 11px;
+  }
+}
+/* イージーで、まだ撃てない間 */
+#cross.hold {
+  opacity: 0.35;
+}
+
+/* 小さい画面で、ボタンと案内を重ねない */
+[data-skip] #cores {
+  visibility: hidden;
+}
+@media (max-width: 350px) {
+  html:not(.mouse) #ammo small {
+    display: none;
+  }
+  #hint {
+    font-size: calc(15 * var(--px));
+  }
+}
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  /* 低い横画面では、題目の大きな文字が弾の数に届くので、出ている間だけ隠す。左上の題目も、案内が出ている間は隠す */
+  body:has(#toast.on) #ammo,
+  body:has(#hint.on) #mission {
+    visibility: hidden;
+  }
+  /* 低い横画面では、一時停止を「スキップ」の左に置く */
+  [data-screen='play'][data-skip] #menu {
+    top: max(calc(14 * var(--px)), env(safe-area-inset-top));
+    right: calc(max(calc(14 * var(--px)), env(safe-area-inset-right)) + calc(212 * var(--px)));
+  }
+  html:not(.mouse) #hint {
+    max-width: calc(100vw - 2 * (max(16 * var(--px), env(safe-area-inset-right)) + 132 * var(--px)));
+  }
+  #save {
+    right: calc(150 * var(--px));
+    left: calc(150 * var(--px));
+  }
+}
 /* 横に広い画面では、ホームの右側に縦に並べる */
 @media (hover: hover) and (pointer: fine) and (min-width: 1100px) and (min-height: 480px) and (min-aspect-ratio: 4/3) {
   #title .keys {
@@ -2099,9 +2310,9 @@ input[type='checkbox'] {
     display: grid;
     grid-template-columns: auto auto;
     align-items: center;
-    gap: calc(10 * var(--px)) calc(20 * var(--px));
+    gap: calc(4 * var(--px)) calc(20 * var(--px));
     max-width: 40vw;
-    padding: calc(18 * var(--px)) calc(22 * var(--px));
+    padding: calc(16 * var(--px)) calc(22 * var(--px));
     border-radius: calc(16 * var(--px));
     background: #0d0a07cc;
   }
@@ -2111,7 +2322,17 @@ input[type='checkbox'] {
   #title h1 {
     max-width: 50vw;
   }
+  #title {
+    gap: calc(9 * var(--px));
+  }
   #title .note {
-    max-width: 42vw;
+    max-width: 45vw;
+  }
+  #title .starts {
+    max-width: 44vw;
+  }
+  #title .starts button {
+    padding-block: calc(4 * var(--px));
+    min-height: calc(50 * var(--px));
   }
 }

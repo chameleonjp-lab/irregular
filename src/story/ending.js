@@ -24,7 +24,7 @@ export async function ending(no) {
   snd.play('glitch', 0.6);
   snd.music('title', 0.45, 4);
   // カード生成の完了を待たずに、再プレイとホームを使えるようにする。
-  showCard({ ...record(), no }).catch(console.error);
+  showCard({ ...record(), no, mode: st.mode }).catch(console.error);
   await wait(0.5);
   box.classList.add('ready');
   $('#again').focus({ preventScroll: true });

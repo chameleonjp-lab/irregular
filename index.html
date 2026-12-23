@@ -21,7 +21,7 @@
 <script>
 /* 読み込みの%と題名の曲。ほかの何も待たずに始める。残りのプログラム（#rest）は、曲が届いた後に src/boot.js が読む。all（合計のバイト数）は tools/stamp.py が書き込む */
 window.loading = {
-  all: 15812315, got: 0, top: 0,
+  all: 15828809, got: 0, top: 0,
   bgm: fetch('assets/sounds/title.mp3?v=fb63cd37', { priority: 'high' }).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b && loading.add(b.byteLength), b)).catch(() => null),
   add(n) { this.got += n; this.show(); },
   show(v) {
@@ -53,16 +53,16 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=ba4e41fd">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=910b6bfe","./src/actors/arms.js":"./src/actors/arms.js?v=7c5654f6","./src/actors/aura.js":"./src/actors/aura.js?v=f8484a0e","./src/actors/bits.js":"./src/actors/bits.js?v=dee3ab24","./src/actors/boss.js":"./src/actors/boss.js?v=652b986a","./src/actors/gore.js":"./src/actors/gore.js?v=0fa402e1","./src/actors/math.js":"./src/actors/math.js?v=9467ed81","./src/actors/mob.js":"./src/actors/mob.js?v=19175489","./src/actors/motion.js":"./src/actors/motion.js?v=681cbd65","./src/actors/rig.js":"./src/actors/rig.js?v=3d3453df","./src/battle/damage.js":"./src/battle/damage.js?v=4009584e","./src/battle/gun.js":"./src/battle/gun.js?v=8d8b525c","./src/battle/orbs.js":"./src/battle/orbs.js?v=f0911dd3","./src/battle/turning.js":"./src/battle/turning.js?v=df12c7ca","./src/boot.js":"./src/boot.js?v=206bae9f","./src/config.js":"./src/config.js?v=138be1ac","./src/core/audio.js":"./src/core/audio.js?v=37f783a0","./src/core/flow.js":"./src/core/flow.js?v=114a4c03","./src/core/input.js":"./src/core/input.js?v=aef6bd7f","./src/core/loop.js":"./src/core/loop.js?v=80d162bc","./src/core/net.js":"./src/core/net.js?v=7392e539","./src/core/record.js":"./src/core/record.js?v=5b22781a","./src/core/save.js":"./src/core/save.js?v=041bc48f","./src/core/sound.js":"./src/core/sound.js?v=58ccbcb4","./src/core/starts.js":"./src/core/starts.js?v=64c6c85c","./src/core/state.js":"./src/core/state.js?v=8ac2c755","./src/i18n/de.js":"./src/i18n/de.js?v=ca84b892","./src/i18n/en.js":"./src/i18n/en.js?v=2ac99a4c","./src/i18n/es.js":"./src/i18n/es.js?v=62b7f1a5","./src/i18n/fr.js":"./src/i18n/fr.js?v=368e7249","./src/i18n/id.js":"./src/i18n/id.js?v=81aca9d8","./src/i18n/it.js":"./src/i18n/it.js?v=2bceb13d","./src/i18n/ja.js":"./src/i18n/ja.js?v=85a35f63","./src/i18n/ko.js":"./src/i18n/ko.js?v=8d793223","./src/i18n/phrase.js":"./src/i18n/phrase.js?v=25abdca0","./src/i18n/pt-BR.js":"./src/i18n/pt-BR.js?v=8fd91bc7","./src/i18n/ru.js":"./src/i18n/ru.js?v=a7155c64","./src/i18n/text.js":"./src/i18n/text.js?v=8cc31ff3","./src/i18n/th.js":"./src/i18n/th.js?v=6a988773","./src/i18n/tr.js":"./src/i18n/tr.js?v=df5b044e","./src/i18n/vi.js":"./src/i18n/vi.js?v=05e33aa0","./src/i18n/zh-Hans.js":"./src/i18n/zh-Hans.js?v=f759b0f7","./src/i18n/zh-Hant.js":"./src/i18n/zh-Hant.js?v=d0ca24c6","./src/main.js":"./src/main.js?v=e420f887","./src/render/blood.js":"./src/render/blood.js?v=be91f739","./src/render/marks.js":"./src/render/marks.js?v=50bcfad9","./src/render/world.js":"./src/render/world.js?v=314ac13a","./src/story/boss.js":"./src/story/boss.js?v=51a57b33","./src/story/doubt.js":"./src/story/doubt.js?v=5ddc3caa","./src/story/dread.js":"./src/story/dread.js?v=65054ea3","./src/story/ending.js":"./src/story/ending.js?v=38a1e0ac","./src/story/memory.js":"./src/story/memory.js?v=cf27d5de","./src/story/opening.js":"./src/story/opening.js?v=6515d445","./src/story/quips.js":"./src/story/quips.js?v=e91f36f6","./src/story/scene.js":"./src/story/scene.js?v=f0286dfe","./src/story/start.js":"./src/story/start.js?v=291c2e1f","./src/story/ten.js":"./src/story/ten.js?v=01b9bcb3","./src/story/wake.js":"./src/story/wake.js?v=0a56ef14","./src/story/window.js":"./src/story/window.js?v=e7324257","./src/ui/caption.js":"./src/ui/caption.js?v=7a911d89","./src/ui/card.js":"./src/ui/card.js?v=399449e3","./src/ui/crash.js":"./src/ui/crash.js?v=f9aa4036","./src/ui/glitch.js":"./src/ui/glitch.js?v=a03b4e7c","./src/ui/hud.js":"./src/ui/hud.js?v=f1896d7a","./src/ui/pause.js":"./src/ui/pause.js?v=44307acc","./src/ui/screen.js":"./src/ui/screen.js?v=2b142952","./src/ui/share.js":"./src/ui/share.js?v=3fa64820","./src/ui/touch.js":"./src/ui/touch.js?v=0a80ba51","./src/versions.js":"./src/versions.js?v=f988f9a8","./vendor/GLTFLoader.js":"./vendor/GLTFLoader.js?v=cf29e170","./vendor/budoux/html_spec.js":"./vendor/budoux/html_spec.js?v=d2a591de","./vendor/budoux/ja.js":"./vendor/budoux/ja.js?v=24240c4c","./vendor/budoux/parser.js":"./vendor/budoux/parser.js?v=b537161e","./vendor/budoux/th.js":"./vendor/budoux/th.js?v=0fc378d2","./vendor/budoux/zh-hans.js":"./vendor/budoux/zh-hans.js?v=925f6621","./vendor/budoux/zh-hant.js":"./vendor/budoux/zh-hant.js?v=c8041195","./vendor/three.core.js":"./vendor/three.core.js?v=f84ae785","./vendor/three.module.js":"./vendor/three.module.js?v=910b6bfe","./vendor/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js?v=fd5a27dc","./vendor/utils/SkeletonUtils.js":"./vendor/utils/SkeletonUtils.js?v=b1632a70"}}</script>
+<link rel="stylesheet" href="css/style.css?v=8db28899">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=910b6bfe","./src/actors/arms.js":"./src/actors/arms.js?v=7c5654f6","./src/actors/aura.js":"./src/actors/aura.js?v=f8484a0e","./src/actors/bits.js":"./src/actors/bits.js?v=dee3ab24","./src/actors/boss.js":"./src/actors/boss.js?v=652b986a","./src/actors/gore.js":"./src/actors/gore.js?v=0fa402e1","./src/actors/math.js":"./src/actors/math.js?v=9467ed81","./src/actors/mob.js":"./src/actors/mob.js?v=71351a48","./src/actors/motion.js":"./src/actors/motion.js?v=681cbd65","./src/actors/rig.js":"./src/actors/rig.js?v=3d3453df","./src/battle/damage.js":"./src/battle/damage.js?v=097bc3ed","./src/battle/gun.js":"./src/battle/gun.js?v=45744622","./src/battle/orbs.js":"./src/battle/orbs.js?v=f0911dd3","./src/battle/turning.js":"./src/battle/turning.js?v=0937d99e","./src/boot.js":"./src/boot.js?v=206bae9f","./src/config.js":"./src/config.js?v=138be1ac","./src/core/audio.js":"./src/core/audio.js?v=2a5ca793","./src/core/flow.js":"./src/core/flow.js?v=114a4c03","./src/core/input.js":"./src/core/input.js?v=b8a9cde3","./src/core/loop.js":"./src/core/loop.js?v=121e9c63","./src/core/net.js":"./src/core/net.js?v=7392e539","./src/core/record.js":"./src/core/record.js?v=5b22781a","./src/core/save.js":"./src/core/save.js?v=a36f74c2","./src/core/sound.js":"./src/core/sound.js?v=58ccbcb4","./src/core/starts.js":"./src/core/starts.js?v=64c6c85c","./src/core/state.js":"./src/core/state.js?v=b62f6505","./src/i18n/de.js":"./src/i18n/de.js?v=114a22a6","./src/i18n/en.js":"./src/i18n/en.js?v=da357beb","./src/i18n/es.js":"./src/i18n/es.js?v=c27662e1","./src/i18n/fr.js":"./src/i18n/fr.js?v=e4fa5d55","./src/i18n/id.js":"./src/i18n/id.js?v=31b84af2","./src/i18n/it.js":"./src/i18n/it.js?v=1323cd12","./src/i18n/ja.js":"./src/i18n/ja.js?v=1784b850","./src/i18n/ko.js":"./src/i18n/ko.js?v=befb9478","./src/i18n/phrase.js":"./src/i18n/phrase.js?v=25abdca0","./src/i18n/pt-BR.js":"./src/i18n/pt-BR.js?v=ad75363f","./src/i18n/ru.js":"./src/i18n/ru.js?v=692050fd","./src/i18n/text.js":"./src/i18n/text.js?v=8cc31ff3","./src/i18n/th.js":"./src/i18n/th.js?v=f515e780","./src/i18n/tr.js":"./src/i18n/tr.js?v=50317a96","./src/i18n/vi.js":"./src/i18n/vi.js?v=2e71c360","./src/i18n/zh-Hans.js":"./src/i18n/zh-Hans.js?v=ee7eebe5","./src/i18n/zh-Hant.js":"./src/i18n/zh-Hant.js?v=c6b1f385","./src/main.js":"./src/main.js?v=8118c33b","./src/render/blood.js":"./src/render/blood.js?v=be91f739","./src/render/marks.js":"./src/render/marks.js?v=50bcfad9","./src/render/world.js":"./src/render/world.js?v=314ac13a","./src/story/boss.js":"./src/story/boss.js?v=87195557","./src/story/doubt.js":"./src/story/doubt.js?v=5ddc3caa","./src/story/dread.js":"./src/story/dread.js?v=65054ea3","./src/story/ending.js":"./src/story/ending.js?v=b88ca924","./src/story/memory.js":"./src/story/memory.js?v=7db800f1","./src/story/opening.js":"./src/story/opening.js?v=7f3fe10a","./src/story/quips.js":"./src/story/quips.js?v=e91f36f6","./src/story/scene.js":"./src/story/scene.js?v=2855deef","./src/story/start.js":"./src/story/start.js?v=e5bb6b57","./src/story/teach.js":"./src/story/teach.js?v=bdce7319","./src/story/ten.js":"./src/story/ten.js?v=fed6326c","./src/story/wake.js":"./src/story/wake.js?v=0a56ef14","./src/story/window.js":"./src/story/window.js?v=e7324257","./src/ui/caption.js":"./src/ui/caption.js?v=d71b2dc3","./src/ui/card.js":"./src/ui/card.js?v=719a8f5d","./src/ui/crash.js":"./src/ui/crash.js?v=f9aa4036","./src/ui/glitch.js":"./src/ui/glitch.js?v=a03b4e7c","./src/ui/hud.js":"./src/ui/hud.js?v=70ddb8d0","./src/ui/pause.js":"./src/ui/pause.js?v=47de4986","./src/ui/screen.js":"./src/ui/screen.js?v=2b142952","./src/ui/share.js":"./src/ui/share.js?v=4bb01603","./src/ui/touch.js":"./src/ui/touch.js?v=0a80ba51","./src/versions.js":"./src/versions.js?v=f988f9a8","./vendor/GLTFLoader.js":"./vendor/GLTFLoader.js?v=cf29e170","./vendor/budoux/html_spec.js":"./vendor/budoux/html_spec.js?v=d2a591de","./vendor/budoux/ja.js":"./vendor/budoux/ja.js?v=24240c4c","./vendor/budoux/parser.js":"./vendor/budoux/parser.js?v=b537161e","./vendor/budoux/th.js":"./vendor/budoux/th.js?v=0fc378d2","./vendor/budoux/zh-hans.js":"./vendor/budoux/zh-hans.js?v=925f6621","./vendor/budoux/zh-hant.js":"./vendor/budoux/zh-hant.js?v=c8041195","./vendor/three.core.js":"./vendor/three.core.js?v=f84ae785","./vendor/three.module.js":"./vendor/three.module.js?v=910b6bfe","./vendor/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js?v=fd5a27dc","./vendor/utils/SkeletonUtils.js":"./vendor/utils/SkeletonUtils.js?v=b1632a70"}}</script>
 <link rel="modulepreload" href="src/boot.js?v=206bae9f">
 <link rel="modulepreload" href="src/core/sound.js?v=58ccbcb4">
-<link rel="modulepreload" href="src/core/audio.js?v=37f783a0">
+<link rel="modulepreload" href="src/core/audio.js?v=2a5ca793">
 <link rel="modulepreload" href="src/core/net.js?v=7392e539">
 <link rel="modulepreload" href="src/config.js?v=138be1ac">
 <link rel="modulepreload" href="src/versions.js?v=f988f9a8">
 <link rel="modulepreload" href="src/i18n/text.js?v=8cc31ff3" fetchpriority="low">
-<link rel="modulepreload" href="src/i18n/ja.js?v=85a35f63" fetchpriority="low">
+<link rel="modulepreload" href="src/i18n/ja.js?v=1784b850" fetchpriority="low">
 <link rel="modulepreload" href="src/i18n/phrase.js?v=25abdca0" fetchpriority="low">
 <link rel="modulepreload" href="vendor/budoux/parser.js?v=b537161e" fetchpriority="low">
 </head>
@@ -79,7 +79,8 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
   <div id="toast"><small data-tx="ui.mission">ミッション</small><b></b></div>
   <div id="save" role="status"><b data-tx="ui.saved">記録した</b><small data-tx="ui.saved2">やられても、ここから続く</small></div>
   <div id="cores" aria-label="ボスの弱点" data-al="ui.cores"></div>
-  <div id="ammo"><b>12</b><small>/ 12</small></div>
+  <button id="ammo" type="button" aria-label="弾を込める" data-al="how.reload"><b>12</b><small>/ 12</small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12a7 7 0 1 1-2-5M17 2v5h-5"/></svg></button>
+  <button id="fire" class="round" type="button" aria-label="撃つ" data-al="how.shoot"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6"/><path d="M12 1v7M12 16v7M1 12h7M16 12h7"/></svg><span data-tx="how.shoot">撃つ</span></button>
   <button id="go" class="round" type="button" aria-label="進む" data-al="ui.go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l8-7 8 7M4 20l8-7 8 7"/></svg><span data-tx="ui.go">進む</span><kbd>SPACE</kbd></button>
   <button id="pick" class="pill" type="button" data-tx="ui.pick">手に取る</button>
   <div id="hint" role="status"></div>
@@ -89,7 +90,7 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 <div id="doubt" role="status"><i></i><p class="gl"></p><p class="gl"></p><p class="gl"></p><p class="gl"></p><p class="gl"></p></div>
 <div id="crash" role="alert"><pre aria-hidden="true"></pre><p class="gl"></p><p class="gl"></p><p class="gl"></p></div>
 <div id="mute" role="status" data-tx="ui.lost">音が止まっています。画面に触れると戻ります。</div>
-<button id="skip" class="pill" type="button"><span data-tx="ui.skip">早送り</span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 1l9 6-9 6zM11 1l9 6-9 6z"/></svg></button>
+<button id="skip" class="pill" type="button"><span data-tx="ui.skip">スキップ</span><svg viewBox="0 0 22 14" aria-hidden="true"><path d="M1 1l9 6-9 6zM11 1l9 6-9 6z"/></svg><kbd>Enter</kbd></button>
 <button id="menu" type="button" aria-label="一時停止" data-al="ui.menu"><i></i><i></i></button>
 
 <section id="title" class="screen">
@@ -102,7 +103,13 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
     <a href="./" data-tx="ui.reload">再読み込み</a>
   </p>
   <p id="resumeLost" class="note" role="status" hidden data-tx="ui.resumeLost">続きの記録が見つかりません。「開始」から遊べます。</p>
-  <div class="btns"><button id="start" class="main" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span data-tx="ui.start">開始</span></button><button id="resume" type="button" hidden disabled><span data-tx="ui.resume">夢のつづきへ</span><small></small></button></div>
+  <p class="lead" id="lead" data-tx="ui.start">開始</p>
+  <div class="btns starts" role="group" aria-labelledby="lead">
+    <button id="startEasy" class="" data-mode="easy" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span><b data-tx="mode.easy">イージー</b><small data-tx="mode.easy2">自動で狙う</small></span></button>
+    <button id="start" class="main" data-mode="normal" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span><b data-tx="mode.normal">ノーマル</b><small data-tx="mode.normal2">自分で狙う</small></span></button>
+    <button id="startHard" class="" data-mode="hard" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"/></svg><span><b data-tx="mode.hard">ハード</b><small data-tx="mode.hard2">頭にだけ効く</small></span></button>
+    <button id="resume" type="button" hidden disabled><span data-tx="ui.resume">夢のつづきへ</span><small></small></button>
+  </div>
   <!-- PC（マウス）だけに見せる。一時停止の画面には、src/ui/pause.js が同じ物を写す -->
   <dl class="keys" aria-label="操作" data-al="how.title">
     <div><dt data-tx="how.look">見回す</dt><dd><kbd data-tx="key.mouse">マウス</kbd></dd></div>
@@ -110,6 +117,7 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
     <div><dt data-tx="how.reload">弾を込める</dt><dd><kbd>R</kbd></dd></div>
     <div class="go" hidden><dt data-tx="ui.go">進む</dt><dd><kbd data-tx="key.space">スペース</kbd><kbd>W</kbd><kbd>↑</kbd></dd></div>
     <div><dt data-tx="ui.pick">手に取る</dt><dd><kbd data-tx="key.space">スペース</kbd></dd></div>
+    <div><dt data-tx="ui.skip">スキップ</dt><dd><kbd>Enter</kbd></dd></div>
     <div><dt data-tx="ui.menu">一時停止</dt><dd><kbd>Esc</kbd><kbd>P</kbd></dd></div>
   </dl>
   <p class="note" data-tx="ui.warning">音が出ます。怖い表現、血の表現、画面のゆれ、点滅があります。</p>
@@ -167,44 +175,45 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 <link rel="modulepreload" href="src/actors/boss.js?v=652b986a">
 <link rel="modulepreload" href="src/actors/gore.js?v=0fa402e1">
 <link rel="modulepreload" href="src/actors/math.js?v=9467ed81">
-<link rel="modulepreload" href="src/actors/mob.js?v=19175489">
+<link rel="modulepreload" href="src/actors/mob.js?v=71351a48">
 <link rel="modulepreload" href="src/actors/motion.js?v=681cbd65">
 <link rel="modulepreload" href="src/actors/rig.js?v=3d3453df">
-<link rel="modulepreload" href="src/battle/damage.js?v=4009584e">
-<link rel="modulepreload" href="src/battle/gun.js?v=8d8b525c">
+<link rel="modulepreload" href="src/battle/damage.js?v=097bc3ed">
+<link rel="modulepreload" href="src/battle/gun.js?v=45744622">
 <link rel="modulepreload" href="src/battle/orbs.js?v=f0911dd3">
-<link rel="modulepreload" href="src/battle/turning.js?v=df12c7ca">
+<link rel="modulepreload" href="src/battle/turning.js?v=0937d99e">
 <link rel="modulepreload" href="src/core/flow.js?v=114a4c03">
-<link rel="modulepreload" href="src/core/input.js?v=aef6bd7f">
-<link rel="modulepreload" href="src/core/loop.js?v=80d162bc">
+<link rel="modulepreload" href="src/core/input.js?v=b8a9cde3">
+<link rel="modulepreload" href="src/core/loop.js?v=121e9c63">
 <link rel="modulepreload" href="src/core/record.js?v=5b22781a">
-<link rel="modulepreload" href="src/core/save.js?v=041bc48f">
+<link rel="modulepreload" href="src/core/save.js?v=a36f74c2">
 <link rel="modulepreload" href="src/core/starts.js?v=64c6c85c">
-<link rel="modulepreload" href="src/core/state.js?v=8ac2c755">
-<link rel="modulepreload" href="src/main.js?v=e420f887">
+<link rel="modulepreload" href="src/core/state.js?v=b62f6505">
+<link rel="modulepreload" href="src/main.js?v=8118c33b">
 <link rel="modulepreload" href="src/render/blood.js?v=be91f739">
 <link rel="modulepreload" href="src/render/marks.js?v=50bcfad9">
 <link rel="modulepreload" href="src/render/world.js?v=314ac13a">
-<link rel="modulepreload" href="src/story/boss.js?v=51a57b33">
+<link rel="modulepreload" href="src/story/boss.js?v=87195557">
 <link rel="modulepreload" href="src/story/doubt.js?v=5ddc3caa">
 <link rel="modulepreload" href="src/story/dread.js?v=65054ea3">
-<link rel="modulepreload" href="src/story/ending.js?v=38a1e0ac">
-<link rel="modulepreload" href="src/story/memory.js?v=cf27d5de">
-<link rel="modulepreload" href="src/story/opening.js?v=6515d445">
+<link rel="modulepreload" href="src/story/ending.js?v=b88ca924">
+<link rel="modulepreload" href="src/story/memory.js?v=7db800f1">
+<link rel="modulepreload" href="src/story/opening.js?v=7f3fe10a">
 <link rel="modulepreload" href="src/story/quips.js?v=e91f36f6">
-<link rel="modulepreload" href="src/story/scene.js?v=f0286dfe">
-<link rel="modulepreload" href="src/story/start.js?v=291c2e1f">
-<link rel="modulepreload" href="src/story/ten.js?v=01b9bcb3">
+<link rel="modulepreload" href="src/story/scene.js?v=2855deef">
+<link rel="modulepreload" href="src/story/start.js?v=e5bb6b57">
+<link rel="modulepreload" href="src/story/teach.js?v=bdce7319">
+<link rel="modulepreload" href="src/story/ten.js?v=fed6326c">
 <link rel="modulepreload" href="src/story/wake.js?v=0a56ef14">
 <link rel="modulepreload" href="src/story/window.js?v=e7324257">
-<link rel="modulepreload" href="src/ui/caption.js?v=7a911d89">
-<link rel="modulepreload" href="src/ui/card.js?v=399449e3">
+<link rel="modulepreload" href="src/ui/caption.js?v=d71b2dc3">
+<link rel="modulepreload" href="src/ui/card.js?v=719a8f5d">
 <link rel="modulepreload" href="src/ui/crash.js?v=f9aa4036">
 <link rel="modulepreload" href="src/ui/glitch.js?v=a03b4e7c">
-<link rel="modulepreload" href="src/ui/hud.js?v=f1896d7a">
-<link rel="modulepreload" href="src/ui/pause.js?v=44307acc">
+<link rel="modulepreload" href="src/ui/hud.js?v=70ddb8d0">
+<link rel="modulepreload" href="src/ui/pause.js?v=47de4986">
 <link rel="modulepreload" href="src/ui/screen.js?v=2b142952">
-<link rel="modulepreload" href="src/ui/share.js?v=3fa64820">
+<link rel="modulepreload" href="src/ui/share.js?v=4bb01603">
 <link rel="modulepreload" href="src/ui/touch.js?v=0a80ba51">
 <link rel="modulepreload" href="vendor/GLTFLoader.js?v=cf29e170">
 <link rel="modulepreload" href="vendor/three.core.js?v=f84ae785">

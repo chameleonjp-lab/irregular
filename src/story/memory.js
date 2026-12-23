@@ -3,10 +3,12 @@ import { rnd } from '../actors/math.js';
 import { wait, anim } from '../core/flow.js';
 import { $, min, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
+import { passable } from './scene.js';
+import { on } from '../ui/screen.js';
 import { capP, cap, say, bossSay } from '../ui/caption.js';
 
 /** バグが見つかった後のゲーム。ミッションの文字を見た瞬間に、ボスとの会話がよみがえる */
-export async function flashback() {
+async function flashback() {
   const pos = { s: st.s, dark: st.dark },
     keep = st.safe,
     m = st.calm ? 0.4 : 1;
@@ -106,3 +108,23 @@ export async function flashback() {
   await say(tx('me.plan'), 3.0);
   st.canMove = true;
 }
+/** 思い出す場面。飛ばした時も、思い出した後と同じ状態にする */
+export const remember = () =>
+  passable(
+    async () => {
+      await say(tx('me.dejavu2'), 2.0);
+      await flashback();
+    },
+    () => {
+      game.boss?.remove();
+      game.boss = null;
+      document.documentElement.classList.remove('memory');
+      fx.fade = fx.glitch = fx.warp = 0;
+      st.red = st.yaw = st.pitch = 0;
+      st.safe = false;
+      game.arms.show(true, true);
+      st.canLook = st.canFire = st.canMove = true;
+      on('#toast', false);
+      on('#mission');
+    },
+  );

@@ -3,8 +3,7 @@ import { hush } from './quips.js';
 import { decals } from '../battle/gun.js';
 import { Stop, chk, until } from '../core/flow.js';
 import { letGo } from '../core/input.js';
-import { dragged, seen } from '../core/save.js';
-import { tx } from '../i18n/text.js';
+import { seen } from '../core/save.js';
 import { $, doc, EYE, MAG, REST, w, snd, fx, st, game } from '../core/state.js';
 import { setU } from '../render/world.js';
 import { capP, cap, hint, capOff } from '../ui/caption.js';
@@ -93,6 +92,7 @@ export function reset(s, keep) {
     armed: false, // 銃が床に落ちた後か。1000回目の「進む」は、ここから出す
     picked: false,
     safe: false,
+    lock: false, // 解説の間、引き金を止めている
     eras: false,
     body: 0,
     shake: 0,
@@ -111,46 +111,56 @@ export function reset(s, keep) {
   capP.classList.remove('on');
   $('#over').classList.remove('ready');
   $('#cap').style.display = '';
+  scene++;
   delete doc.dataset.skip;
   w.muzzle.intensity = 0;
 }
-export let skipF = false;
-export const skippable = v => {
+let skipF = false,
+  scene = 0;
+/** いまの場面を飛ばせるようにする。右上に「スキップ」が出る。戻り値を呼ぶと消える（次の場面が始まっていたら何もしない） */
+function skippable() {
+  const n = ++scene;
   skipF = false;
-  if (v && seen()) doc.dataset.skip = '';
-  else delete doc.dataset.skip;
+  doc.dataset.skip = '';
+  return () => {
+    if (n !== scene) return;
+    delete doc.dataset.skip;
+    game.pass = null;
+  };
+}
+const skip = () => {
+  if ('skip' in doc.dataset && st.scr !== 'pause') ((skipF = true), (game.skipAt = performance.now()));
 };
-$('#skip').onclick = () => {
-  skipF = seen();
-};
-const label = k => ($('#skip span').textContent = tx(k));
-/** 1度見た場面。「進む」を押すと、終わりまで飛ばして先へ行ける（初めて見る間は出ない）。
+// 見回している指が残っている時は click が届かないので、押した時に受ける
+$('#skip').addEventListener('pointerdown', e => {
+  e.preventDefault();
+  e.stopPropagation();
+  if (e.button === 0) skip();
+});
+$('#skip').addEventListener('click', e => e.detail === 0 && skip()); // キーボードの Enter もここへ来る（core/input.js）
+/** 会話や解説の場面。初めてでも、右上の「スキップ」で終わりまで飛ばせる。
  *  end: 飛ばした時に、見終えた時と同じ状態へそろえる */
 export async function passable(body, end) {
-  // 1000回目は、銃が床に落ちるまで飛ばせない（「進む」も出ていない）
-  if (!seen() || (st.loop === 2 && !st.armed)) return body();
+  const off = skippable();
   let done = false,
     err = null;
-  // 1000回目は、いつも出ている左下の「進む」で送る。ほかの回は、右上にボタンを出す（999回目には「進む」と書かない）
-  if (st.loop === 2) {
-    skipF = false;
-    game.pass = () => (skipF = true);
-  } else {
-    label(dragged() ? 'ui.skip' : 'ui.go');
-    skippable(true);
-  }
+  // 1000回目は、銃が床に落ちた後なら、いつも出ている「進む」でも送れる
+  if (st.loop === 2 && st.armed && !st.noGo && seen()) game.pass = () => (skipF = true);
   body().then(
     () => (done = true),
     e => {
       if (!(e instanceof Stop)) err = e;
     },
   );
-  await until(() => done || skipF || err);
-  skippable(false);
-  game.pass = null;
+  try {
+    await until(() => done || skipF || err);
+  } finally {
+    off();
+  }
   if (err) throw err;
   if (done) return;
   const id = ++st.run; // 場面の続きを止める
+  snd.cut(0.15);
   await until(() => true); // 止めた場面の後始末が済むのを待つ
   chk(id);
   capOff();
@@ -159,10 +169,8 @@ export async function passable(body, end) {
 export async function film(src, sound, len, caps) {
   // 寝室の映像。再生できない端末でも、時間が来れば先へ進む
   screen('video');
-  label('ui.skip');
-  doc.classList.toggle('first', !seen()); // 初めて見る間は、早送りを出さない
+  const off = skippable();
   freeMouse();
-  skipF = false;
   vid.muted = true;
   if (!vid.src.endsWith(src)) vid.src = src;
   try {
@@ -189,7 +197,7 @@ export async function film(src, sound, len, caps) {
       h = t < h.dur - 0.5 ? snd.play(sound, 0.9, { key: 1, at: t }) : null;
     }
     return skipF || vid.ended || st.t - a > L + 4 || t >= L;
-  });
+  }).finally(off);
   if (skipF) h?.stop(0.2);
   capP.classList.remove('on');
   vid.pause();

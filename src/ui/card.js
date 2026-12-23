@@ -118,13 +118,16 @@ function windows(c, n, text, k) {
     write(c, mangle(text, k), x + 14, y + 66, 240, 26, '#ff6a6a');
   }
 }
-/** 倒れた時の画像。エラーに埋もれて、死亡回数しか読めない。d: { deaths } */
+/** 「難易度　ハード」 */
+export const level = d => `${tx('mode.title')}${wide() ? '　' : ': '}${tx('mode.' + (d.mode || 'normal'))}`;
+/** 倒れた時の画像。エラーに埋もれて、死亡回数と難易度しか読めない。d: { deaths, mode } */
 export async function drawDead(d) {
   const title = tx('ui.title'),
     last = tx('dead.card'),
     label = tx('end.deaths'),
     other = [tx('end.hurt'), tx('end.accuracy')],
-    [cv, c] = await base(title + last + label + other.join(''), '#b01f28', 0.5);
+    mode = level(d),
+    [cv, c] = await base(title + last + label + mode + other.join(''), '#b01f28', 0.5);
   windows(c, 26, title, 0.75);
   // 読めなくなった、ほかの成績
   other.forEach((l, i) => {
@@ -141,7 +144,8 @@ export async function drawDead(d) {
   c.fillRect(54, 150, 640, 320);
   c.fillStyle = RED;
   c.fillRect(54, 150, 640, 62);
-  write(c, label, 76, 194, 590, 40, '#190305');
+  write(c, label, 76, 194, 290, 40, '#190305');
+  write(c, mode, 676, 193, 290, 32, '#190305', '--dot', 'right');
   brokenText(c, String(d.deaths), 84, 436, 580, 230, { color: INK, tear: 0.14, shift: 0.03, jump: 0.07 });
   brokenText(c, title, 54, 116, 700, 84, { tear: 0.5, jump: 0.4 });
   // 数字と最後の言葉だけを残して、もう1度くずす
@@ -156,17 +160,19 @@ export async function drawDead(d) {
   write(c, PAGE.replace(/^https:\/\/|\/$/g, ''), W - 36, 612, 280, 22, '#ffc9c4', '--dot', 'right');
   return cv;
 }
-/** クリアした時の成績。d: { deaths, hurt, accuracy, no } */
+/** クリアした時の成績。d: { deaths, hurt, accuracy, no, mode } */
 export async function drawCard(d) {
   const title = tx('ui.title'),
     labels = [tx('end.deaths'), tx('end.hurt'), tx('end.accuracy')],
     values = [d.deaths, d.hurt, d.accuracy === null ? '--' : d.accuracy],
-    [cv, c] = await base(title + labels.join('') + tx('end.real'), '#d8323a', 0.6);
+    mode = level(d),
+    [cv, c] = await base(title + mode + labels.join('') + tx('end.real'), '#d8323a', 0.6);
   // 後ろに重なる、開きすぎたエラーの窓
   windows(c, 9, title, 0.5);
   brokenText(c, title, 54, 138, 800, wide() ? 104 : 112, { tear: 0.24, jump: 0.2 });
   write(c, `${tx('log.subject')} ${String(d.no).padStart(6, '0')}`, W - 54, 82, 260, 30, '#ff9b95', '--dot', 'right');
   write(c, tx('end.title'), W - 54, 126, 380, 30, RED, '--dot', 'right');
+  write(c, mode, W - 54, 178, 560, 36, INK, '--dot', 'right');
   // 成績の3つ
   const bx = 54,
     bw = (W - 108 - 36) / 3,
@@ -188,7 +194,7 @@ export async function drawCard(d) {
   write(c, PAGE.replace(/^https:\/\/|\/$/g, ''), 54, 600, 760, 27, '#ffc9c4');
   damageScreen(c, 18, [
     [by + 4, by + bh - 4],
-    [30, 150],
+    [30, 194],
     [494, 606],
   ]);
   return cv;

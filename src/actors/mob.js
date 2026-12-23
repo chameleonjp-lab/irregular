@@ -275,6 +275,7 @@ export class Mob extends Actor {
       wet: look.wet,
     });
     this.hard = o.worse ? 1 : 0; // 1000回目から。攻撃の間が短く、近づくのも速い
+    this.easy = o.easy ? 1 : 0; // 999回目の1体目。撃ち方を覚える間、襲うまでの間を長くする
     this.in = how;
     this.see = !!IN[how].see;
     this.at = o.near ? IN[how].near : IN[how].at;
@@ -409,7 +410,7 @@ export class Mob extends Actor {
     return this.st !== 'wait' && !this.dead;
   }
   hit(o, d, touch) {
-    // 弾の線との当たり: 頭が先か、体が先か
+    // 弾の線との当たり: 頭、胸、そのほかの体の順に見る
     if (this.dead || (this.st === 'wait' && !(this.see && this.g.visible))) return null;
     const hr = touch ? 0.185 : 0.155,
       th = sphereHit(o, d, this.head, hr);
@@ -417,7 +418,6 @@ export class Mob extends Actor {
       part = '';
     const c = new V();
     for (const [k, y, r] of [
-      ['spine_03', 0.02, 0.2],
       ['spine_02', 0, 0.19],
       ['pelvis', 0, 0.19],
       ['calf_l', 0, 0.13],
@@ -426,7 +426,6 @@ export class Mob extends Actor {
       ['thigh_r', -0.2, 0.15],
       ['lowerarm_l', 0, 0.1],
       ['lowerarm_r', 0, 0.1],
-      ['neck_01', 0.05, 0.09],
     ]) {
       if (this.kind === 'rise' && /calf|thigh/.test(k)) continue;
       const t = sphereHit(o, d, this.worldP(k, c.set(0, y, 0), c), r);
@@ -436,9 +435,19 @@ export class Mob extends Actor {
       }
     }
     if (th && (!tb || th < tb + 0.14)) return { t: th, head: true };
+    // 胸の前に構えた腕では、胸への弾を止めない
+    const c1 = sphereHit(o, d, this.worldP('spine_03', c.set(0, 0.02, 0), c), touch ? 0.23 : 0.21),
+      c2 = sphereHit(o, d, this.worldP('neck_01', c.set(0, 0.05, 0), c), 0.1),
+      tc = c1 && c2 ? Math.min(c1, c2) : c1 || c2;
+    if (tc && (!tb || tc < tb + 0.45)) return { t: tc, head: false, chest: true, part: 'spine_03' };
     return tb ? { t: tb, head: false, part } : null;
   }
-  /** 当たった場所で、よろけ方を変える */
+  /** 胸に当たった。2発目ごとに、頭1発と同じ扱いにする */
+  chest() {
+    this.half = !this.half;
+    return !this.half;
+  }
+  /** 当たった場所で、よろけ方を変える。head は、頭1発ぶんの傷になったか（胸の2発目も含む） */
   hurt(head, part = '') {
     const s = this.sp,
       m = /_l$/.test(part) ? 1 : -1;
@@ -450,16 +459,16 @@ export class Mob extends Actor {
       this.broke = true;
       this.rage = 3 - this.hp;
       const d = Math.random() < 0.5 ? 1 : -1;
-      s.kick('hp', -13);
-      s.kick('hr', d * 9);
-      s.kick('be', -5.5);
+      s.kick('hp', part ? 6 : -13);
+      s.kick('hr', d * (part ? 4 : 9));
+      s.kick('be', part ? -9 : -5.5);
       s.kick('tw', d * 5);
       s.kick('nz', -7);
       s.kick('nx', d * 6);
       s.kick('nu', 5);
       s.kick('pz', -2.2);
       this.back = 0.34;
-      this.rc = 1;
+      this.rc = part ? 0 : 1;
       this.rd = d;
       return;
     }
@@ -467,8 +476,8 @@ export class Mob extends Actor {
       this.dead = 0.0001;
       this.st = 'dead';
       this.y0 = this.g.position.y - this.push.y;
-      s.kick('hp', -16);
-      s.kick('be', -5);
+      s.kick('hp', part ? -6 : -16);
+      s.kick('be', part ? -9 : -5);
       s.kick('cr', 1.2);
       for (const k of ['l', 'r']) {
         s.kick(k + 'y', rnd(3, 8));
@@ -511,10 +520,11 @@ export class Mob extends Actor {
       kind = this.kind;
     this.ps = pl.s;
     this.cool -= real;
+    if (this.halt) this.cool = max(this.cool, 0.5); // 解説の間は、少し離れた所でにらんで待つ
     this.stun -= real;
     if (this.veil && this.st === 'go' && !this.eyed) {
       this.eyed = 1;
-      this.cool = max(this.cool, this.hard ? 0.12 : 0.32); // 目の前で、ひと呼吸にらんでから襲う
+      this.cool = max(this.cool, this.easy ? 3.2 : this.hard ? 0.12 : 0.32); // 目の前で、ひと呼吸にらんでから襲う
     }
     if (this.veil && this.see && this.st === 'wait') this.g.visible = D < this.veil;
     this.limpT -= dt;
@@ -573,7 +583,7 @@ export class Mob extends Actor {
     } else if (this.st === 'land') {
       if (this.tm > 0.62) this.st = 'go';
     } else if (this.st === 'go' && !this.still) {
-      const reach = REACH[kind];
+      const reach = this.halt ? 2.7 : REACH[kind];
       this.mt -= dt;
       if (D > reach) {
         if (bi) {
@@ -643,11 +653,11 @@ export class Mob extends Actor {
     }
     if (this.st === 'atk') {
       C = CLIPS[this.act] || CRE[this.act];
-      this.tm += dt * (this.hard ? 0.28 : 0.1); // 1000回目からは、攻撃そのものも速い
+      this.tm += dt * (this.hard ? 0.28 : this.easy ? -0.12 : 0.1); // 1000回目からは、攻撃そのものも速い
       at = this.tm;
       if (this.broke) {
         this.st = 'go';
-        this.cool = rnd(0.25, 0.5) * (1 - this.hard * 0.5);
+        this.cool = this.easy ? rnd(1.3, 1.7) : rnd(0.25, 0.5) * (1 - this.hard * 0.5);
         this.broke = false;
         C = null;
         if (kind === 'drop' && P.y > 0) {
@@ -692,7 +702,7 @@ export class Mob extends Actor {
         this.rush(C, at, pl, D);
         if (at > C.end) {
           this.st = 'go';
-          this.cool = (rnd(0.12, 0.45) / (1 + this.rage * 0.4)) * (1 - this.hard * 0.75);
+          this.cool = this.easy ? rnd(1.6, 2.1) : (rnd(0.12, 0.45) / (1 + this.rage * 0.4)) * (1 - this.hard * 0.75);
           P.z = min(P.z, -(pl.s + 1.4));
         }
       }

@@ -282,6 +282,10 @@ export class Audio {
     if (this.wish[n]) this.wish[n].v = v;
     this.loops[n]?.g.gain.setTargetAtTime(v, this.c.currentTime, f / 3);
   }
+  /** 曲のほかの、鳴っている音を止める（場面を飛ばした時） */
+  cut(f = 0.1) {
+    for (const h of [...this.live]) if (h.end !== Infinity) h.stop(f);
+  }
   silence(f = 0.1, keep) {
     for (const n in this.wish) if (n !== keep) this.unloop(n, f);
     for (const h of [...this.live]) if (!keep || h !== this.loops[keep]) h.stop(f);

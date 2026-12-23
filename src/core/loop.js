@@ -1,17 +1,18 @@
 import { SPEED } from '../config.js';
-import { dragged, worse } from './save.js';
+import { dragged, worse, easy } from './save.js';
 import { clamp, smooth, lerp, rnd } from '../actors/math.js';
 import { G, deadNoise } from '../battle/damage.js';
-import { reload, fire } from '../battle/gun.js';
+import { reload, fire, aimHelp } from '../battle/gun.js';
 import { orbStep } from '../battle/orbs.js';
 import { SPIN, turning } from '../battle/turning.js';
 import { tickWaits } from './flow.js';
-import { frameLook, keys, press } from './input.js';
+import { frameLook, keys, press, tapped } from './input.js';
 import { $, doc, sin, abs, min, max, exp, FREE, MAG, w, snd, fx, st, game } from './state.js';
 import { tx } from '../i18n/text.js';
 import { U, L } from '../render/world.js';
 import { dread, flutter } from '../story/dread.js';
 import { mutter, talking } from '../story/quips.js';
+import { aimHint } from '../story/ten.js';
 import { capStep, clear, hint, hintIs, hintStep } from '../ui/caption.js';
 import { tickText, flickerTitles } from '../ui/glitch.js';
 import { goErr } from '../ui/hud.js';
@@ -56,11 +57,16 @@ function rules() {
   st.canGo = st.canMove && (st.loop === 2 || !(story && st.t < (st.goAt || 0)));
   if (foe) st.foeAt = st.t;
   const ok = st.gun && st.canFire && !game.voice && (walk || st.t - (st.foeAt ?? -9) < 0.3);
-  // 構える前から押していた指では撃たない。敵が出てから、押し直してもらう
-  if (!ok) {
+  // イージーは、敵が現れてから1秒たつと「撃つ」が使えるようになる
+  const here = st.fight ? !!game.boss : game.mobs.some(m => m.active && m.target(st.s));
+  if (!here) st.hereAt = 0;
+  else st.hereAt ||= st.t;
+  st.hold = easy() && (!here || st.t - st.hereAt < 1);
+  // 構える前から押していた指では撃たない。敵が出てから、押し直してもらう（イージーの1秒を待つ間に押した分は、そのまま撃てる）
+  if (!ok || st.lock || (st.hold && !here)) {
     if (press) press.stale = true;
   }
-  st.ready = ok && !mauled(); // 食らいつかれている間は、撃てない
+  st.ready = ok && !st.lock && !st.hold && !mauled(); // 食らいつかれている間は、撃てない
   game.arms.low = !ok;
 }
 export function step(dt) {
@@ -73,6 +79,7 @@ export function step(dt) {
   U.time.value = st.t % 1000;
   turning(dt);
   rules();
+  aimHelp(dt, !!press);
   st.shake *= exp(-dt * 6);
   const wantGo =
     st.canGo &&
@@ -106,7 +113,7 @@ export function step(dt) {
     st.duck = (st.duck || 0) * exp(-dt * 4);
     if (st.freeAt && st.t > st.freeAt) {
       st.freeAt = 0;
-      if (hintIs(tx('hint.grab'))) hint('');
+      if (hintIs(tx('hint.grab')) || hintIs(tx('hint.grab2'))) hint('');
     }
   }
   const low = st.hp === 1 && !st.safe;
@@ -123,12 +130,12 @@ export function step(dt) {
     }
   }
   st.fireT -= dt;
-  if (press && !press.on && st.t - press.still > 0.17) press.on = true;
-  if (st.ready && press?.on && !press.stale && st.fireT <= 0 && st.reload <= 0 && !st.force && !st.spin) {
+  if (st.ready && ((press && !press.stale) || tapped()) && st.fireT <= 0 && st.reload <= 0 && !st.force && !st.spin) {
+    st.tapT = 0;
     if (st.ammo > 0) fire();
-    else reload();
+    else reload(true);
   }
-  if (st.gun && st.ammo <= 0 && st.reload <= 0 && st.fireT < -0.05) reload();
+  if (st.gun && st.ammo <= 0 && st.reload <= 0 && st.fireT < -0.05) reload(true);
   const c = w.cam,
     sh = st.shake * (st.calm ? 0.2 : 1),
     t = st.t;
@@ -179,13 +186,21 @@ export function step(dt) {
     on('#pips', false);
   }
   $('#ammo b').textContent = st.reload > 0 ? '…' : st.ammo;
-  on('#cross', st.ready && !maul);
+  on('#cross', (st.ready || (st.hold && st.gun && !game.arms.low)) && !maul);
   on('#hearts', st.gun && !st.safe);
-  on('#ammo', !maul && (st.ready || (st.gun && st.reload > 0 && st.canFire)));
+  on(
+    '#ammo',
+    !maul && (st.ready || ((st.lock || st.hold) && !game.arms.low) || (st.gun && st.reload > 0 && st.canFire)),
+  );
   const always = st.loop === 2 && st.armed && !st.title && st.hp > 0 && !st.noGo; // 1000回目は、銃が出てから10体目を倒すまで、進むボタンをいつも出しておく
   on('#go', !dragged() && (st.canGo || always)); // 999回目は、自分の意思では進めないので出さない
   $('#go').classList.toggle('off', always && !st.canGo && !game.pass);
+  on('#fire', st.touch && !maul && !game.arms.low && !st.lock);
+  $('#fire').classList.toggle('off', st.reload > 0 || !!st.hold);
+  $('#cross').classList.toggle('hold', !!st.hold);
+  $('#ammo').classList.toggle('full', st.reload > 0 || st.ammo === MAG);
   goErr(dt);
+  aimHint();
   hintStep();
   on('#pick', game.near && !!st.pickOk);
   capStep();

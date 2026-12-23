@@ -1,6 +1,14 @@
 import { FIRST, SAVES } from '../config.js';
-import { KEY, st } from './state.js';
+import { KEY, st, game } from './state.js';
 
+/** 負けが続いた時の手助け。999回目は3回目から、1000回目からは2回目から、負けるたびに弱点が1つ壊れる。左肩、右肩、頭の順（番号は 0右肩 1左肩 2腹 3頭） */
+const HELP = [1, 0, 3],
+  helpFrom = loop => (loop > 1 ? 2 : 3);
+export const MODES = ['easy', 'normal', 'hard'];
+/** イージー: 照準は自動で合い、敵が現れて1秒たつと撃てる */
+export const easy = () => st.mode === 'easy';
+/** ハード: 頭にしか効かず、壊したボスの弱点も引き継がない */
+export const hard = () => st.mode === 'hard';
 export const save = s => {
     try {
       localStorage.setItem(
@@ -8,9 +16,11 @@ export const save = s => {
         JSON.stringify({
           stage: s,
           loop: st.loop,
+          mode: st.mode,
           cp: st.cp,
           met: st.met,
           lost: st.lost,
+          cores: st.cores,
           mem: st.mem,
           said: st.said,
           torn: st.torn,
@@ -24,17 +34,36 @@ export const save = s => {
       if (!q || !['wake', 'first', 'ten', 'boss', 'escape'].includes(q.stage)) return null;
       // 古い保存には周回やチェックポイントがない。範囲外の記録からは開始しない。
       q.loop ??= 1;
+      if (!MODES.includes(q.mode)) q.mode = 'normal'; // 難易度のない、前の版の記録
       q.cp ??= 0;
       if (![1, 2, 3].includes(q.loop) || (q.cp !== 0 && !SAVES.includes(q.cp))) return null;
       if (q.stage === 'escape') q.stage = 'ten';
       if (q.stage === 'first' || q.stage === 'wake') q.cp = 0;
       if (!Number.isSafeInteger(q.lost) || q.lost < 0) q.lost = 0;
+      // 前の版の記録には、壊した弱点がない。その時は、負けた回数から決める
+      if (!Array.isArray(q.cores) || q.cores.length > 3 || q.cores.some(i => ![0, 1, 2, 3].includes(i)))
+        q.cores = HELP.slice(0, Math.max(0, q.lost - helpFrom(q.loop) + 1));
+      if (q.mode === 'hard') q.cores = [];
       if (!q.said || typeof q.said !== 'object' || Array.isArray(q.said)) q.said = {};
       return q;
     } catch {
       return null;
     }
   };
+/** 壊した弱点を覚えておく。負けて続ける時も、同じ状態から始まる */
+export function keepCores() {
+  if (!game.boss?.left || hard()) return; // 全部壊したら、勝ち
+  st.cores = game.boss.cores.flatMap((c, i) => (c.hp <= 0 ? [i] : []));
+  save('boss');
+}
+/** ボスに負けた時。自分で壊した分に、手助けの1つを足す。最後の1つは残す */
+export function helped() {
+  st.lost++;
+  const next = HELP.find(i => !st.cores.includes(i));
+  if (!hard() && st.lost >= helpFrom(st.loop) && st.cores.length < 3 && next !== undefined)
+    st.cores = [...st.cores, next];
+  save('boss');
+}
 /** 話を1度でも最後（ゲームオーバーか脱出）まで見たか。見るまでは、早送りも台詞送りもできない */
 export const seen = set => {
   try {

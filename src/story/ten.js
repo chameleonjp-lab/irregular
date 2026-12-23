@@ -2,16 +2,17 @@ import { rnd } from '../actors/math.js';
 import { IN, Mob } from '../actors/mob.js';
 import { giveGun } from '../battle/gun.js';
 import { until, wait, anim } from '../core/flow.js';
-import { dragged, save, knows, worse } from '../core/save.js';
+import { dragged, easy, hard, save, knows, worse } from '../core/save.js';
 import { abs, max, w, snd, fx, st, game } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { L } from '../render/world.js';
 import { bossIn } from './boss.js';
-import { flashback } from './memory.js';
+import { remember } from './memory.js';
 import { quip, talking, talkLeft } from './quips.js';
 import { passable } from './scene.js';
+import { teach } from './teach.js';
 import { howTo, openBug } from './window.js';
-import { cap, say, bossSay, hint, mission } from '../ui/caption.js';
+import { cap, say, bossSay, hint, hintIs, mission } from '../ui/caption.js';
 import { on, T } from '../ui/screen.js';
 import { SAVES, SPEED } from '../config.js';
 
@@ -26,10 +27,7 @@ export async function first() {
   if (again || redo) {
     await mission(tx('mission.first'));
     await wait(1.6);
-    if (!redo) {
-      await say(tx('me.dejavu2'), 2.0);
-      await flashback();
-    }
+    if (!redo) await remember();
   } else
     await passable(
       async () => {
@@ -59,17 +57,16 @@ export async function first() {
     });
     snd.play('buzz', 0.7);
   }
-  const m = new Mob(w, 'walk', 0, -(st.s + 4.4), { near: true, worse: worse() });
+  const m = new Mob(w, 'walk', 0, -(st.s + 4.4), { near: true, worse: worse(), easy: dragged() });
   game.mobs.push(m);
   m.trigger(snd);
   st.wall = 0;
   st.body = 0;
-  hint(T(tx('hint.shoot'), tx('hint.shoot.pc')), () => st.ready);
+  if (dragged() && !st.said.tut) await teach(m);
   let h = 0;
   await until(() => {
     if (!h && st.body > 2) {
       h = 1;
-      hint(tx('hint.head'), () => st.ready);
       cap(tx('me.body'), 2.4);
     }
     if (m.dead && st.shots) return true;
@@ -85,6 +82,23 @@ export async function first() {
   await wait(0.4);
   st.cp = 0;
   await ten();
+}
+let aimed = '';
+/** 2体目を倒すまで、「胸から上をねらえ！」を出す。1体目で、まだ1発も撃っていない間は、撃ち方も添える */
+export function aimHint() {
+  const one = st.stage === 'first' && !st.downed,
+    t =
+      st.ready && (one || (st.stage === 'ten' && !st.kills)) && game.mobs.some(m => m.target(st.s))
+        ? [
+            easy() ? '' : tx(hard() ? 'hint.head2' : 'hint.head'),
+            one && !st.shots && T(tx('hint.shoot'), tx('hint.shoot.pc')),
+          ]
+            .filter(Boolean)
+            .join('\n')
+        : '';
+  if (t !== aimed && aimed && hintIs(aimed)) hint('');
+  if (t && hintIs('')) hint(t);
+  aimed = t;
 }
 /** 10体の並び。[区画, 奥行き, 現れ方, 横の向き]。現れ方（src/actors/mob.js の IN）は、すべて違うものにする。
  *  burst は横の扉の場所（右は 2.2、左は 5.8）にだけ置ける。3・6・9体目の後が、記録の場所 */

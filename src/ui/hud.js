@@ -28,11 +28,12 @@ function label(bad) {
   if (!bad) $('#go').classList.remove('bad');
   s.textContent = s.dataset.t = phrase(bad ? mangle(t, 0.6) : t);
 }
-export function pips(n) {
-  $('#pips').innerHTML = [0, 1, 2].map(i => `<i class="${i < n ? 'x' : ''}"></i>`).join('');
+/** 頭1発ぶんの傷が、何発ぶん入ったか。half は、胸に1発だけ当たっている時 */
+export function pips(n, half) {
+  $('#pips').innerHTML = [0, 1, 2].map(i => `<i class="${i < n ? 'x' : half && i === n ? 'h' : ''}"></i>`).join('');
   on('#pips');
   game.pipEnd = st.t + 1.1;
-} // 頭に何発当てたか
+}
 export const coreUI = () => {
   $('#cores').innerHTML = game.boss
     ? game.boss.cores
