@@ -22,7 +22,8 @@ export async function ending(no) {
   snd.play('over', 0.8);
   snd.play('glitch', 0.6);
   snd.music('title', 0.45, 4);
-  await showCard({ ...record(), no }).catch(console.error); // 画像を作れなくても、先へは進める
+  // カード生成の完了を待たずに、再プレイとホームを使えるようにする。
+  showCard({ ...record(), no }).catch(console.error);
   await wait(0.5);
   box.classList.add('ready');
   $('#again').focus({ preventScroll: true });

@@ -11,7 +11,19 @@ import { tx } from '../i18n/text.js';
 import { drawCard, drawDead } from './card.js';
 
 /** Xのアプリの中で開いている時は、端末の共有が動かないことがある */
-const inX = () => /Twitter/i.test(navigator.userAgent);
+function inX() {
+  if (/Twitter|\bX(?:Android|iOS| for (?:iPhone|iPad|Android))\b/i.test(navigator.userAgent)) return true;
+  // 埋め込みブラウザが固有名を送らない場合の補助。PCの通常のリンクは除く。
+  if (!touch()) return false;
+  try {
+    const u = new URL(document.referrer);
+    return u.protocol === 'android-app:'
+      ? u.hostname === 'com.twitter.android'
+      : /^https?:$/.test(u.protocol) && /(^|\.)(x\.com|twitter\.com|t\.co)$/i.test(u.hostname);
+  } catch {
+    return false;
+  }
+}
 /** 試用ページの保存機能。ふつうのサイトに置いた時は null のまま */
 let saver = null;
 window.claude?.use?.('downloads').then(
@@ -22,12 +34,16 @@ const iPhone =
   /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
 /** 指で使う端末。パソコンの共有の画面には X が並ばないことがあるので、「Xにシェア」では使わない */
 const touch = () => matchMedia('(pointer: coarse)').matches;
-const canCopy = () =>
-  !!(
-    navigator.clipboard?.write &&
-    window.ClipboardItem &&
-    (!ClipboardItem.supports || ClipboardItem.supports('image/png'))
-  );
+function canCopy() {
+  try {
+    return !!(
+      navigator.clipboard?.write && window.ClipboardItem &&
+      (!ClipboardItem.supports || ClipboardItem.supports('image/png'))
+    );
+  } catch {
+    return false;
+  }
+}
 /** 画像をコピーする。返事がない時は待ち続けず、投稿へ進む */
 const copyImage = async file =>
   Promise.race([
@@ -43,13 +59,17 @@ function panel({ img, share, send: sendB, save, say }, key) {
     shown = '',
     text = '',
     turn = 0,
+    busy = false,
     direct = false;
   const x = $(share),
     native = $(sendB),
-    note = k => ($(say).textContent = k ? phrase(tx(k)) : ''),
+    note = (...keys) => ($(say).textContent = keys.map(k => phrase(tx(k))).join(' ')),
+    current = my => my === turn && document.documentElement.dataset.screen === x.closest('.screen').id,
     canSend = () => {
       try {
-        return !!file && !inX() && !!navigator.share && !!navigator.canShare?.({ files: [file], text });
+        if (!file || inX() || !navigator.share || !navigator.canShare) return false;
+        const files = [file];
+        return navigator.canShare({ files }) && navigator.canShare({ files, text });
       } catch {
         return false;
       }
@@ -67,41 +87,48 @@ function panel({ img, share, send: sendB, save, say }, key) {
     });
     copied?.then(ok => note(ok ? 'end.sheet' : 'end.sheet2'));
   };
-  /** 画像を渡せる共有の画面を開く。渡せない端末では false */
-  const send = failed => {
-    if (canSend()) {
-      navigator.share({ files: [file], text }).catch(err => {
-        if (err?.name === 'AbortError') return;
-        if (saver && iPhone) handOver(true);
-        else failed();
-      });
-      return true;
+  // 失敗後は非同期処理を繰り返さず、次のタップでリンクを直接開けるようにする。
+  function retry(copied) {
+    direct = true;
+    note(copied ? 'end.copyDone' : 'end.save2', 'end.retryX');
+  }
+  async function shareImage(preferNative) {
+    if (busy || !file) return;
+    const my = turn;
+    busy = true;
+    note();
+    try {
+      if (preferNative && canSend()) {
+        try {
+          await navigator.share({ files: [file], text });
+          return;
+        } catch (err) {
+          if (err?.name === 'AbortError' || !current(my)) return;
+        }
+      }
+      if (preferNative && saver && iPhone) return handOver(true);
+      if (!canCopy()) return retry(false);
+      const copied = await copyImage(file).catch(() => false);
+      if (!current(my)) return;
+      try {
+        const win = window.open(x.href, '_blank');
+        if (!win) return retry(copied);
+        win.opener = null;
+        note(copied ? 'end.copied' : 'end.save2');
+      } catch {
+        retry(copied);
+      }
+    } finally {
+      if (my === turn) busy = false;
     }
-    if (file && saver && iPhone) {
-      handOver(true);
-      return true;
-    }
-    return false;
-  };
-  /** 画像をコピーしてから、投稿画面を開く。先に開くと、コピーが途中で止まることがある */
-  const paste = async () => {
-    const my = turn,
-      ok = await copyImage(file).catch(() => false);
-    if (my !== turn) return;
-    note(ok ? 'end.copied' : 'end.save2');
-    const t = window.open(x.href, '_blank');
-    if (t) t.opener = null;
-    else if (touch()) location.assign(x.href);
-    else direct = true; // 新しい画面を止められた。次に押した時は、リンクとしてそのまま開く
-  };
-  native.onclick = () => send(() => note('end.failed'));
+  }
+  native.onclick = () => shareImage(true);
   x.onclick = e => {
-    if (x.classList.contains('wait')) return e.preventDefault(); // 画像ができる前に開くと、サムネイルだけになる
+    if (busy || x.classList.contains('wait')) return e.preventDefault();
     if (!file || direct) return;
-    if (touch() && send(() => (canCopy() ? paste() : note('end.failed')))) return e.preventDefault();
-    if (!canCopy()) return note('end.save2');
+    if (!(touch() && (canSend() || (saver && iPhone))) && !canCopy()) return note('end.save2');
     e.preventDefault();
-    paste();
+    shareImage(touch());
   };
   $(save).onclick = e => {
     if (!file || !saver) return;
@@ -111,11 +138,13 @@ function panel({ img, share, send: sendB, save, say }, key) {
   return async (draw, alt) => {
     const my = ++turn;
     file = null;
-    note('');
+    busy = false;
+    note();
     text = postText(tx(key), alt);
     x.href = xLink(text);
     direct = false;
     x.classList.add('wait');
+    x.setAttribute('aria-disabled', 'true');
     native.hidden = $(save).hidden = true;
     if (shown) URL.revokeObjectURL(shown);
     shown = '';
@@ -123,15 +152,27 @@ function panel({ img, share, send: sendB, save, say }, key) {
     $(img).alt = alt;
     try {
       const cv = await draw(),
-        blob = await new Promise(ok => cv.toBlob(ok, 'image/png'));
+        blob = await new Promise(ok => {
+          const timeout = setTimeout(ok, 3500, null);
+          cv.toBlob(data => {
+            clearTimeout(timeout);
+            ok(data);
+          }, 'image/png');
+        });
       if (my !== turn || !blob) return;
-      file = new File([blob], 'irregular.png', { type: 'image/png' });
       shown = URL.createObjectURL(blob);
+      file = new File([blob], 'irregular.png', { type: 'image/png' });
       $(img).src = $(save).href = shown;
       $(save).hidden = false;
       native.hidden = !canSend() && !(saver && iPhone);
+    } catch (err) {
+      console.warn('Result image unavailable', err);
     } finally {
-      if (my === turn) x.classList.remove('wait');
+      if (my === turn) {
+        x.classList.remove('wait');
+        x.removeAttribute('aria-disabled');
+        if (!file) note('end.textOnly');
+      }
     }
   };
 }

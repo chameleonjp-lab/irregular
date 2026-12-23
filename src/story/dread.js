@@ -108,6 +108,18 @@ function cuts() {
     return;
   }
   if (cut) {
+    // 長い消灯中に戦闘へ入ったら、暗い区画を滑らかに戻す。新しい点滅は重ねない。
+    if (cut.k !== 0 && (cut.restore || !quiet() || st.fight)) {
+      cut.restore ??= { start: st.t, light: game.cut };
+      const { start, light } = cut.restore;
+      const mix = smooth(0, st.calm ? 0.35 : 0.15, st.t - start);
+      if (light && mix < 1) game.cut = (k, v) => lerp(light(k, v), v, mix);
+      else {
+        game.cut = cut = null;
+        cutAt = st.t + rnd(4.5, 8);
+      }
+      return;
+    }
     const t = st.t - cut.a,
       c = Math.floor(st.s / L);
     if (cut.k === 1 && cut.n < 5 && t > cut.n * 0.3) snd.play('off', 0.3 + cut.n++ * 0.1, { rate: 0.8 });
@@ -269,7 +281,9 @@ export function dread(dt) {
   if (dead) {
     const k = dead - st.t;
     dim();
-    fx.fade = k > 0 ? 1 : 0; // 銃の光も見えない、本当の暗闇
+    // 蛍光灯は消したまま、銃口の光が届く瞬間だけ見える。襲撃演出の弱い補助光は除く。
+    const flash = smooth(0.35, 1.4, w.muzzle.intensity);
+    fx.fade = k > 0 ? 1 - flash * (st.calm ? 0.4 : 1) : 0;
     if (k < 2.1 && !st.said.breath) {
       st.said.breath = 1;
       snd.play('breathe', 1, { pan: 0.9, key: 1 });

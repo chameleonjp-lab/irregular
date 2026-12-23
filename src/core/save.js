@@ -1,4 +1,4 @@
-import { FIRST } from '../config.js';
+import { FIRST, SAVES } from '../config.js';
 import { KEY, st } from './state.js';
 
 export const save = s => {
@@ -20,7 +20,17 @@ export const save = s => {
   },
   load = () => {
     try {
-      return JSON.parse(localStorage.getItem(KEY));
+      const q = JSON.parse(localStorage.getItem(KEY));
+      if (!q || !['wake', 'first', 'ten', 'boss', 'escape'].includes(q.stage)) return null;
+      // 古い保存には周回やチェックポイントがない。範囲外の記録からは開始しない。
+      q.loop ??= 1;
+      q.cp ??= 0;
+      if (![1, 2, 3].includes(q.loop) || (q.cp !== 0 && !SAVES.includes(q.cp))) return null;
+      if (q.stage === 'escape') q.stage = 'ten';
+      if (q.stage === 'first' || q.stage === 'wake') q.cp = 0;
+      if (!Number.isSafeInteger(q.lost) || q.lost < 0) q.lost = 0;
+      if (!q.said || typeof q.said !== 'object' || Array.isArray(q.said)) q.said = {};
+      return q;
     } catch {
       return null;
     }

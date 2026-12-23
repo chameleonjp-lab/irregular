@@ -1,7 +1,7 @@
 import { giveGun } from '../battle/gun.js';
-import { anim, tickWaits, go } from '../core/flow.js';
+import { anim, chk, tickWaits, go } from '../core/flow.js';
 import { load } from '../core/save.js';
-import { $, snd, fx, st } from '../core/state.js';
+import { $, KEY, snd, fx, st } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { bossIn } from './boss.js';
 import { reset } from './scene.js';
@@ -12,12 +12,20 @@ import { screen } from '../ui/screen.js';
 
 export function resumeButton() {
   const q = load();
-  $('#resume').hidden = !(q && (q.stage !== 'wake' || q.loop > 1));
-  if (q) $('#resume small').textContent = label(q.stage === 'escape' ? 'ten' : q.stage, q.cp);
+  const available = !!q && (q.stage !== 'wake' || q.loop > 1);
+  const button = $('#resume');
+  $('#resumeLost').hidden = available || button.hidden;
+  button.hidden = !available;
+  $('#resume small').textContent = available ? label(q.stage, q.cp) : '';
+  return available ? q : null;
 }
+addEventListener('storage', e => {
+  if (st.scr === 'title' && (e.key === KEY || e.key === null)) resumeButton();
+});
 export function toTitle() {
   st.run++;
   tickWaits();
+  $('#resume').hidden = $('#resumeLost').hidden = true;
   reset(2, 'title'); // もう鳴っている題名の曲は、止めない
   st.title = true;
   vid.classList.remove('on');
@@ -45,7 +53,11 @@ export const STAGE = { wake, first, ten, boss: bossIn };
 export function startAt(stage) {
   snd.unlock();
   go(async () => {
-    if (stage === 'boss') await Promise.race([snd.rest, new Promise(r => setTimeout(r, 4000))]); // 声と曲を待つ
+    if (stage === 'boss') {
+      const run = st.run;
+      await Promise.race([snd.rest, new Promise(r => setTimeout(r, 4000))]);
+      chk(run); // 音声待ちの間に新規開始・再選択されたら、前の再開を取り消す
+    }
     const lp = st.loop,
       cp = st.cp;
     reset(2);

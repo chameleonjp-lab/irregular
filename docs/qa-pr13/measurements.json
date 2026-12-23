@@ -1,0 +1,423 @@
+{
+  "before": {
+    "01_previous_checkpoint_during_new_video": {
+      "stage": "ten",
+      "loop": 3,
+      "cp": 6,
+      "met": 1,
+      "lost": 0,
+      "mem": 1,
+      "said": {}
+    },
+    "02_screen_before_and_after_audio": [
+      "video",
+      "play"
+    ],
+    "03_visibility_share_again_home": [
+      "hidden",
+      "hidden",
+      "hidden"
+    ],
+    "04_errors": {
+      "webgl-off": "読み込み中 22%",
+      "runtime-503": "読み込み中 22%",
+      "model-503": "読み込めませんでした。通信を確かめて、ページを開き直してください。"
+    },
+    "05_blackout": {
+      "start_m": 11.609,
+      "end_m": 16.3,
+      "active_enemies": [
+        0,
+        1
+      ]
+    },
+    "06_light_at_first_transition": [
+      1,
+      1,
+      1,
+      1,
+      0
+    ],
+    "07_cancel_auto_walk": true,
+    "08_09_17_share": {
+      "True normal dead": {
+        "actions": [
+          "share"
+        ],
+        "note": ""
+      },
+      "True normal end": {
+        "actions": [
+          "share"
+        ],
+        "note": ""
+      },
+      "True twitter dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "True xios dead": {
+        "actions": [
+          "share"
+        ],
+        "note": ""
+      },
+      "True referrer dead": {
+        "actions": [
+          "share"
+        ],
+        "note": ""
+      },
+      "True reject dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "True cancel dead": {
+        "actions": [],
+        "note": ""
+      },
+      "True reject-noclip dead": {
+        "actions": [],
+        "note": "共有できませんでした。「画像を保存」から付けてください。"
+      },
+      "False normal dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "False normal end": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "False blocked dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "False copy-pending dead": {
+        "actions": [
+          "open"
+        ],
+        "note": "画像は自動で付けられませんでした。「画像を保存」から付けてください。"
+      },
+      "False copy-denied dead": {
+        "actions": [
+          "open"
+        ],
+        "note": "画像は自動で付けられませんでした。「画像を保存」から付けてください。"
+      }
+    },
+    "10_invalid_checkpoint_resume_hidden": false,
+    "11_geometry_counts": [
+      111,
+      117,
+      123,
+      129
+    ],
+    "12_right_click_shots": 6,
+    "13_screen_after_escape": "video",
+    "14_deleted_checkpoint_resume_hidden": false,
+    "15_screens_with_controls_below_fold": 61,
+    "16_schedule_history": {
+      "repository": "chameleonjp-lab/chameleonjp-home-pages",
+      "workflow": "irregular.yml",
+      "default_branch": "main",
+      "observed_utc": "2026-12-23T06:45Z",
+      "cron": "4-59/5 * * * *",
+      "state": "active",
+      "created_at": "2026-12-23T03:08:34.000Z",
+      "runs": [
+        [
+          51266963014,
+          "workflow_dispatch",
+          "2026-12-23T06:33:31Z",
+          "completed",
+          "success"
+        ],
+        [
+          51261277174,
+          "workflow_dispatch",
+          "2026-12-23T05:59:16Z",
+          "completed",
+          "success"
+        ],
+        [
+          51247965754,
+          "workflow_dispatch",
+          "2026-12-23T04:33:13Z",
+          "completed",
+          "success"
+        ],
+        [
+          51238241491,
+          "workflow_dispatch",
+          "2026-12-23T03:30:30Z",
+          "completed",
+          "success"
+        ],
+        [
+          51234770277,
+          "push",
+          "2026-12-23T03:08:37Z",
+          "completed",
+          "success"
+        ]
+      ]
+    },
+    "18_rise_attack_x": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+    ],
+    "19_held_turns": 3
+  },
+  "after": {
+    "01_previous_checkpoint_during_new_video": null,
+    "02_screen_before_and_after_audio": [
+      "video",
+      "video"
+    ],
+    "03_visibility_share_again_home": [
+      "visible",
+      "visible",
+      "visible"
+    ],
+    "04_errors": {
+      "webgl-off": "WebGL 2対応のブラウザでグラフィックアクセラレーションを有効にしてください。 再読み込み",
+      "runtime-503": "読み込めませんでした。通信を確かめて、ページを開き直してください。 再読み込み",
+      "model-503": "読み込めませんでした。通信を確かめて、ページを開き直してください。 再読み込み"
+    },
+    "05_blackout": {
+      "start_m": 11.609,
+      "end_m": 16.3,
+      "active_enemies": [
+        0,
+        1
+      ]
+    },
+    "05_shot_in_darkness": [
+      {
+        "calm": false,
+        "before": {
+          "fade": 1,
+          "lit": 0,
+          "area": 273000,
+          "shot": 146,
+          "black": 1,
+          "ready": true,
+          "ammo": 12,
+          "x": 14.510740000196721,
+          "enemy": true
+        },
+        "during": {
+          "fade": 0,
+          "lit": 160436,
+          "area": 273000,
+          "shot": 147,
+          "black": 1,
+          "ready": true,
+          "ammo": 11,
+          "x": 14.56339919953007,
+          "enemy": true
+        },
+        "after": {
+          "fade": 1,
+          "lit": 0,
+          "area": 273000,
+          "shot": 147,
+          "black": 1,
+          "ready": true,
+          "ammo": 11,
+          "x": 14.684143048082401,
+          "enemy": true
+        }
+      },
+      {
+        "calm": true,
+        "before": {
+          "fade": 1,
+          "lit": 0,
+          "area": 273000,
+          "shot": 147,
+          "black": 1,
+          "ready": true,
+          "ammo": 12,
+          "x": 14.510740000196721,
+          "enemy": true
+        },
+        "during": {
+          "fade": 0.6,
+          "lit": 98879,
+          "area": 273000,
+          "shot": 148,
+          "black": 1,
+          "ready": true,
+          "ammo": 11,
+          "x": 14.56339919953007,
+          "enemy": true
+        },
+        "after": {
+          "fade": 1,
+          "lit": 0,
+          "area": 273000,
+          "shot": 148,
+          "black": 1,
+          "ready": true,
+          "ammo": 11,
+          "x": 14.684143048082401,
+          "enemy": true
+        }
+      }
+    ],
+    "06_light_at_first_transition": [
+      1,
+      1,
+      1,
+      1,
+      0.82
+    ],
+    "06_restored_after_transition": {
+      "lp2": [
+        true
+      ],
+      "lp3": [
+        true
+      ]
+    },
+    "07_cancel_auto_walk": false,
+    "08_09_17_share": {
+      "True normal dead": {
+        "actions": [
+          "share"
+        ],
+        "note": ""
+      },
+      "True normal end": {
+        "actions": [
+          "share"
+        ],
+        "note": ""
+      },
+      "True twitter dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "True xios dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "True referrer dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "True reject dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "True cancel dead": {
+        "actions": [],
+        "note": ""
+      },
+      "True reject-noclip dead": {
+        "actions": [],
+        "note": "画像は自動で付けられませんでした。「画像を保存」から付けてください。 もう一度「Xにシェア」を押すと投稿画面を開きます。"
+      },
+      "False normal dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "False normal end": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。投稿画面で貼り付けてください。"
+      },
+      "False blocked dead": {
+        "actions": [
+          "copy",
+          "open"
+        ],
+        "note": "画像をコピーしました。 もう一度「Xにシェア」を押すと投稿画面を開きます。"
+      },
+      "False copy-pending dead": {
+        "actions": [
+          "open"
+        ],
+        "note": "画像は自動で付けられませんでした。「画像を保存」から付けてください。"
+      },
+      "False copy-denied dead": {
+        "actions": [
+          "open"
+        ],
+        "note": "画像は自動で付けられませんでした。「画像を保存」から付けてください。"
+      }
+    },
+    "10_invalid_checkpoint_resume_hidden": true,
+    "11_geometry_counts": [
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111,
+      111
+    ],
+    "12_right_click_shots": 0,
+    "13_screen_after_escape": "pause",
+    "14_deleted_checkpoint_resume_hidden": true,
+    "15_screens_with_controls_below_fold": 0,
+    "18_rise_attack_x": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "19_held_turns": 1,
+    "19_three_presses_turns": 3
+  }
+}

@@ -48,6 +48,7 @@ import('./i18n/text.js').then(t => {
     t.applyText();
   };
   t.applyText();
-});
+}).catch(window.loading.fail);
 await Promise.race([snd.title, wait(20)]); // 曲と回線を取り合わないよう、届いてから残りを読む
 document.body.append(document.querySelector('#rest').content);
+await import('./main.js'); // モジュールの取得・初期化失敗も起動側で捕捉する
