@@ -154,7 +154,7 @@ export default {
   'kill.story': 'So why am I even killing them? Explain, please.',
   'kill.bugs': 'This game has to be full of bugs.',
   // エンディングと共有
-  'end.title': 'LOGOUT FAILED',
+  'end.title': 'Am I human? Or data?',
   'end.real': 'Is this reality?',
   'end.deaths': 'Deaths',
   'end.hurt': 'Hits taken',
@@ -162,6 +162,8 @@ export default {
   'end.share': 'Leave a post on X',
   'end.again': 'Open your eyes again',
   'end.save': 'Save image',
+  'end.sheet': 'Choose X in the share sheet to post with the image. The post text is copied, so just paste it.',
+  'end.sheet2': 'Choose X in the share sheet to post with the image.',
   'end.copied': 'Image copied. Paste it into your post.',
   'end.save2': 'The image couldn\'t be attached. Use "Save image" and add it yourself.',
   'end.failed': 'Sharing failed. Use "Save image" and add it yourself.',

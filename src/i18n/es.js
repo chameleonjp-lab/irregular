@@ -153,7 +153,7 @@ export default {
   'kill.story': '¿Y por qué los estoy matando? Que alguien lo explique.',
   'kill.bugs': 'Este juego tiene que estar lleno de bugs.',
   // エンディングと共有
-  'end.title': 'CIERRE DE SESIÓN FALLIDO',
+  'end.title': '¿Soy humano? ¿O datos?',
   'end.real': '¿Esto es la realidad?',
   'end.deaths': 'Muertes',
   'end.hurt': 'Golpes recibidos',
@@ -161,6 +161,8 @@ export default {
   'end.share': 'Dejar un mensaje en X',
   'end.again': 'Abrir los ojos otra vez',
   'end.save': 'Guardar imagen',
+  'end.sheet': 'Elige X en el menú de compartir para publicar con la imagen. El texto ya está copiado: solo pégalo.',
+  'end.sheet2': 'Elige X en el menú de compartir para publicar con la imagen.',
   'end.copied': 'Imagen copiada. Pégala en tu publicación.',
   'end.save2': 'No se pudo adjuntar la imagen. Usa «Guardar imagen» y añádela.',
   'end.failed': 'No se pudo compartir. Usa «Guardar imagen» y añádela.',

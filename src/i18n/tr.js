@@ -152,7 +152,7 @@ export default {
   'kill.story': 'Peki bunları neden öldürüyorum? Biri açıklasın.',
   'kill.bugs': 'Bu oyun kesin hata dolu.',
   // エンディングと共有
-  'end.title': 'ÇIKIŞ BAŞARISIZ',
+  'end.title': 'İnsan mıyım? Yoksa veri mi?',
   'end.real': 'Burası gerçek mi?',
   'end.deaths': 'Ölüm',
   'end.hurt': 'Alınan darbe',
@@ -160,6 +160,8 @@ export default {
   'end.share': "X'te iz bırak",
   'end.again': 'Gözlerini yeniden aç',
   'end.save': 'Resmi kaydet',
+  'end.sheet': 'Görselle paylaşmak için paylaşım menüsünde X’i seç. Metin kopyalandı, yapıştırman yeterli.',
+  'end.sheet2': 'Görselle paylaşmak için paylaşım menüsünde X’i seç.',
   'end.copied': 'Resim kopyalandı. Gönderine yapıştır.',
   'end.save2': 'Resim eklenemedi. "Resmi kaydet" ile kaydedip kendin ekle.',
   'end.failed': 'Paylaşılamadı. "Resmi kaydet" ile kaydedip kendin ekle.',

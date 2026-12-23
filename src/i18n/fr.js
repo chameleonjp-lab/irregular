@@ -154,7 +154,7 @@ export default {
   'kill.story': 'Et pourquoi je les tue, au juste ? Expliquez-moi.',
   'kill.bugs': 'Ce jeu est forcément plein de bugs.',
   // エンディングと共有
-  'end.title': 'ÉCHEC DE LA DÉCONNEXION',
+  'end.title': 'Suis-je humain ? Ou des données ?',
   'end.real': 'Est-ce la réalité ?',
   'end.deaths': 'Morts',
   'end.hurt': 'Coups reçus',
@@ -162,6 +162,8 @@ export default {
   'end.share': 'Laisser un message sur X',
   'end.again': 'Rouvrir les yeux',
   'end.save': "Enregistrer l'image",
+  'end.sheet': "Choisissez X dans le menu de partage pour publier avec l'image. Le texte est copié : collez-le.",
+  'end.sheet2': "Choisissez X dans le menu de partage pour publier avec l'image.",
   'end.copied': 'Image copiée. Collez-la dans votre message.',
   'end.save2': "L'image n'a pas pu être jointe. Utilisez « Enregistrer l'image » pour l'ajouter.",
   'end.failed': "Le partage a échoué. Utilisez « Enregistrer l'image » pour l'ajouter.",

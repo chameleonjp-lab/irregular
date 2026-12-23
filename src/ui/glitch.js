@@ -22,10 +22,6 @@ export const mangle = (s, k) =>
   [...s].map(c => (KEEP.includes(c) || c === ' ' || Math.random() > k ? c : bad())).join('');
 /** el に text を d 秒で打ち出す。err: 直った後に化ける割合（秒数を受け取る関数でもよい）  rot: この秒数の後、全部がくずれていく */
 export function decode(el, text, d = 0.5, err = 0, rot = 0) {
-  if (calm) {
-    clean(el, text);
-    return;
-  }
   run.set(el, { text: phrase(text), t0: now, d, err, rot });
   draw(el, run.get(el));
 }
@@ -46,7 +42,7 @@ function draw(el, q) {
     s +=
       KEEP.includes(c) || (c === ' ' && i < k)
         ? c
-        : i >= k + 3
+        : i >= k + 3 && !calm
           ? c === ' '
             ? c
             : wide()
@@ -63,19 +59,19 @@ export function tickText(t, still) {
   now = t;
   calm = still;
   if (t < next && next - t < 1) return;
-  next = t + 0.055;
-  for (const [el, q] of run) calm ? clean(el, q.text) : draw(el, q);
+  next = t + (still ? 0.4 : 0.055); // 点滅を抑える時は、化ける速さだけを落とす
+  for (const [el, q] of run) draw(el, q);
 }
 /** 題名などの大きな文字が、時々まとめて化けて戻る。画面の時計で動かす */
 export function flickerTitles(sec) {
-  if (calm || (burst -= sec) > 0) return;
-  const on = burst > -0.34;
+  if ((burst -= sec) > 0) return;
+  const on = burst > (calm ? -0.9 : -0.34);
   for (const el of document.querySelectorAll('.screen h1.gl, .screen h2.gl')) {
     if (run.has(el) || !el.offsetParent) continue;
     el.home ??= '';
     if (!el.classList.contains('broken')) el.home = el.textContent;
     if (on) {
-      if (Math.random() < 0.45) continue;
+      if (calm ? el.classList.contains('broken') : Math.random() < 0.45) continue;
       el.classList.add('broken');
       put(el, mangle(el.home, 0.42));
       el.style.transform = `translateX(${(Math.random() - 0.5) * 0.16}em) skewX(${(Math.random() - 0.5) * 16}deg)`;
@@ -85,5 +81,5 @@ export function flickerTitles(sec) {
       el.style.transform = '';
     }
   }
-  if (!on) burst = 1.1 + Math.random() * 2.6;
+  if (!on) burst = (calm ? 2.2 : 1.1) + Math.random() * 2.6;
 }

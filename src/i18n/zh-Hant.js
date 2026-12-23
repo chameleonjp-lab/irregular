@@ -152,7 +152,7 @@ export default {
   'kill.story': '所以我到底為什麼要打它們？解釋一下啊。',
   'kill.bugs': '這遊戲肯定全是漏洞。',
   // エンディングと共有
-  'end.title': '登出失敗',
+  'end.title': '我是人？還是資料？',
   'end.real': '這裡是現實嗎？',
   'end.deaths': '死亡次數',
   'end.hurt': '受擊次數',
@@ -160,6 +160,8 @@ export default {
   'end.share': '在X上留言',
   'end.again': '再次睜開眼睛',
   'end.save': '儲存圖片',
+  'end.sheet': '在分享選單中選擇X，即可附圖發布。文字已複製，貼上即可。',
+  'end.sheet2': '在分享選單中選擇X，即可附圖發布。',
   'end.copied': '圖片已複製。請在發文畫面貼上。',
   'end.save2': '無法自動附上圖片。請用「儲存圖片」自行加入。',
   'end.failed': '分享失敗。請用「儲存圖片」自行加入。',

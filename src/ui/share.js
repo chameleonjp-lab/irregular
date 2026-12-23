@@ -1,6 +1,8 @@
 // 成績の画像と、Xへの投稿。
-// Xの投稿用リンクが受け取れるのは文だけで、画像は付けられない。画像つきの投稿画面を開けるのは、端末の共有を使える時。
-// 使えない時は、画像をコピーしてから投稿画面を開き、貼り付けてもらう。
+// Xの投稿用リンクが受け取れるのは文だけで、画像は付けられない。そこで、使えるものから順に試す。
+//  1. 端末の共有（画像と文を渡せる）
+//  2. 試用ページ（Claude のアプリの中）では 1 が使えないので、代わりの保存機能を使う。iPhone では共有の画面が開き、画像を渡せる
+//  3. 画像をコピーしてから投稿画面を開き、貼り付けてもらう
 import { PAGE, HASHTAG } from '../config.js';
 import { $ } from '../core/state.js';
 import { phrase } from '../i18n/phrase.js';
@@ -21,6 +23,27 @@ const canSend = () => {
     return false;
   }
 };
+/** 試用ページの保存機能。ふつうのサイトに置いた時は null のまま */
+let saver = null;
+window.claude?.use?.('downloads').then(
+  d => (saver = d),
+  () => {},
+);
+const iPhone =
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1);
+/** 画像を保存機能へ渡す。文は先にコピーしておく。sheet: 共有の画面が開く端末か */
+function handOver(sheet) {
+  const copied = sheet
+    ? Promise.resolve(navigator.clipboard?.writeText(shareText())).then(
+        () => !!navigator.clipboard,
+        () => false,
+      )
+    : null;
+  saver.save({ filename: file.name, data: file }).catch(e => {
+    if (e?.code !== 'declined' && e?.code !== 'rate_limited') note('end.failed');
+  });
+  copied?.then(ok => note(ok ? 'end.sheet' : 'end.sheet2'));
+}
 const canCopy = () => !!(navigator.clipboard?.write && window.ClipboardItem);
 
 export async function showCard(d) {
@@ -47,8 +70,15 @@ $('#shareX').onclick = e => {
     // 端末の共有: 画像と文が入った投稿画面が開く
     e.preventDefault();
     navigator.share({ files: [file], text: shareText() }).catch(err => {
-      if (err?.name !== 'AbortError') note('end.failed');
+      if (err?.name === 'AbortError') return;
+      if (saver && iPhone) handOver(true);
+      else note('end.failed');
     });
+    return;
+  }
+  if (file && saver && iPhone) {
+    e.preventDefault();
+    handOver(true);
     return;
   }
   if (file && canCopy()) {
@@ -58,4 +88,9 @@ $('#shareX').onclick = e => {
       () => note('end.save2'),
     );
   } else note('end.save2');
+};
+$('#saveCard').onclick = e => {
+  if (!file || !saver) return;
+  e.preventDefault();
+  handOver(false);
 };

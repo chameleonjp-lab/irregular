@@ -110,7 +110,7 @@ export async function drawCard(d) {
   }
   brokenText(c, title, 54, 138, 800, wide() ? 104 : 112, { tear: 0.24, jump: 0.2 });
   write(c, `${tx('log.subject')} ${String(d.no).padStart(6, '0')}`, W - 54, 82, 260, 30, '#ff9b95', '--dot', 'right');
-  write(c, tx('end.title'), W - 54, 126, 260, 30, RED, '--dot', 'right');
+  write(c, tx('end.title'), W - 54, 126, 380, 30, RED, '--dot', 'right');
   // 成績の3つ
   const bx = 54,
     bw = (W - 108 - 36) / 3,

@@ -1056,6 +1056,7 @@ input[type='checkbox'] {
   display: flex;
 }
 #crash p {
+  --ink: #ff4a45;
   margin: 0;
   white-space: pre-line;
   line-height: 1.3;
@@ -1072,7 +1073,49 @@ input[type='checkbox'] {
     -0.045em 0 #35e4ff88;
 }
 #crash p:nth-of-type(3) {
+  --ink: var(--sys);
   color: var(--sys);
+}
+/* ちぎれた帯（src/ui/crash.js）を代わりに見せる。元の文字は、場所取りと読み上げのために残す */
+#crash p.torn {
+  color: #0000;
+  text-shadow: none;
+}
+#crash p.torn::before,
+#crash p.torn::after {
+  content: none;
+}
+#crash .tear {
+  position: absolute;
+  z-index: 1;
+  white-space: pre-line;
+}
+#crash .tear > div {
+  position: absolute;
+  inset: 0;
+}
+#crash .dump {
+  position: absolute;
+  z-index: -2;
+  inset: 0;
+  overflow: hidden;
+  white-space: pre;
+  font-size: 13px;
+  line-height: 1.42;
+  color: #ff3a4566;
+}
+#crash .dump .hot {
+  color: #1a0205;
+  background: #ff3a4588;
+}
+#crash .blk {
+  position: absolute;
+  z-index: 2;
+  background: var(--c);
+  mix-blend-mode: difference;
+}
+#crash .blk.bars {
+  background: repeating-linear-gradient(90deg, var(--c) 0 6px, #0000 6px 15px, #fff 15px 17px, #0000 17px 41px);
 }
 #crash .gl::before {
   animation-duration: 0.74s;
@@ -1325,6 +1368,7 @@ input[type='checkbox'] {
   z-index: -1;
 }
 #crash .win {
+  z-index: 1;
   padding: 0 0.8em 0.5em;
   color: #ff8f88;
   background: #1a0406;

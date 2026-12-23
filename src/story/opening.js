@@ -8,7 +8,7 @@ import { reset, film } from './scene.js';
 import { ending } from './ending.js';
 import { wake } from './wake.js';
 import { cap, hint } from '../ui/caption.js';
-import { noise, clearNoise } from '../ui/crash.js';
+import { noise, clearNoise, rot } from '../ui/crash.js';
 import { decode, clean } from '../ui/glitch.js';
 import { vid } from '../ui/pause.js';
 import { screen, on } from '../ui/screen.js';
@@ -38,7 +38,7 @@ export async function recover() {
           l1,
           tx('alarm.1'),
           0.45,
-          t => (t < 1.3 ? 0.07 : 0.1 + 0.045 * t + (Math.random() < 0.16 ? 0.6 : 0)),
+          t => (t < 1.3 ? 0.07 : 0.05 + 0.012 * t + (Math.random() < 0.06 ? 0.4 : 0)),
           6.1,
         );
       },
@@ -79,12 +79,15 @@ export async function recover() {
       ],
       t > 5.6 && ['log.clock', `${tx('log.rewind')} ${c((s / 3600) | 0)}:${c(((s / 60) | 0) % 60)}:${c(s % 60)}`],
     ].filter(Boolean);
+    const bad = min(1, 0.15 + max(0, t - 0.95) / 5);
     log.replaceChildren(
       ...rows.flatMap(([k, v]) =>
-        [tx(k), v].map(q => Object.assign(document.createElement('span'), { textContent: q })),
+        [tx(k), v].map((q, i) =>
+          Object.assign(document.createElement('span'), { textContent: rot(k + i, q, bad * (i ? 0.42 : 0.24)) }),
+        ),
       ),
     );
-    if (t > 0.95) noise(t, min(1, 0.12 + (t - 0.95) / 6), st.calm);
+    if (t > 0.3) noise(t, bad, st.calm);
     box.classList.toggle('off', t > 7.41);
     return t >= 7.53;
   }).finally(() => {

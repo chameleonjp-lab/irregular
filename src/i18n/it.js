@@ -153,7 +153,7 @@ export default {
   'kill.story': 'E perché li sto uccidendo? Qualcuno me lo spieghi.',
   'kill.bugs': 'Questo gioco è di certo pieno di bug.',
   // エンディングと共有
-  'end.title': 'DISCONNESSIONE FALLITA',
+  'end.title': 'Sono umano? O dati?',
   'end.real': 'È questa la realtà?',
   'end.deaths': 'Morti',
   'end.hurt': 'Colpi subiti',
@@ -161,6 +161,8 @@ export default {
   'end.share': 'Lascia un post su X',
   'end.again': 'Riapri gli occhi',
   'end.save': 'Salva immagine',
+  'end.sheet': "Scegli X nel menu di condivisione per pubblicare con l'immagine. Il testo è già copiato: incollalo.",
+  'end.sheet2': "Scegli X nel menu di condivisione per pubblicare con l'immagine.",
   'end.copied': 'Immagine copiata. Incollala nel tuo post.',
   'end.save2': 'Impossibile allegare l\'immagine. Usa "Salva immagine" e aggiungila.',
   'end.failed': 'Condivisione non riuscita. Usa "Salva immagine" e aggiungila.',

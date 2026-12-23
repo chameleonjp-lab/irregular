@@ -152,7 +152,7 @@ export default {
   'kill.story': 'Vậy tôi giết chúng để làm gì? Giải thích đi.',
   'kill.bugs': 'Game này chắc chắn đầy lỗi.',
   // エンディングと共有
-  'end.title': 'ĐĂNG XUẤT THẤT BẠI',
+  'end.title': 'Tôi là người? Hay dữ liệu?',
   'end.real': 'Đây có phải hiện thực?',
   'end.deaths': 'Số lần chết',
   'end.hurt': 'Số lần trúng đòn',
@@ -160,6 +160,8 @@ export default {
   'end.share': 'Để lại lời trên X',
   'end.again': 'Mở mắt lần nữa',
   'end.save': 'Lưu ảnh',
+  'end.sheet': 'Chọn X trong bảng chia sẻ để đăng kèm ảnh. Nội dung đã được sao chép, chỉ cần dán vào.',
+  'end.sheet2': 'Chọn X trong bảng chia sẻ để đăng kèm ảnh.',
   'end.copied': 'Đã sao chép ảnh. Hãy dán vào bài đăng.',
   'end.save2': 'Không thể tự đính kèm ảnh. Hãy dùng “Lưu ảnh” rồi tự thêm.',
   'end.failed': 'Không chia sẻ được. Hãy dùng “Lưu ảnh” rồi tự thêm.',

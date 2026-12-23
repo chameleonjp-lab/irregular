@@ -152,7 +152,7 @@ export default {
   'kill.story': '所以我到底为什么要打它们？解释一下啊。',
   'kill.bugs': '这游戏肯定全是漏洞。',
   // エンディングと共有
-  'end.title': '登出失败',
+  'end.title': '我是人？还是数据？',
   'end.real': '这里是现实吗？',
   'end.deaths': '死亡次数',
   'end.hurt': '受击次数',
@@ -160,6 +160,8 @@ export default {
   'end.share': '在X上留言',
   'end.again': '再次睁开眼睛',
   'end.save': '保存图片',
+  'end.sheet': '在分享菜单中选择X，即可带图发布。文字已复制，粘贴即可。',
+  'end.sheet2': '在分享菜单中选择X，即可带图发布。',
   'end.copied': '图片已复制。请在发布页面粘贴。',
   'end.save2': '无法自动附上图片。请用“保存图片”自行添加。',
   'end.failed': '分享失败。请用“保存图片”自行添加。',

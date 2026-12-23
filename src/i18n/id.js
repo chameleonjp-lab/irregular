@@ -153,7 +153,7 @@ export default {
   'kill.story': 'Lalu kenapa aku membunuh mereka? Jelaskan, dong.',
   'kill.bugs': 'Game ini pasti penuh bug.',
   // エンディングと共有
-  'end.title': 'GAGAL KELUAR',
+  'end.title': 'Aku manusia? Atau data?',
   'end.real': 'Apakah ini nyata?',
   'end.deaths': 'Kematian',
   'end.hurt': 'Kena serangan',
@@ -161,6 +161,8 @@ export default {
   'end.share': 'Tinggalkan pesan di X',
   'end.again': 'Buka mata sekali lagi',
   'end.save': 'Simpan gambar',
+  'end.sheet': 'Pilih X di menu berbagi untuk memposting dengan gambar. Teksnya sudah disalin, tinggal tempel.',
+  'end.sheet2': 'Pilih X di menu berbagi untuk memposting dengan gambar.',
   'end.copied': 'Gambar disalin. Tempelkan di kirimanmu.',
   'end.save2': 'Gambar tidak bisa dilampirkan. Pakai “Simpan gambar” lalu tambahkan sendiri.',
   'end.failed': 'Gagal membagikan. Pakai “Simpan gambar” lalu tambahkan sendiri.',

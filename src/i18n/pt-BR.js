@@ -152,7 +152,7 @@ export default {
   'kill.story': 'E por que estou matando eles? Alguém explica.',
   'kill.bugs': 'Este jogo deve estar cheio de bugs.',
   // エンディングと共有
-  'end.title': 'FALHA AO SAIR',
+  'end.title': 'Sou humano? Ou dados?',
   'end.real': 'Isto é a realidade?',
   'end.deaths': 'Mortes',
   'end.hurt': 'Golpes recebidos',
@@ -160,6 +160,8 @@ export default {
   'end.share': 'Deixar um post no X',
   'end.again': 'Abrir os olhos de novo',
   'end.save': 'Salvar imagem',
+  'end.sheet': 'Escolha o X no menu de compartilhar para postar com a imagem. O texto já foi copiado: é só colar.',
+  'end.sheet2': 'Escolha o X no menu de compartilhar para postar com a imagem.',
   'end.copied': 'Imagem copiada. Cole-a na sua publicação.',
   'end.save2': 'Não foi possível anexar a imagem. Use “Salvar imagem” e anexe.',
   'end.failed': 'Não foi possível compartilhar. Use “Salvar imagem” e anexe.',

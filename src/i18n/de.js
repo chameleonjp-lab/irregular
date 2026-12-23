@@ -153,7 +153,7 @@ export default {
   'kill.story': 'Und warum töte ich die überhaupt? Erklärt mir das.',
   'kill.bugs': 'Dieses Spiel ist garantiert voller Bugs.',
   // エンディングと共有
-  'end.title': 'ABMELDUNG FEHLGESCHLAGEN',
+  'end.title': 'Bin ich Mensch? Oder Daten?',
   'end.real': 'Ist das hier echt?',
   'end.deaths': 'Tode',
   'end.hurt': 'Treffer kassiert',
@@ -161,6 +161,8 @@ export default {
   'end.share': 'Auf X hinterlassen',
   'end.again': 'Augen wieder öffnen',
   'end.save': 'Bild speichern',
+  'end.sheet': 'Wähle X im Teilen-Menü, um mit Bild zu posten. Der Text ist kopiert, einfach einfügen.',
+  'end.sheet2': 'Wähle X im Teilen-Menü, um mit Bild zu posten.',
   'end.copied': 'Bild kopiert. Füge es in deinen Beitrag ein.',
   'end.save2': 'Das Bild ließ sich nicht anhängen. Nutze „Bild speichern“ und füge es selbst ein.',
   'end.failed': 'Teilen fehlgeschlagen. Nutze „Bild speichern“ und füge es selbst ein.',
