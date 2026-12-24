@@ -2,8 +2,8 @@
 from math import isclose
 
 
-def check_aim(page):
-    page.evaluate("""async () => {
+def check_aim(page, mode):
+    page.evaluate("""async mode => {
       const {st, $} = await import('./src/core/state.js');
       const {screen, on} = await import('./src/ui/screen.js');
       const input = await import('./src/core/input.js');
@@ -13,13 +13,13 @@ def check_aim(page):
       screen('play');
       on('#fire');
       on('#go');
-      Object.assign(st, {canLook: true, ready: true, stage: 'ten', mode: 'normal', sens: 1});
+      Object.assign(st, {canLook: true, ready: true, stage: 'ten', mode, sens: 1});
       window.angles = () => {
         turning(1 / 60);
         return [st.yaw, st.pitch, !!input.press];
       };
       window.center = () => { st.yaw = st.pitch = 0; };
-    }""")
+    }""", mode)
     client = page.context.new_cdp_session(page)
 
     def touch(event, *points):
@@ -29,7 +29,7 @@ def check_aim(page):
     def check(yaw, pitch, pressed, label):
         x, y, held = page.evaluate('angles()')
         assert isclose(x, yaw, abs_tol=1e-5) and isclose(y, pitch, abs_tol=1e-5) and held == pressed, (
-            label, (x, y, held), (yaw, pitch, pressed))
+            mode, label, (x, y, held), (yaw, pitch, pressed))
 
     for side, x in [('right', 326), ('left', 64)]:
         page.evaluate('side => { document.documentElement.dataset.fire = side; center(); }', side)

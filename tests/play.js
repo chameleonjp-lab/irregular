@@ -305,24 +305,35 @@ async () => {
     st.yaw = Math.atan2(c.x - h.x, c.z - h.z);
     st.pitch = Math.atan2(h.y - c.y, Math.hypot(h.x - c.x, h.z - c.z));
   };
-  await advance(60, () => step(1));
-  check(step(1) && $('#cross').classList.contains('on') && !st.ready && !st.shots, '練習1で照準だけを出す');
-  st.yaw += 0.2;
-  await advance(2);
-  await advance(200, () => (at(), step(2)));
-  finger('#fire', 'pointerdown', 8, 300);
-  await advance(40, () => (at(), game.mobs[0].hp < 3));
-  finger('#ammo', 'pointerdown', 9, 300);
-  await advance(160, () => step(4));
-  check(step(4), 'チュートリアルで早く弾を込めた時');
-  // 前の段階から押しっぱなしの指は、再び撃てるようになっても押し直すまで無効。
-  await advance(80, () => !st.lock);
-  at();
-  st.yaw += 0.1;
-  const heldYaw = st.yaw, heldShots = st.shots;
-  await advance(1);
-  check(st.ready && st.shots === heldShots && st.yaw === heldYaw, '無効な引き金で照準が動いた');
-  finger('#fire', 'pointerup', 8, 300);
+  const checkTutorialAim = async mode => {
+    await advance(400, () => step(1));
+    check(st.mode === mode && st.touch && step(1) && $('#cross').classList.contains('on') && !st.ready && !st.shots, mode + ' 練習1で照準だけを出す');
+    st.yaw += 0.2;
+    await advance(2);
+    await advance(200, () => (at(), step(2)));
+    finger('#fire', 'pointerdown', 8, 300);
+    await advance(40, () => (at(), game.mobs[0].hp < 3));
+    check(game.mobs[0].hp < 3, mode + ' 練習で頭に命中しなかった');
+    finger('#ammo', 'pointerdown', 9, 300);
+    await advance(160, () => step(4));
+    check(step(4), 'チュートリアルで早く弾を込めた時');
+    // 前の段階から押しっぱなしの指は、再び撃てるようになっても押し直すまで無効。
+    await advance(80, () => !st.lock);
+    at();
+    st.yaw += 0.1;
+    const heldYaw = st.yaw, heldPitch = st.pitch, heldShots = st.shots;
+    await advance(1);
+    check(st.ready && st.shots === heldShots && st.yaw === heldYaw && st.pitch === heldPitch,
+      mode + ' 無効な引き金で照準が動いたか発砲した');
+    finger('#fire', 'pointerup', 8, 300);
+    finger('#fire', 'pointerdown', 8, 300);
+    await advance(1);
+    finger('#fire', 'pointerup', 8, 300);
+    check(st.shots === heldShots + 1 && st.yaw < heldYaw, mode + ' 押し直しても発砲と照準補助が戻らない');
+  };
+  await checkTutorialAim('normal');
+  await from({ mode: 'hard', stage: 'first', lost: 0, cores: [], cp: 0 });
+  await checkTutorialAim('hard');
   localStorage.clear();
   st.mode = 'normal';
 
