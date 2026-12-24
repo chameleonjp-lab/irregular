@@ -85,9 +85,10 @@ def check(browser):
         check_side(page)
     print('左右選択の誤操作、キーボード、一時停止、再読み込み OK', flush=True)
 
-    with game(browser, mobile=True, ui_only=True) as page:
-        check_aim(page)
-    print('タッチ照準、2本指、マウス混在、取り消し、縦横切り替え OK', flush=True)
+    for mode in ('normal', 'hard'):
+        with game(browser, mobile=True, ui_only=True) as page:
+            check_aim(page, mode)
+        print(f'{mode} タッチ照準、2本指、マウス混在、取り消し、縦横切り替え OK', flush=True)
 
     with game(browser, mobile=True, ui_only=True) as page:
         page.add_style_tag(content='* { transition: none !important; animation: none !important }')
