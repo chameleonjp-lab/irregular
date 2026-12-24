@@ -1,6 +1,6 @@
 import { letGo } from '../core/input.js';
 import { dragged } from '../core/save.js';
-import { $, KEY, snd, st, game } from '../core/state.js';
+import { $, KEY, doc, snd, st, game } from '../core/state.js';
 import { on, screen } from './screen.js';
 
 // PC の操作の案内。ホームにある物を、一時停止の画面にも写す
@@ -87,9 +87,19 @@ $('#calm').onchange = e => {
   st.calm = e.target.checked;
   keep();
 };
+/** 「撃つ」を置く側。「進む」は反対側へ移る（置き方は style.css の data-fire） */
+export const setSide = v => {
+  st.side = v;
+  doc.dataset.fire = v;
+  $('#left').checked = v === 'left';
+};
+$('#left').onchange = e => {
+  setSide(e.target.checked ? 'left' : 'right');
+  keep();
+};
 export const keep = () => {
   try {
-    localStorage.setItem(KEY + '.set', JSON.stringify({ vol: $('#vol').value, sens: $('#sens').value, calm: st.calm }));
+    localStorage.setItem(KEY + '.set', JSON.stringify({ vol: $('#vol').value, sens: $('#sens').value, calm: st.calm, side: st.side }));
   } catch {}
 };
 try {
@@ -98,6 +108,7 @@ try {
     $('#vol').value = q.vol;
     $('#sens').value = q.sens;
     st.calm = q.calm;
+    if (['left', 'right'].includes(q.side)) setSide(q.side);
   }
 } catch {}
 snd.vol = $('#vol').value / 100;

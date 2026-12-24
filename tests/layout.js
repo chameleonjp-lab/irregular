@@ -11,7 +11,7 @@ async () => {
     over: '#cont,#shareOver,#toTitle4',
     dead: '#retry,#shareDead,#toTitle1,#saveDead,#sendDead',
     end: '#shareX,#again,#toTitle3,#saveCard,#sendCard',
-    pause: '#back,#sens,#vol,#calm,#fix,#toTitle2,.keys',
+    pause: '#back,#sens,#vol,#calm,#left,#fix,#toTitle2,.keys',
   };
   let total = 0;
   for (const [lang] of LANGS) {
