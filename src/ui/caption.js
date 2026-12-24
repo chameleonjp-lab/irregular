@@ -195,15 +195,13 @@ export function clear() {
     : capP.classList.contains('on')
       ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop)
       : 0;
-  // 長い文の時も、「撃つ」のボタンにかからない高さまで上げる
-  const f = $('#fire'),
-    half = h.offsetWidth / 2;
-  if (
-    f.classList.contains('on') &&
-    h.offsetLeft + half > f.offsetLeft - 6 &&
-    h.offsetLeft - half < f.offsetLeft + f.offsetWidth + 6
-  )
-    y = min(y, f.offsetTop - 8 - h.offsetTop - h.offsetHeight);
+  // 縦画面は「撃つ」が消えている練習中も、弾の数を押せるようにする。
+  const half = h.offsetWidth / 2;
+  for (const b of [$('#fire'), $('#ammo')]) {
+    if (!b.classList.contains('on') || (b.id === 'ammo' && innerWidth >= innerHeight)) continue;
+    if (h.offsetLeft + half > b.offsetLeft - 6 && h.offsetLeft - half < b.offsetLeft + b.offsetWidth + 6)
+      y = min(y, b.offsetTop - 8 - h.offsetTop - h.offsetHeight);
+  }
   if (h.lift !== y) h.style.translate = `-50% ${(h.lift = y)}px`;
 }
 /** 主人公の台詞。言い終わるまで待つ。タップで先へは送れない（ボスの台詞も同じ） */

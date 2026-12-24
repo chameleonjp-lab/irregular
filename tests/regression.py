@@ -6,6 +6,7 @@ import mimetypes
 import os
 
 from playwright.sync_api import sync_playwright
+from side import check_side
 
 TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
@@ -80,13 +81,18 @@ def check(browser):
     print('画面配置 750条件 OK', flush=True)
 
     with game(browser, mobile=True, ui_only=True) as page:
+        check_side(page)
+    print('左右選択の誤操作、キーボード、一時停止、再読み込み OK', flush=True)
+
+    with game(browser, mobile=True, ui_only=True) as page:
         page.add_style_tag(content='* { transition: none !important; animation: none !important }')
         sizes = [(320, 568), (390, 844), (360, 640), (568, 320), (667, 331), (640, 360),
-                 (740, 360), (844, 390), (820, 1180), (1366, 768), (1920, 1080), (1024, 1024)]
+                 (740, 360), (844, 390), (820, 1180), (1366, 768), (1920, 1080), (1024, 1024),
+                 (351, 640), (320, 480), (375, 500), (568, 300), (480, 360)]
         for width, height in sizes:
             page.set_viewport_size(dict(width=width, height=height))
             assert page.evaluate((TESTS / 'lesson.js').read_text()) == 375
-    print('チュートリアルの照準と案内、「撃つ」の左右 4500条件 OK', flush=True)
+    print(f'チュートリアルの照準と案内、「撃つ」の左右 {len(sizes) * 375}条件 OK', flush=True)
 
     # 操作の案内は、マウスで使う端末にだけ出す
     with game(browser, ui_only=True) as page:

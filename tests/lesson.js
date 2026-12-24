@@ -54,6 +54,7 @@ async () => {
       }
       // 自分で歩ける時の「進む」は、「撃つ」の反対側
       delete root.dataset.skip;
+      root.dataset.low = ''; // 1000回目からは下に字幕の場所を空ける
       on('#go');
       on('#fire');
       hint(tx('hint.go'));
@@ -72,6 +73,7 @@ async () => {
       if ((middle('go') < innerWidth / 2) !== (side === 'right')) throw new Error('「進む」の左右 ' + side);
       on('#go', false);
       on('#fire', false);
+      delete root.dataset.low;
       root.dataset.skip = '';
     }
     // 左右を選ぶ所

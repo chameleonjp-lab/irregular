@@ -2411,12 +2411,41 @@ body:has(#side.on) :is(#ammo, #hint) {
     padding: 0 calc(7 * var(--px));
   }
 }
-@media (max-width: 350px) {
+@media (max-width: 365px) {
   html:not(.mouse) #ammo small {
     display: none;
   }
+}
+@media (max-width: 350px) {
   #hint {
     font-size: calc(15 * var(--px));
+  }
+}
+/* ブラウザの上下のバーで低くなった縦画面。字幕の場所を空ける周は照準の上に案内を出す */
+@media (max-height: 580px) and (orientation: portrait) {
+  [data-low] #hint {
+    bottom: calc(50% + 24px);
+  }
+}
+/* 短い横画面でも、左右の間に質問の幅を確保する */
+@media (max-width: 560px) and (min-aspect-ratio: 1/1) {
+  #hud > #side {
+    grid-template-columns: 25% 1fr 25%;
+    column-gap: 6px;
+  }
+  #side button {
+    min-width: 0;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 16px;
+    padding-inline: 4px;
+  }
+  #side svg {
+    height: 38px;
+  }
+  #side p {
+    padding-inline: 4px;
+    font-size: 16px;
   }
 }
 @media (max-height: 480px) and (min-aspect-ratio: 1/1) {
@@ -2434,6 +2463,9 @@ body:has(#side.on) :is(#ammo, #hint) {
   #hud > #mission {
     display: flex;
     line-height: 1.1;
+  }
+  html:not(.mouse) #ammo {
+    top: max(50% - 62px, max(14px, env(safe-area-inset-top)) + 84px);
   }
   [data-skip] #hint {
     top: calc(50% + 30px);
