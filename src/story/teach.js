@@ -4,7 +4,8 @@ import { easy, hard, save } from '../core/save.js';
 import { $, abs, MAG, w, snd, st } from '../core/state.js';
 import { tx } from '../i18n/text.js';
 import { hint } from '../ui/caption.js';
-import { T } from '../ui/screen.js';
+import { keep, setSide } from '../ui/pause.js';
+import { on, T } from '../ui/screen.js';
 import { passable } from './scene.js';
 
 const READ = 1.8, // 早く終わっても、文を読めるだけ待つ
@@ -30,6 +31,31 @@ async function part(n, text, ok, sel) {
   await until(() => ok() && st.t - a > READ);
   snd.play('pick', 0.5, { rate: 1.5 });
   mark();
+}
+/** タッチで初めて遊ぶ時だけ、「撃つ」を左右のどちらに置くか選んでもらう。後からは、一時停止の画面で変えられる */
+async function askSide() {
+  if (!st.touch || st.side) return;
+  const a = st.t;
+  let got = '';
+  // 見回している指が残っている時は click が届かないので、押した時に受ける。出た瞬間に、たまたま触れた分は受けない
+  const choose = e => {
+    const b = e.target.closest('[data-side]');
+    if (!b || got || st.scr !== 'play' || st.t - a < 0.5) return;
+    got = b.dataset.side;
+  };
+  const box = $('#side');
+  box.onpointerdown = box.onclick = choose;
+  on('#side');
+  try {
+    await until(() => got || !st.touch || st.side); // 途中でマウスに替えた時や、一時停止の画面で選んだ時も進む
+    if (!got) return;
+    setSide(got);
+    keep();
+    snd.play('pick', 0.5, { rate: 1.5 });
+  } finally {
+    on('#side', false);
+    box.onpointerdown = box.onclick = null;
+  }
 }
 export async function teach(m) {
   const over = () => {
@@ -59,6 +85,7 @@ export async function teach(m) {
     try {
       await until(() => m.target(st.s));
       await wait(0.6);
+      await askSide();
       const a0 = st.t;
       if (easy()) await part(1, tx(T('teach.auto', 'teach.auto.pc')), () => st.t - a0 > 4);
       else await aim();

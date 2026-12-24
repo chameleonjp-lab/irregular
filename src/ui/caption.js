@@ -196,8 +196,13 @@ export function clear() {
       ? max(0, capP.offsetTop + capP.offsetHeight / 2 + 8 - h.offsetTop)
       : 0;
   // 長い文の時も、「撃つ」のボタンにかからない高さまで上げる
-  const f = $('#fire');
-  if (f.classList.contains('on') && h.offsetLeft + h.offsetWidth / 2 > f.offsetLeft - 6)
+  const f = $('#fire'),
+    half = h.offsetWidth / 2;
+  if (
+    f.classList.contains('on') &&
+    h.offsetLeft + half > f.offsetLeft - 6 &&
+    h.offsetLeft - half < f.offsetLeft + f.offsetWidth + 6
+  )
     y = min(y, f.offsetTop - 8 - h.offsetTop - h.offsetHeight);
   if (h.lift !== y) h.style.translate = `-50% ${(h.lift = y)}px`;
 }

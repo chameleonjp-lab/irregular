@@ -85,8 +85,8 @@ def check(browser):
                  (740, 360), (844, 390), (820, 1180), (1366, 768), (1920, 1080), (1024, 1024)]
         for width, height in sizes:
             page.set_viewport_size(dict(width=width, height=height))
-            assert page.evaluate((TESTS / 'lesson.js').read_text()) == 180
-    print('チュートリアルの照準と案内 2160条件 OK', flush=True)
+            assert page.evaluate((TESTS / 'lesson.js').read_text()) == 375
+    print('チュートリアルの照準と案内、「撃つ」の左右 4500条件 OK', flush=True)
 
     # 操作の案内は、マウスで使う端末にだけ出す
     with game(browser, ui_only=True) as page:

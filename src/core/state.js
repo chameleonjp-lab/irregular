@@ -52,6 +52,7 @@ export const st = {
   mode: 'normal', // 難易度。easy / normal / hard
   cores: [], // 壊れているボスの弱点の番号。負けて続ける時に引き継ぐ
   touch: matchMedia('(pointer:coarse)').matches,
+  side: '', // 「撃つ」を置く側（left / right）。まだ選んでいない時は空で、右に置く
   stage: 'wake',
   shots: 0,
   body: 0,

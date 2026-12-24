@@ -278,7 +278,27 @@ async () => {
   check(st.turns === 1, 'イージーの振り返り');
   // チュートリアルで、当てた直後に自分で弾を込めても、先へ進む
   await from({ mode: 'normal', stage: 'first', lost: 0, cores: [], cp: 0 });
-  await advance(400, () => game.mobs[0]?.halt && 'skip' in document.documentElement.dataset);
+  // タッチで初めて遊ぶ時は、練習の前に「撃つ」の左右を選ぶ。選ぶまで敵は襲わない
+  st.touch = true;
+  const asks = () => $('#side').classList.contains('on');
+  check(!st.side, '「撃つ」の左右の初めの値');
+  await advance(400, asks);
+  check(asks(), '「撃つ」の左右を聞かない');
+  finger('[data-side=left]', 'pointerdown', 8, 300);
+  await advance(4);
+  check(asks() && !st.side, '出た瞬間に触れて選ばれた');
+  await advance(200);
+  check(asks() && game.mobs[0].halt && st.lock && st.hp === 3, '左右を選ぶ間に敵が襲った');
+  finger('[data-side=left]', 'pointerdown', 8, 300);
+  await advance(4);
+  const middle = q => $(q).getBoundingClientRect().left + $(q).getBoundingClientRect().width / 2;
+  const saved = () => JSON.parse(localStorage.getItem(KEY + '.set'))?.side;
+  document.documentElement.classList.remove('mouse');
+  check(!asks() && st.side === 'left' && saved() === 'left' && $('#left').checked, '選んだ左右を覚える');
+  check(middle('#fire') < innerWidth / 2 && middle('#go') > innerWidth / 2, '「撃つ」を左に置く');
+  $('#left').click();
+  check(st.side === 'right' && saved() === 'right' && middle('#fire') > innerWidth / 2 && middle('#go') < innerWidth / 2,
+    '一時停止の画面で左右を変える');
   const step = n => $('#hint').textContent.includes(`${n} / 4`);
   const at = () => {
     const c = w.cam.position, h = game.mobs[0].head;
@@ -312,6 +332,8 @@ async () => {
   $('#skip').click();
   await advance(120, () => st.fight);
   check(st.fight && !scene() && st.met === 1 && game.boss.left === 4, '会話を飛ばした後のボス戦');
+
+  check(!asks(), '選んだ後に、もう一度聞いた');
 
   // 999回目の1体目は練習。敵は待っていて、飛ばすと襲ってくる。やられて続ける時は、くり返さない
   for (const jump of [false, true]) {

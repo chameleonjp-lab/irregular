@@ -21,7 +21,7 @@
 <script>
 /* 読み込みの%と題名の曲。ほかの何も待たずに始める。残りのプログラム（#rest）は、曲が届いた後に src/boot.js が読む。all（合計のバイト数）は tools/stamp.py が書き込む */
 window.loading = {
-  all: 15830971, got: 0, top: 0,
+  all: 15832823, got: 0, top: 0,
   bgm: fetch('assets/sounds/title.mp3?v=fb63cd37', { priority: 'high' }).then(r => (r.ok ? r.arrayBuffer() : null)).then(b => (b && loading.add(b.byteLength), b)).catch(() => null),
   add(n) { this.got += n; this.show(); },
   show(v) {
@@ -53,8 +53,8 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Zen+Kaku+Gothic+New:wght@500;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="css/style.css?v=cdfd6c85">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=910b6bfe","./src/actors/arms.js":"./src/actors/arms.js?v=7c5654f6","./src/actors/aura.js":"./src/actors/aura.js?v=f8484a0e","./src/actors/bits.js":"./src/actors/bits.js?v=dee3ab24","./src/actors/boss.js":"./src/actors/boss.js?v=652b986a","./src/actors/gore.js":"./src/actors/gore.js?v=0fa402e1","./src/actors/math.js":"./src/actors/math.js?v=9467ed81","./src/actors/mob.js":"./src/actors/mob.js?v=71351a48","./src/actors/motion.js":"./src/actors/motion.js?v=681cbd65","./src/actors/rig.js":"./src/actors/rig.js?v=3d3453df","./src/battle/damage.js":"./src/battle/damage.js?v=097bc3ed","./src/battle/gun.js":"./src/battle/gun.js?v=61ab4086","./src/battle/orbs.js":"./src/battle/orbs.js?v=f0911dd3","./src/battle/turning.js":"./src/battle/turning.js?v=0937d99e","./src/boot.js":"./src/boot.js?v=206bae9f","./src/config.js":"./src/config.js?v=138be1ac","./src/core/audio.js":"./src/core/audio.js?v=2a5ca793","./src/core/flow.js":"./src/core/flow.js?v=114a4c03","./src/core/input.js":"./src/core/input.js?v=6e00c73f","./src/core/loop.js":"./src/core/loop.js?v=536f0bce","./src/core/net.js":"./src/core/net.js?v=7392e539","./src/core/record.js":"./src/core/record.js?v=5b22781a","./src/core/save.js":"./src/core/save.js?v=c2a75f27","./src/core/sound.js":"./src/core/sound.js?v=58ccbcb4","./src/core/starts.js":"./src/core/starts.js?v=64c6c85c","./src/core/state.js":"./src/core/state.js?v=e9bf8a2c","./src/i18n/de.js":"./src/i18n/de.js?v=114a22a6","./src/i18n/en.js":"./src/i18n/en.js?v=da357beb","./src/i18n/es.js":"./src/i18n/es.js?v=c27662e1","./src/i18n/fr.js":"./src/i18n/fr.js?v=e4fa5d55","./src/i18n/id.js":"./src/i18n/id.js?v=31b84af2","./src/i18n/it.js":"./src/i18n/it.js?v=1323cd12","./src/i18n/ja.js":"./src/i18n/ja.js?v=1784b850","./src/i18n/ko.js":"./src/i18n/ko.js?v=befb9478","./src/i18n/phrase.js":"./src/i18n/phrase.js?v=25abdca0","./src/i18n/pt-BR.js":"./src/i18n/pt-BR.js?v=ad75363f","./src/i18n/ru.js":"./src/i18n/ru.js?v=692050fd","./src/i18n/text.js":"./src/i18n/text.js?v=8cc31ff3","./src/i18n/th.js":"./src/i18n/th.js?v=f515e780","./src/i18n/tr.js":"./src/i18n/tr.js?v=50317a96","./src/i18n/vi.js":"./src/i18n/vi.js?v=2e71c360","./src/i18n/zh-Hans.js":"./src/i18n/zh-Hans.js?v=ee7eebe5","./src/i18n/zh-Hant.js":"./src/i18n/zh-Hant.js?v=c6b1f385","./src/main.js":"./src/main.js?v=7be72484","./src/render/blood.js":"./src/render/blood.js?v=be91f739","./src/render/marks.js":"./src/render/marks.js?v=50bcfad9","./src/render/world.js":"./src/render/world.js?v=314ac13a","./src/story/boss.js":"./src/story/boss.js?v=7c6099d2","./src/story/doubt.js":"./src/story/doubt.js?v=5ddc3caa","./src/story/dread.js":"./src/story/dread.js?v=65054ea3","./src/story/ending.js":"./src/story/ending.js?v=b88ca924","./src/story/memory.js":"./src/story/memory.js?v=7db800f1","./src/story/opening.js":"./src/story/opening.js?v=7f3fe10a","./src/story/quips.js":"./src/story/quips.js?v=e91f36f6","./src/story/scene.js":"./src/story/scene.js?v=8da85d18","./src/story/start.js":"./src/story/start.js?v=6f74dbb3","./src/story/teach.js":"./src/story/teach.js?v=337d822d","./src/story/ten.js":"./src/story/ten.js?v=b2125d94","./src/story/wake.js":"./src/story/wake.js?v=0a56ef14","./src/story/window.js":"./src/story/window.js?v=e7324257","./src/ui/caption.js":"./src/ui/caption.js?v=d71b2dc3","./src/ui/card.js":"./src/ui/card.js?v=719a8f5d","./src/ui/crash.js":"./src/ui/crash.js?v=f9aa4036","./src/ui/glitch.js":"./src/ui/glitch.js?v=a03b4e7c","./src/ui/hud.js":"./src/ui/hud.js?v=70ddb8d0","./src/ui/pause.js":"./src/ui/pause.js?v=c1a0b17f","./src/ui/screen.js":"./src/ui/screen.js?v=2b142952","./src/ui/share.js":"./src/ui/share.js?v=e71e00a4","./src/ui/touch.js":"./src/ui/touch.js?v=0a80ba51","./src/versions.js":"./src/versions.js?v=f988f9a8","./vendor/GLTFLoader.js":"./vendor/GLTFLoader.js?v=cf29e170","./vendor/budoux/html_spec.js":"./vendor/budoux/html_spec.js?v=d2a591de","./vendor/budoux/ja.js":"./vendor/budoux/ja.js?v=24240c4c","./vendor/budoux/parser.js":"./vendor/budoux/parser.js?v=b537161e","./vendor/budoux/th.js":"./vendor/budoux/th.js?v=0fc378d2","./vendor/budoux/zh-hans.js":"./vendor/budoux/zh-hans.js?v=925f6621","./vendor/budoux/zh-hant.js":"./vendor/budoux/zh-hant.js?v=c8041195","./vendor/three.core.js":"./vendor/three.core.js?v=f84ae785","./vendor/three.module.js":"./vendor/three.module.js?v=910b6bfe","./vendor/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js?v=fd5a27dc","./vendor/utils/SkeletonUtils.js":"./vendor/utils/SkeletonUtils.js?v=b1632a70"}}</script>
+<link rel="stylesheet" href="css/style.css?v=9d727765">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js?v=910b6bfe","./src/actors/arms.js":"./src/actors/arms.js?v=7c5654f6","./src/actors/aura.js":"./src/actors/aura.js?v=f8484a0e","./src/actors/bits.js":"./src/actors/bits.js?v=dee3ab24","./src/actors/boss.js":"./src/actors/boss.js?v=652b986a","./src/actors/gore.js":"./src/actors/gore.js?v=0fa402e1","./src/actors/math.js":"./src/actors/math.js?v=9467ed81","./src/actors/mob.js":"./src/actors/mob.js?v=71351a48","./src/actors/motion.js":"./src/actors/motion.js?v=681cbd65","./src/actors/rig.js":"./src/actors/rig.js?v=3d3453df","./src/battle/damage.js":"./src/battle/damage.js?v=097bc3ed","./src/battle/gun.js":"./src/battle/gun.js?v=61ab4086","./src/battle/orbs.js":"./src/battle/orbs.js?v=f0911dd3","./src/battle/turning.js":"./src/battle/turning.js?v=0937d99e","./src/boot.js":"./src/boot.js?v=206bae9f","./src/config.js":"./src/config.js?v=138be1ac","./src/core/audio.js":"./src/core/audio.js?v=2a5ca793","./src/core/flow.js":"./src/core/flow.js?v=114a4c03","./src/core/input.js":"./src/core/input.js?v=6e00c73f","./src/core/loop.js":"./src/core/loop.js?v=536f0bce","./src/core/net.js":"./src/core/net.js?v=7392e539","./src/core/record.js":"./src/core/record.js?v=5b22781a","./src/core/save.js":"./src/core/save.js?v=c2a75f27","./src/core/sound.js":"./src/core/sound.js?v=58ccbcb4","./src/core/starts.js":"./src/core/starts.js?v=64c6c85c","./src/core/state.js":"./src/core/state.js?v=c24ed27e","./src/i18n/de.js":"./src/i18n/de.js?v=740c0ad6","./src/i18n/en.js":"./src/i18n/en.js?v=04ca5c1f","./src/i18n/es.js":"./src/i18n/es.js?v=cb934cf6","./src/i18n/fr.js":"./src/i18n/fr.js?v=95236fde","./src/i18n/id.js":"./src/i18n/id.js?v=0d7227c3","./src/i18n/it.js":"./src/i18n/it.js?v=ffbd1038","./src/i18n/ja.js":"./src/i18n/ja.js?v=90247b8d","./src/i18n/ko.js":"./src/i18n/ko.js?v=4a498bca","./src/i18n/phrase.js":"./src/i18n/phrase.js?v=25abdca0","./src/i18n/pt-BR.js":"./src/i18n/pt-BR.js?v=6be32eee","./src/i18n/ru.js":"./src/i18n/ru.js?v=00acb27f","./src/i18n/text.js":"./src/i18n/text.js?v=8cc31ff3","./src/i18n/th.js":"./src/i18n/th.js?v=9efba414","./src/i18n/tr.js":"./src/i18n/tr.js?v=6abdbfeb","./src/i18n/vi.js":"./src/i18n/vi.js?v=ac48ec37","./src/i18n/zh-Hans.js":"./src/i18n/zh-Hans.js?v=5d5e252b","./src/i18n/zh-Hant.js":"./src/i18n/zh-Hant.js?v=924f8204","./src/main.js":"./src/main.js?v=7be72484","./src/render/blood.js":"./src/render/blood.js?v=be91f739","./src/render/marks.js":"./src/render/marks.js?v=50bcfad9","./src/render/world.js":"./src/render/world.js?v=314ac13a","./src/story/boss.js":"./src/story/boss.js?v=7c6099d2","./src/story/doubt.js":"./src/story/doubt.js?v=5ddc3caa","./src/story/dread.js":"./src/story/dread.js?v=65054ea3","./src/story/ending.js":"./src/story/ending.js?v=b88ca924","./src/story/memory.js":"./src/story/memory.js?v=7db800f1","./src/story/opening.js":"./src/story/opening.js?v=7f3fe10a","./src/story/quips.js":"./src/story/quips.js?v=e91f36f6","./src/story/scene.js":"./src/story/scene.js?v=8da85d18","./src/story/start.js":"./src/story/start.js?v=6f74dbb3","./src/story/teach.js":"./src/story/teach.js?v=06c65de6","./src/story/ten.js":"./src/story/ten.js?v=b2125d94","./src/story/wake.js":"./src/story/wake.js?v=0a56ef14","./src/story/window.js":"./src/story/window.js?v=e7324257","./src/ui/caption.js":"./src/ui/caption.js?v=b9d2ffe4","./src/ui/card.js":"./src/ui/card.js?v=719a8f5d","./src/ui/crash.js":"./src/ui/crash.js?v=f9aa4036","./src/ui/glitch.js":"./src/ui/glitch.js?v=a03b4e7c","./src/ui/hud.js":"./src/ui/hud.js?v=70ddb8d0","./src/ui/pause.js":"./src/ui/pause.js?v=0cb00e5f","./src/ui/screen.js":"./src/ui/screen.js?v=2b142952","./src/ui/share.js":"./src/ui/share.js?v=e71e00a4","./src/ui/touch.js":"./src/ui/touch.js?v=0a80ba51","./src/versions.js":"./src/versions.js?v=f988f9a8","./vendor/GLTFLoader.js":"./vendor/GLTFLoader.js?v=cf29e170","./vendor/budoux/html_spec.js":"./vendor/budoux/html_spec.js?v=d2a591de","./vendor/budoux/ja.js":"./vendor/budoux/ja.js?v=24240c4c","./vendor/budoux/parser.js":"./vendor/budoux/parser.js?v=b537161e","./vendor/budoux/th.js":"./vendor/budoux/th.js?v=0fc378d2","./vendor/budoux/zh-hans.js":"./vendor/budoux/zh-hans.js?v=925f6621","./vendor/budoux/zh-hant.js":"./vendor/budoux/zh-hant.js?v=c8041195","./vendor/three.core.js":"./vendor/three.core.js?v=f84ae785","./vendor/three.module.js":"./vendor/three.module.js?v=910b6bfe","./vendor/utils/BufferGeometryUtils.js":"./vendor/utils/BufferGeometryUtils.js?v=fd5a27dc","./vendor/utils/SkeletonUtils.js":"./vendor/utils/SkeletonUtils.js?v=b1632a70"}}</script>
 <link rel="modulepreload" href="src/boot.js?v=206bae9f">
 <link rel="modulepreload" href="src/core/sound.js?v=58ccbcb4">
 <link rel="modulepreload" href="src/core/audio.js?v=2a5ca793">
@@ -62,7 +62,7 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 <link rel="modulepreload" href="src/config.js?v=138be1ac">
 <link rel="modulepreload" href="src/versions.js?v=f988f9a8">
 <link rel="modulepreload" href="src/i18n/text.js?v=8cc31ff3" fetchpriority="low">
-<link rel="modulepreload" href="src/i18n/ja.js?v=1784b850" fetchpriority="low">
+<link rel="modulepreload" href="src/i18n/ja.js?v=90247b8d" fetchpriority="low">
 <link rel="modulepreload" href="src/i18n/phrase.js?v=25abdca0" fetchpriority="low">
 <link rel="modulepreload" href="vendor/budoux/parser.js?v=b537161e" fetchpriority="low">
 </head>
@@ -84,6 +84,12 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
   <button id="go" class="round" type="button" aria-label="進む" data-al="ui.go"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13l8-7 8 7M4 20l8-7 8 7"/></svg><span data-tx="ui.go">進む</span><kbd>SPACE</kbd></button>
   <button id="pick" class="pill" type="button" data-tx="ui.pick">手に取る</button>
   <div id="hint" role="status"></div>
+  <!-- 初めて遊ぶ時に、「撃つ」と「進む」の左右を選んでもらう（src/story/teach.js） -->
+  <div id="side" role="group" aria-labelledby="sideAsk">
+    <p id="sideAsk" data-tx="side.ask">「撃つ」のボタンを、どちらに置く？</p>
+    <button type="button" data-side="left"><svg viewBox="0 0 34 48" aria-hidden="true"><rect x="2" y="2" width="30" height="44" rx="4"/><path class="f" d="M11 29l5 3v6l-5 3-5-3v-6z"/><path d="M19 37l4-4 4 4"/></svg><span data-tx="side.left">左側</span></button>
+    <button type="button" data-side="right"><svg viewBox="0 0 34 48" aria-hidden="true"><rect x="2" y="2" width="30" height="44" rx="4"/><path class="f" d="M23 29l5 3v6l-5 3-5-3v-6z"/><path d="M7 37l4-4 4 4"/></svg><span data-tx="side.right">右側</span></button>
+  </div>
 </div>
 <div id="cap" role="status" aria-live="polite"><p></p></div>
 <div id="sink" aria-hidden="true"></div>
@@ -166,6 +172,7 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
   <label for="vol"><span data-tx="ui.volume">音の大きさ</span><input id="vol" type="range" min="0" max="100" value="80"></label>
   <label for="sens"><span data-tx="ui.speed">視点の速さ</span><input id="sens" type="range" min="40" max="200" value="100"></label>
   <label for="calm" class="row"><input id="calm" type="checkbox"><span data-tx="ui.calm">ゆれと点滅を弱くする</span></label>
+  <label for="left" class="row touch"><input id="left" type="checkbox"><span data-tx="ui.fireLeft">「撃つ」を左側に置く</span></label>
   <div class="btns"><button id="back" class="main" type="button"><span data-tx="ui.back">時間を動かす</span><small data-tx="ui.back2">つづける</small></button><button id="fix" type="button"><span data-tx="ui.sound">音を直す</span><small data-tx="ui.sound2">音が出ない時</small></button><button id="toTitle2" type="button"><span data-tx="ui.close">まぶたを閉じる</span><small data-tx="ui.close2">タイトルへ</small></button></div>
 </section>
 <template id="rest">
@@ -188,7 +195,7 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 <link rel="modulepreload" href="src/core/record.js?v=5b22781a">
 <link rel="modulepreload" href="src/core/save.js?v=c2a75f27">
 <link rel="modulepreload" href="src/core/starts.js?v=64c6c85c">
-<link rel="modulepreload" href="src/core/state.js?v=e9bf8a2c">
+<link rel="modulepreload" href="src/core/state.js?v=c24ed27e">
 <link rel="modulepreload" href="src/main.js?v=7be72484">
 <link rel="modulepreload" href="src/render/blood.js?v=be91f739">
 <link rel="modulepreload" href="src/render/marks.js?v=50bcfad9">
@@ -202,16 +209,16 @@ document.addEventListener('DOMContentLoaded', () => loading.show());
 <link rel="modulepreload" href="src/story/quips.js?v=e91f36f6">
 <link rel="modulepreload" href="src/story/scene.js?v=8da85d18">
 <link rel="modulepreload" href="src/story/start.js?v=6f74dbb3">
-<link rel="modulepreload" href="src/story/teach.js?v=337d822d">
+<link rel="modulepreload" href="src/story/teach.js?v=06c65de6">
 <link rel="modulepreload" href="src/story/ten.js?v=b2125d94">
 <link rel="modulepreload" href="src/story/wake.js?v=0a56ef14">
 <link rel="modulepreload" href="src/story/window.js?v=e7324257">
-<link rel="modulepreload" href="src/ui/caption.js?v=d71b2dc3">
+<link rel="modulepreload" href="src/ui/caption.js?v=b9d2ffe4">
 <link rel="modulepreload" href="src/ui/card.js?v=719a8f5d">
 <link rel="modulepreload" href="src/ui/crash.js?v=f9aa4036">
 <link rel="modulepreload" href="src/ui/glitch.js?v=a03b4e7c">
 <link rel="modulepreload" href="src/ui/hud.js?v=70ddb8d0">
-<link rel="modulepreload" href="src/ui/pause.js?v=c1a0b17f">
+<link rel="modulepreload" href="src/ui/pause.js?v=0cb00e5f">
 <link rel="modulepreload" href="src/ui/screen.js?v=2b142952">
 <link rel="modulepreload" href="src/ui/share.js?v=e71e00a4">
 <link rel="modulepreload" href="src/ui/touch.js?v=0a80ba51">

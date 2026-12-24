@@ -771,6 +771,102 @@ html:not(.mouse) #ammo svg {
     bottom: auto;
   }
 }
+/* 「撃つ」を左に置く設定。「進む」は右へ、弾の数は「撃つ」の隣へ移る */
+html:not(.mouse)[data-fire='left'] #fire {
+  left: max(calc(16 * var(--px)), env(safe-area-inset-left));
+  right: auto;
+}
+html:not(.mouse)[data-fire='left'] #go {
+  left: auto;
+  right: max(calc(18 * var(--px)), env(safe-area-inset-right));
+}
+html:not(.mouse)[data-fire='left'] #ammo {
+  left: calc(max(calc(16 * var(--px)), env(safe-area-inset-left)) + calc(106 * var(--px)));
+  right: auto;
+}
+@media (min-aspect-ratio: 1/1) {
+  html:not(.mouse)[data-fire='left'] #ammo {
+    left: max(calc(16 * var(--px)), env(safe-area-inset-left));
+  }
+}
+.mouse #pause .touch {
+  display: none;
+}
+/* 「撃つ」の左右を選ぶ所。選ぶ物を、実際に置かれる側に出す */
+#hud > #side {
+  inset: auto 0 0;
+  visibility: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: calc(10 * var(--px)) calc(14 * var(--px));
+  max-width: calc(520 * var(--px));
+  margin: auto;
+  padding: 0 max(calc(16 * var(--px)), env(safe-area-inset-right)) max(calc(18 * var(--px)), env(safe-area-inset-bottom))
+    max(calc(16 * var(--px)), env(safe-area-inset-left));
+  font-family: var(--dot);
+}
+#hud > #side.on {
+  visibility: visible;
+}
+#side p {
+  grid-column: 1 / 3;
+  justify-self: center;
+  align-self: center;
+  margin: 0;
+  padding: calc(5 * var(--px)) calc(14 * var(--px));
+  text-align: center;
+  text-wrap: balance;
+  font-size: calc(18 * var(--px));
+  line-height: 1.4;
+  color: var(--sys);
+  background: #050a0bd9;
+}
+#side button {
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(12 * var(--px));
+  min-height: calc(84 * var(--px));
+  padding: calc(8 * var(--px)) calc(10 * var(--px));
+  font: 400 calc(21 * var(--px)) / 1.2 var(--dot);
+  color: var(--sys);
+  background: #06262bf0;
+  touch-action: none;
+}
+#side.on button {
+  pointer-events: auto;
+}
+#side button:active {
+  color: #03181b;
+  background: var(--sys);
+}
+#side svg {
+  flex: none;
+  width: calc(38 * var(--px));
+  height: calc(54 * var(--px));
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+#side .f {
+  fill: currentColor;
+}
+body:has(#side.on) :is(#ammo, #hint) {
+  visibility: hidden;
+}
+@media (min-aspect-ratio: 1/1) {
+  #hud > #side {
+    grid-template-columns: auto 1fr auto;
+    max-width: none;
+  }
+  #side p {
+    grid-area: 1 / 2;
+  }
+  #side button {
+    min-width: calc(150 * var(--px));
+  }
+}
 #ammo.full svg {
   opacity: 0.3;
 }
@@ -1712,17 +1808,17 @@ html:not(.mouse) #ammo svg {
 /* 言語ごとの字。中国語・韓国語・ロシア語のドットの字は、使う字だけに絞って作品に入れてある（tools/fonts.py） */
 @font-face {
   font-family: 'Irregular Dot SC';
-  src: url(../assets/fonts/dot-zh-Hans.woff2?v=c2b40ca1) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hans.woff2?v=6545e96a) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot TC';
-  src: url(../assets/fonts/dot-zh-Hant.woff2?v=cd625e23) format('woff2');
+  src: url(../assets/fonts/dot-zh-Hant.woff2?v=7a9640bd) format('woff2');
   font-display: swap;
 }
 @font-face {
   font-family: 'Irregular Dot KR';
-  src: url(../assets/fonts/dot-ko.woff2?v=9b95b82c) format('woff2');
+  src: url(../assets/fonts/dot-ko.woff2?v=e8450e2e) format('woff2');
   font-display: swap;
 }
 :root:lang(zh-Hans) {
@@ -1740,7 +1836,7 @@ html:not(.mouse) #ammo svg {
 }
 @font-face {
   font-family: 'Irregular Dot RU';
-  src: url(../assets/fonts/dot-ru.woff2?v=0fc9be84) format('woff2');
+  src: url(../assets/fonts/dot-ru.woff2?v=6adbf2b0) format('woff2');
   font-display: swap;
 }
 :root:lang(ru) {
@@ -1970,7 +2066,7 @@ html:not(.mouse) #ammo svg {
   }
   #pause {
     display: none;
-    grid-template: auto auto auto auto / minmax(0, 1fr) minmax(0, 1fr);
+    grid-template: auto auto auto auto auto / minmax(0, 1fr) minmax(0, 1fr);
     align-content: safe center;
     gap: calc(6 * var(--px)) calc(40 * var(--px));
     padding-block: max(calc(12 * var(--px)), env(safe-area-inset-bottom));
@@ -1993,7 +2089,7 @@ html:not(.mouse) #ammo svg {
     grid-column: 1 / 3;
   }
   #pause .btns {
-    grid-area: 2 / 2 / 5 / 3;
+    grid-area: 2 / 2 / 6 / 3;
     align-self: center;
   }
   #deadCard,
@@ -2023,6 +2119,16 @@ html:not(.mouse) #ammo svg {
   #end .note {
     justify-self: start;
     text-align: left;
+  }
+}
+/* 小さい縦の画面で、一時停止の設定とボタンを1画面に収める */
+@media (max-height: 700px) and (max-aspect-ratio: 1/1) {
+  #pause.screen {
+    gap: calc(8 * var(--px));
+    padding-block: max(calc(12 * var(--px)), env(safe-area-inset-top)) max(calc(12 * var(--px)), env(safe-area-inset-bottom));
+  }
+  #pause .btns {
+    gap: calc(8 * var(--px));
   }
 }
 /* Xのブラウザなど、上下のバーで低くなった縦の画面 */
@@ -2299,6 +2405,12 @@ html:not(.mouse) #ammo svg {
 [data-skip] #cores {
   visibility: hidden;
 }
+@media (max-width: 380px) {
+  /* 「進む」と「撃つ」の間に収める */
+  html:not(.mouse) #ammo {
+    padding: 0 calc(7 * var(--px));
+  }
+}
 @media (max-width: 350px) {
   html:not(.mouse) #ammo small {
     display: none;
@@ -2317,6 +2429,11 @@ html:not(.mouse) #ammo svg {
   [data-screen='play'][data-skip] #menu {
     top: max(calc(14 * var(--px)), env(safe-area-inset-top));
     right: calc(max(calc(14 * var(--px)), env(safe-area-inset-right)) + calc(250 * var(--px)));
+  }
+  /* 左上のミッションは1行にまとめ、下にある弾の数に届かないようにする */
+  #hud > #mission {
+    display: flex;
+    line-height: 1.1;
   }
   [data-skip] #hint {
     top: calc(50% + 30px);
