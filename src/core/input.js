@@ -121,6 +121,8 @@ goB.addEventListener('click', e => {
 });
 addEventListener('keydown', e => {
   if (e.repeat) return;
+  // 左右の選択ボタンにフォーカスがある時は、決定キーをスキップや移動に使わない。
+  if (st.scr === 'play' && /^(Enter|NumpadEnter|Space)$/.test(e.code) && e.target.closest?.('#side.on button')) return;
   if (st.scr === 'play') {
     keys.add(e.code);
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();

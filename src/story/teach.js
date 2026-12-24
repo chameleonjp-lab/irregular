@@ -36,22 +36,21 @@ async function part(n, text, ok, sel) {
 async function askSide() {
   if (!st.touch || st.side) return;
   const a = st.t;
-  let got = '';
   // 見回している指が残っている時は click が届かないので、押した時に受ける。出た瞬間に、たまたま触れた分は受けない
   const choose = e => {
     const b = e.target.closest('[data-side]');
-    if (!b || got || st.scr !== 'play' || st.t - a < 0.5) return;
-    got = b.dataset.side;
-  };
-  const box = $('#side');
-  box.onpointerdown = box.onclick = choose;
-  on('#side');
-  try {
-    await until(() => got || !st.touch || st.side); // 途中でマウスに替えた時や、一時停止の画面で選んだ時も進む
-    if (!got) return;
-    setSide(got);
+    if (!b || e.button !== 0 || !st.touch || st.side || st.scr !== 'play' || st.t - a < 0.5) return;
+    // 次の描画より先に一時停止しても、そこで選び直した側を上書きしない。
+    setSide(b.dataset.side);
     keep();
     snd.play('pick', 0.5, { rate: 1.5 });
+  };
+  const box = $('#side');
+  box.onpointerdown = choose;
+  box.onclick = e => e.detail === 0 && choose(e); // キーや支援機能のみ。指を離した時の click では決めない
+  on('#side');
+  try {
+    await until(() => !st.touch || st.side); // 途中でマウスに替えた時や、一時停止の画面で選んだ時も進む
   } finally {
     on('#side', false);
     box.onpointerdown = box.onclick = null;
