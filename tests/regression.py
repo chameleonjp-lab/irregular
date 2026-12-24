@@ -6,6 +6,7 @@ import mimetypes
 import os
 
 from playwright.sync_api import sync_playwright
+from aim import check_aim
 from side import check_side
 
 TESTS = Path(__file__).resolve().parent
@@ -85,6 +86,10 @@ def check(browser):
     print('左右選択の誤操作、キーボード、一時停止、再読み込み OK', flush=True)
 
     with game(browser, mobile=True, ui_only=True) as page:
+        check_aim(page)
+    print('タッチ照準、2本指、マウス混在、取り消し、縦横切り替え OK', flush=True)
+
+    with game(browser, mobile=True, ui_only=True) as page:
         page.add_style_tag(content='* { transition: none !important; animation: none !important }')
         sizes = [(320, 568), (390, 844), (360, 640), (568, 320), (667, 331), (640, 360),
                  (740, 360), (844, 390), (820, 1180), (1366, 768), (1920, 1080), (1024, 1024),
@@ -102,6 +107,16 @@ def check(browser):
             page.set_viewport_size(dict(width=width, height=height))
             assert page.evaluate((TESTS / 'layout.js').read_text()) == 75
         assert page.evaluate("[...document.querySelectorAll('.keys')].map(e => getComputedStyle(e).display !== 'none')") == [True, True]
+        page.evaluate("""async () => {
+          const {screen} = await import('./src/ui/screen.js');
+          const {look} = await import('./src/core/input.js');
+          screen('play');
+          window.mouseLook = look;
+        }""")
+        page.mouse.move(200, 200)
+        page.evaluate('mouseLook.set(0, 0)')
+        page.mouse.move(260, 160)
+        assert page.evaluate('mouseLook.x > 0 && mouseLook.y < 0'), 'PCでマウスを動かしても視点が動かない'
     with game(browser, mobile=True, ui_only=True) as page:
         page.evaluate("import('./src/ui/pause.js').then(() => 0)")
         assert page.evaluate("[...document.querySelectorAll('.keys')].map(e => getComputedStyle(e).display)") == ['none', 'none']

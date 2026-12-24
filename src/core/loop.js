@@ -79,7 +79,8 @@ export function step(dt) {
   U.time.value = st.t % 1000;
   turning(dt);
   rules();
-  aimHelp(dt, !!press);
+  const held = !!press && !press.stale;
+  aimHelp(dt, held);
   st.shake *= exp(-dt * 6);
   const wantGo =
     st.canGo &&
@@ -130,7 +131,7 @@ export function step(dt) {
     }
   }
   st.fireT -= dt;
-  if (st.ready && ((press && !press.stale) || tapped()) && st.fireT <= 0 && st.reload <= 0 && !st.force && !st.spin) {
+  if (st.ready && (held || tapped()) && st.fireT <= 0 && st.reload <= 0 && !st.force && !st.spin) {
     st.tapT = 0;
     if (st.ammo > 0) fire();
     else reload(true);
