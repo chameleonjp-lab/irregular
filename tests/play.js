@@ -312,10 +312,17 @@ async () => {
   await advance(200, () => (at(), step(2)));
   finger('#fire', 'pointerdown', 8, 300);
   await advance(40, () => (at(), game.mobs[0].hp < 3));
-  finger('#fire', 'pointerup', 8, 300);
   finger('#ammo', 'pointerdown', 9, 300);
   await advance(160, () => step(4));
   check(step(4), 'チュートリアルで早く弾を込めた時');
+  // 前の段階から押しっぱなしの指は、再び撃てるようになっても押し直すまで無効。
+  await advance(80, () => !st.lock);
+  at();
+  st.yaw += 0.1;
+  const heldYaw = st.yaw, heldShots = st.shots;
+  await advance(1);
+  check(st.ready && st.shots === heldShots && st.yaw === heldYaw, '無効な引き金で照準が動いた');
+  finger('#fire', 'pointerup', 8, 300);
   localStorage.clear();
   st.mode = 'normal';
 

@@ -13,11 +13,21 @@ export const ptr = new Map(),
 export let press = null;
 /** 画面をなぞって見回している指。撃つことはない */
 let drag = null;
+const mouseDuringTouch = e => e.pointerType === 'mouse' && (drag || (press && !press.mouse));
+// 画面が回転したり、ブラウザのバーで表示領域が変わった時は、新しい座標から測り直す。
+function position(p, e) {
+  p.x = e.clientX;
+  p.y = e.clientY;
+  p.width = innerWidth;
+  p.height = innerHeight;
+  return p;
+}
 /** 短く押しただけでも、1発は撃つ。押した時に撃てた場合だけ、次のコマまで覚えておく */
 export const tapped = () => st.t < (st.tapT || 0);
 cv.addEventListener('pointerdown', e => {
   if (st.scr !== 'play' || (e.pointerType === 'mouse' && e.button !== 0)) return;
   e.preventDefault();
+  if (mouseDuringTouch(e)) return;
   st.touch = e.pointerType !== 'mouse';
   pickup();
   if (e.pointerType === 'mouse') {
@@ -33,7 +43,7 @@ cv.addEventListener('pointerdown', e => {
   try {
     cv.setPointerCapture(e.pointerId);
   } catch {}
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+  drag = position({ id: e.pointerId }, e);
 });
 function pull(p) {
   press = p;
@@ -43,12 +53,12 @@ const fireB = $('#fire');
 fireB.addEventListener('pointerdown', e => {
   e.preventDefault();
   e.stopPropagation();
-  if (press || e.button !== 0 || st.scr !== 'play') return;
+  if (press || e.button !== 0 || st.scr !== 'play' || mouseDuringTouch(e)) return;
   st.touch = e.pointerType !== 'mouse';
   try {
     fireB.setPointerCapture(e.pointerId);
   } catch {}
-  pull({ id: e.pointerId, x: e.clientX, y: e.clientY });
+  pull(position({ id: e.pointerId }, e));
   fireB.classList.add('held');
 });
 // 見回している指が残っている時は click が届かないので、押した時に受ける
@@ -61,21 +71,28 @@ $('#ammo').addEventListener('click', e => e.detail === 0 && st.scr === 'play' &&
 addEventListener('pointermove', e => {
   if (st.scr !== 'play') return;
   if (e.pointerType === 'mouse') {
+    if (st.touch) return; // マウスへの切り替えはゲーム画面をクリックした時だけ
     const k = 0.0021 * st.sens;
     look.x += e.movementX * k;
     look.y += e.movementY * k;
     return;
   }
-  // 「撃つ」を押している指を動かしても、狙いを合わせられる
+  // 見回す指を優先する。「撃つ」の指も位置だけは追い、1本に戻った瞬間に飛ばないようにする。
   const p = [drag, press].find(p => p?.id === e.pointerId);
-  if (!p) return;
+  if (!p || p.mouse) return;
+  const dx = e.clientX - p.x,
+    dy = e.clientY - p.y,
+    resized = p.width !== innerWidth || p.height !== innerHeight;
+  position(p, e);
+  if (p !== (drag || press)) return;
+  if (resized) return look.set(0, 0);
   const k = (press ? 0.004 : 0.0052) * st.sens * (390 / clamp(min(innerWidth, innerHeight), 330, 520));
-  look.x += (e.clientX - p.x) * k;
-  look.y += (e.clientY - p.y) * k;
-  p.x = e.clientX;
-  p.y = e.clientY;
+  look.x += dx * k;
+  look.y += dy * k;
 });
 export const release = e => {
+  // OS が操作を取り消したら、まだ描画に使っていない分も破棄する。正常に離した時は最後の移動を残す。
+  if (e && e.type !== 'pointerup' && (drag || press)?.id === e.pointerId) look.set(0, 0);
   if (press && (!e || press.id === e.pointerId)) {
     // 正常な pointerup の後にも lostpointercapture が来る。まだ押している指だけ取り消す。
     if (e?.type !== 'pointerup') st.tapT = 0;
