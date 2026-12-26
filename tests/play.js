@@ -224,6 +224,36 @@ async () => {
     $('#resume').click();
     await lit();
   };
+  // ボスは戦闘開始から最初の投球まで。ノーマルでは移動中も弱点を撃てる。
+  const firstOrb = async mode => {
+    await from({ mode, lost: 0, cores: [] });
+    await advance(600, () => st.fight);
+    check(st.fight && st.mode === mode, mode + ' ボス開戦');
+    const start = st.t;
+    const path = [];
+    await advance(240, () => {
+      if (game.orbs.length) return true;
+      if (st.ready) path.push(game.boss.g.position.clone());
+    }, 1 / 32);
+    check(game.orbs.length, mode + ' ボスの初球が出ない');
+    if (mode === 'normal') {
+      for (let i = 32; i < 128; i += 32)
+        check(path[i + 31]?.distanceTo(path[i]) > 0.05, 'ボスが止まった、または撃てない ' + i / 32);
+    }
+    return st.t - start;
+  };
+  const hardOrb = await firstOrb('hard');
+  check(Math.abs(await firstOrb('easy') - hardOrb) < 1e-6, 'イージーの初球');
+  check(Math.abs(await firstOrb('normal') - hardOrb - 3) < 1e-6, 'ノーマルの初球');
+  await from({ mode: 'normal', lost: 0, cores: [0, 1, 3] });
+  await advance(600, () => st.fight);
+  await advance(60);
+  check(st.ready && !game.orbs.length && game.boss.left === 1, '初球前の最後の弱点');
+  game.boss.cores[2].hp = 1;
+  coreHit(2, game.boss.cores[2].p);
+  await advance(5);
+  check(!st.fight && !game.orbs.length, '初球を待たずにボスを倒せない');
+
   await from({ mode: 'hard' });
   await advance(600, () => st.fight);
   check(st.mode === 'hard' && game.boss.left === 4, 'ハードの弱点の引き継ぎ');
@@ -371,6 +401,8 @@ async () => {
     await advance(10);
     check(!m.halt && !st.lock && !scene() && load().said.tut === 1, '練習を飛ばした後');
     check($('#hint').textContent.includes('撃つ') && !st.shots && record().shots > 0, '前回の発砲で次の案内が消えた');
+    await advance(45);
+    check(!m.blows && st.ready, '練習中にノーマルの猶予を使い切った');
     await advance(300, () => m.st === 'atk');
     check(m.st === 'atk', '練習の後に敵が襲わない');
   }

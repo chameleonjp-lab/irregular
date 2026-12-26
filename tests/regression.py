@@ -134,6 +134,7 @@ def check(browser):
         page.wait_for_function('!!window.__irregular && Array.isArray(window.starts)')
         page.evaluate('__irregular.st.manual = true')
         page.wait_for_function("!document.querySelector('#start').disabled")
+        print(page.evaluate((TESTS / 'attacks.js').read_text()), flush=True)
         print(page.evaluate((TESTS / 'play.js').read_text()), flush=True)
 
 
