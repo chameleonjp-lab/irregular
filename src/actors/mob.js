@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { firstAttackDelay } from '../config.js';
 import { V, sin, cos, PI, min, max, abs, exp, sign, clamp, smooth, lerp, rnd, _a, _q, _e, sphereHit } from './math.js';
 import { dress, LOOK, lookOf } from './gore.js';
 import { Springs, CLIPS, clipAt, biped, step, pose } from './motion.js';
@@ -504,6 +505,13 @@ export class Mob extends Actor {
     }
     s.kick('hr', rnd(-7, 7));
   }
+  canAttack(pl) {
+    if (this.cool > 0 || this.stun > 0 || (pl.t && pl.t <= (pl.atkAt || 0)) || pl.inv > 0.5) return false;
+    if (this.blows) return true;
+    // 登場・接近・操作説明が終わり、本来なら襲える時点から数える。敵の速度倍率はかけない。
+    this.firstAttackAt ??= pl.t + firstAttackDelay(pl.mode);
+    return pl.t + 1e-9 >= this.firstAttackAt;
+  }
   update(dt, pl, G) {
     const r = this.rig,
       S = r.b,
@@ -537,6 +545,8 @@ export class Mob extends Actor {
     const bi = kind === 'walk' || kind === 'run',
       g = bi ? { ...GAIT[this.sty] } : null;
     let want = 0,
+      sway = 0,
+      stop = 0.9,
       C = null,
       at = 0;
     if (this.st === 'enter') {
@@ -628,7 +638,7 @@ export class Mob extends Actor {
           P.x -= sign(P.x) * min(abs(P.x), dt * 2.4);
           want = 1.4;
         }
-      } else if (this.cool <= 0 && this.stun <= 0 && (!pl.t || pl.t > (pl.atkAt || 0)) && !((pl.inv || 0) > 0.5)) {
+      } else if (this.canAttack(pl)) {
         if (pl.t) pl.atkAt = pl.t + (this.hard ? 0.28 : 0.55);
         if (!this.bag.length) this.bag = [...ATK[kind]].sort(() => Math.random() - 0.5);
         this.act = this.bag.pop();
@@ -642,6 +652,14 @@ export class Mob extends Actor {
         this.p0 = P.z;
         G?.snd.play('growl' + ((Math.random() * 3) | 0), 0.9, { rate: rnd(1.05, 1.35) });
         if (Math.random() < 0.6) G?.snd.play('scream', 0.5, { rate: rnd(1.1, 1.4), pan: P.x });
+      } else if (this.firstAttackAt > pl.t && this.stun <= 0) {
+        // 初撃まで左右に体重を移しながらにじり寄る。床の怪物は穴から動かず上体を振る。
+        sway = sin((this.firstAttackAt - pl.t) * PI) * (this.flip ? 1 : -1);
+        if (kind !== 'rise') {
+          stop = 1.8;
+          P.x = lerp(P.x, 0.22 * sway, 1 - exp(-real * 3));
+          want = 0.22 / this.fast;
+        }
       }
     }
     if (this.stun > 0) want = 0;
@@ -709,7 +727,7 @@ export class Mob extends Actor {
     }
     if (this.st !== 'atk' || !this.maul) this.lunge = max(0, this.lunge - dt * 7);
     this.v = lerp(this.v, want, min(1, dt * (want > this.v ? 5 : 7)));
-    if (this.st === 'go') P.z += min(this.v * dt, max(0, D - 0.9));
+    if (this.st === 'go') P.z += min(this.v * dt, max(0, D - stop));
     if (this.rev && this.st !== 'wait' && (D < 3.3 || this.dead || this.st === 'atk')) {
       // 目の前まで来たら、首はこちらを見たまま、体だけがぐるりと向き直る
       this.yaw = max(0, this.yaw - dt * 13);
@@ -804,7 +822,7 @@ export class Mob extends Actor {
         this.root.position.y += (this.how === 'back' ? 0.13 : 0.05) * smooth(0.3, 0.7, dead);
       } // 足元を軸に倒す
     } else if (kind === 'drop') this.crawl(dt, C ? this.act : '', at, j, dead, D, G);
-    else this.riser(dt, C ? this.act : '', at, j, dead, G);
+    else this.riser(dt, C ? this.act : '', at, j, dead, G, sway);
     this.g.rotation.set(0, this.yaw + (bi && !this.rev ? clamp(P.x * -0.25, -0.3, 0.3) : 0), this.roll);
     if (this.lunge) this.stare(pl, C, at);
     r.apply();
@@ -1187,7 +1205,7 @@ export class Mob extends Actor {
     else this.root.rotation.y = 0;
   }
   /** 床から上半身だけ出ているもの */
-  riser(dt, act, at, j, dead, G) {
+  riser(dt, act, at, j, dead, G, sway) {
     const r = this.rig,
       S = r.b,
       P = this.g.position,
@@ -1225,7 +1243,7 @@ export class Mob extends Actor {
         0.45,
       ),
       tw = Z('tw', sin(t * 0.8) * 0.15 + SW * -0.7 * f, 3, 0.5),
-      si = Z('si', sin(t * 0.9) * 0.14 + (em < 1.2 ? sin(em * 9) * 0.15 : 0), 2.4, 0.5);
+      si = Z('si', sin(t * 0.9) * 0.14 + sway * 0.19 + (em < 1.2 ? sin(em * 9) * 0.15 : 0), 2.4, 0.5);
     r.reset();
     const ln = Z('ln', max(0, -N) + 0.62 * max(0, -P2) + 0.55 * Math.abs(SW), 5, 0.5),
       rk = max(0, this.rc || 0);

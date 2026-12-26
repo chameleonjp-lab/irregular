@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { firstAttackDelay } from '../config.js';
 import { Boss } from '../actors/boss.js';
 import { clamp, smooth, lerp, rnd } from '../actors/math.js';
 import { damage } from '../battle/damage.js';
@@ -246,15 +247,19 @@ const place = A => {
   game.boss.g.position.z = -(st.s + A.D);
 };
 /** 向きを変えながら、次の場所へ歩く */
-async function roam(A, to, x, d) {
+async function roam(A, to, x, d, extra) {
   const B = game.boss,
     d0 = A.D,
-    x0 = B.x;
-  await anim(d, k => {
-    const e = smooth(0, 1, k);
+    x0 = B.x,
+    start = st.t;
+  await until(() => {
+    if (extra && !B.left) return true; // 初撃前に倒したら、歩き終わるのを待たない
+    const k = (st.t - start) / (d + extra),
+      e = smooth(0, 1, k);
     A.D = lerp(d0, to, e);
     B.x = lerp(x0, x, e);
     place(A);
+    return k >= 1;
   });
 }
 /** 近づく攻撃。弱点に need 発当てると止められる。止めたら true */
@@ -449,7 +454,8 @@ export async function fight() {
       if (!st.calm) st.shake = 0.5;
       await wait(0.6);
     }
-    await roam(A, rnd(4.9, 6.2), rnd(-0.65, 0.65), (1.15 - hard * 0.13) * (worse() ? 0.7 : 1));
+    const walk = (1.15 - hard * 0.13) * (worse() ? 0.7 : 1);
+    await roam(A, rnd(4.9, 6.2), rnd(-0.65, 0.65), walk, i === 0 ? firstAttackDelay(st.mode) : 0);
     if (worse()) game.blood.pool(B.x, -(st.s + A.D), rnd(0.35, 0.7), 2);
     if (B.left <= 0) break;
     B.side = -B.side;
