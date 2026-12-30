@@ -101,7 +101,7 @@ export const release = e => {
   }
   if (drag && (!e || drag.id === e.pointerId)) drag = null;
 };
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, release);
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, release, true);
 export const goB = $('#go');
 let goDown = 0,
   goPointer = null;
@@ -128,7 +128,7 @@ const goUp = e => {
   goB.classList.toggle('lock', st.auto);
 };
 // ポインターを捕まえられず、別の場所で指を離した時にも止める。
-for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, goUp);
+for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) addEventListener(n, goUp, true);
 goB.addEventListener('click', e => {
   if (e.detail === 0 && st.scr === 'play') {
     if (game.pass) return game.pass();
@@ -156,7 +156,7 @@ addEventListener('keydown', e => {
     else pause(); // play / video のみ
   }
 });
-addEventListener('keyup', e => keys.delete(e.code));
+addEventListener('keyup', e => keys.delete(e.code), true);
 export const letGo = () => {
   release();
   st.tapT = 0;
@@ -167,3 +167,12 @@ export const letGo = () => {
   look.set(0, 0);
 };
 addEventListener('blur', letGo);
+addEventListener('pagehide', letGo);
+// 回転で指の座標系が変わる。短押しで設定した自動前進は維持する。
+function cancelPointers() {
+  release();
+  if (goPointer !== null) goUp({ pointerId: goPointer, type: 'pointercancel' });
+  look.set(0, 0);
+}
+addEventListener('orientationchange', cancelPointers);
+window.screen?.orientation?.addEventListener?.('change', cancelPointers);
