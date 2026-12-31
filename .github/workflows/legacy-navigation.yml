@@ -1,0 +1,63 @@
+name: Verify and publish the old game entry
+on:
+  pull_request:
+    branches: [legacy-navigation]
+    paths: ['.github/workflows/legacy-navigation.yml', 'legacy-entry/index.html']
+  push:
+    branches: [legacy-navigation]
+    paths: ['.github/workflows/legacy-navigation.yml', 'legacy-entry/index.html']
+permissions:
+  contents: read
+  pages: read
+jobs:
+  verify:
+    if: github.repository == 'chameleonjp-lab/irregular'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: legacy-entry
+      - name: Verify the destination and language forwarding
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict');
+          const source = fs.readFileSync('legacy-entry/index.html', 'utf8');
+          const target = 'https://chameleonjp.com/irregular/';
+          assert.ok(source.includes('content="0;url='+target+'"'));
+          assert.ok(source.includes('<a href="'+target+'"'));
+          const code = source.match(/<script>([\s\S]*?)<\/script>/)[1];
+          const languages = 'ja en es pt-BR zh-Hans fr de ko ru it zh-Hant id tr vi th'.split(' ');
+          for (const lang of [...languages,'','invalid','//example.org','ja&skip=1','en#token']) {
+            for (const origin of ['https://chameleonjp-lab.github.io','https://chameleonjp.com']) {
+              const out = [];
+              vm.runInNewContext(code, {URL, URLSearchParams, location:{origin,search:'?legacy=1&next=https://example.org&lang='+encodeURIComponent(lang), replace:v=>out.push(v)}}, {timeout:500});
+              assert.deepEqual(out, origin==='https://chameleonjp-lab.github.io'?[target+(languages.includes(lang)?'?lang='+lang:'')]:[]);
+            }
+          }
+          NODE
+          mkdir -p "$RUNNER_TEMP/public"
+          cp legacy-entry/index.html "$RUNNER_TEMP/public/index.html"
+      - name: Verify existing Pages settings
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh api "repos/$GITHUB_REPOSITORY/pages" --jq '[.build_type,.source.branch,.source.path,.html_url] | @tsv'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.build_type')" = workflow
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ${{ runner.temp }}/public
+  publish:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/legacy-navigation'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    permissions:
+      pages: write
+      id-token: write
+    environment: github-pages
+    steps:
+      - uses: actions/deploy-pages@v4

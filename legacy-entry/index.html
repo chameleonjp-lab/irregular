@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>イレギュラー</title>
+<link rel="canonical" href="https://chameleonjp.com/irregular/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="イレギュラー">
+<meta property="og:url" content="https://chameleonjp.com/irregular/">
+<meta property="og:image" content="https://chameleonjp.com/irregular/assets/images/share.jpg">
+<script>
+(() => {
+  const next = new URL('https://chameleonjp.com/irregular/');
+  const lang = new URLSearchParams(location.search).get('lang');
+  if (/^(ja|en|es|pt-BR|zh-Hans|fr|de|ko|ru|it|zh-Hant|id|tr|vi|th)$/.test(lang ?? '')) {
+    next.searchParams.set('lang', lang);
+  }
+  if (location.origin === 'https://chameleonjp-lab.github.io') location.replace(next.href);
+})();
+</script>
+<noscript><meta http-equiv="refresh" content="0;url=https://chameleonjp.com/irregular/"></noscript>
+</head>
+<body>
+<main><a href="https://chameleonjp.com/irregular/">イレギュラーを開く / Open</a></main>
+</body>
+</html>
